@@ -12,7 +12,7 @@
     { n: "05", slug: "05-orthogonality-projections", title: "Orthogonality & Projections", desc: "Inner products, projections, Gram–Schmidt, QR.", ready: false },
     { n: "06", slug: "06-least-squares", title: "Least Squares", desc: "Normal equations, data fitting, model selection, ridge, multi-objective LS.", ready: true },
     { n: "07", slug: "07-ls-classification", title: "Least-Squares Classification", desc: "Binary and one-vs-all classifiers; comparison with logistic regression and SVMs.", ready: false },
-    { n: "08", slug: "08-constrained-ls", title: "Constrained Least Squares", desc: "Equality constraints and KKT systems, nonnegativity, portfolios.", ready: false },
+    { n: "08", slug: "08-constrained-ls", title: "Constrained Least Squares", desc: "KKT systems, nonnegativity and complementary slackness, budgets and portfolios, projected gradient.", ready: true },
     { n: "09", slug: "09-svd", title: "Singular Value Decomposition", desc: "Computing the SVD, augmented matrices, Eckart–Young.", ready: false },
     { n: "10", slug: "10-svd-applications", title: "SVD Applications", desc: "Rank-one models, latent semantic indexing, Procrustes alignment.", ready: false }
   ];

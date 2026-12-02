@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 08 · Constrained Least Squares — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/cls-2d.js"></script>
+<script defer src="../assets/js/demos/simplex.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="08">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 08</p>
+<h1>Constrained Least Squares</h1>
+<p class="lead">Often the best fit must also obey exact rules: a conservation law, a continuity condition, shares that add up to one, amounts that cannot be negative. This module adds such constraints to least squares, derives the optimality (KKT) conditions that characterize the answer, and shows how to compute it.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are six topics, all marked <span class="tier extra">★ extra depth</span>. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
+  <p>Prerequisites: <a href="06-least-squares.html">Module 06</a> (normal equations, projections, multi-objective least squares), null space and row space, positive (semi)definite matrices. Notation: \(f(x) = \|Ax - b\|^2\) with \(A\in\mathbb R^{m\times n}\); constraints \(Cx = d\) with \(C\in\mathbb R^{p\times n}\); \(\mathbf 1\) is the all-ones vector; \(x\ge 0\) means every entry is \(\ge 0\).</p>
+  <p>The gradient \(\nabla f(x) = 2A^T(Ax - b)\) appears everywhere below. Its \(i\)th entry is the rate at which \(f\) changes when \(x_i\) alone increases.</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · ★ Equality constraints & KKT">1 · Equality constraints and the KKT system <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Unconstrained least squares searches all of \(\mathbb R^n\). With constraints \(Cx = d\) we may only search the <em>feasible set</em>, an affine subspace (a line, a plane, …). Picture the level curves of \(f\): ellipses around the unconstrained minimizer. Shrink the ellipses until the smallest one still touches the feasible line. At the touching point the ellipse is <em>tangent</em> to the line, so the gradient of \(f\), which is perpendicular to the ellipse, is perpendicular to the line. That one geometric fact, "the gradient is perpendicular to every feasible direction", becomes a linear system: the KKT system.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Equality-constrained least squares.</span>
+  $$ \text{minimize } f(x) = \|Ax - b\|^2 \quad\text{subject to}\quad Cx = d, $$
+  with \(A\in\mathbb R^{m\times n}\), \(C\in\mathbb R^{p\times n}\), \(d\in\mathbb R^p\). A point with \(Cx = d\) is <em>feasible</em>. A vector \(v\) is a <em>feasible direction</em> if \(Cv = 0\): then \(x + tv\) stays feasible for every \(t\).</p>
+  <p><span class="ttl">Lagrangian and multipliers.</span> \(\mathcal L(x, z) = \|Ax - b\|^2 + z^T(Cx - d)\). The vector \(z\in\mathbb R^p\) holds one <em>Lagrange multiplier</em> per constraint.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (KKT conditions are necessary).</span> If \(\hat x\) solves the problem, there is a \(\hat z\in\mathbb R^p\) with
+  $$ 2A^TA\hat x - 2A^Tb + C^T\hat z = 0,\qquad C\hat x = d, $$
+  that is, \((\hat x, \hat z)\) solves the square <em>KKT system</em>
+  $$ \begin{bmatrix} 2A^TA &amp; C^T\\ C &amp; 0\end{bmatrix}\begin{bmatrix}\hat x\\ \hat z\end{bmatrix} = \begin{bmatrix}2A^Tb\\ d\end{bmatrix}. $$
+  The first block says \(\nabla_x\mathcal L = 0\); the second is feasibility.</p>
+  <p><span class="ttl">Theorem 1.2 (KKT conditions are sufficient).</span> If \((\hat x, \hat z)\) solves the KKT system, then \(\hat x\) solves the constrained problem, and for every feasible \(x\)
+  $$ f(x) = f(\hat x) + \|A(x - \hat x)\|^2 . $$</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Conventions and meaning of \(z\).</span> Some books write \(\mathcal L = f - z^T(Cx - d)\) or divide the first block by 2. That only rescales or flips the sign of \(z\); \(\hat x\) is the same. With the convention above, the multiplier is a <em>price</em>: if the right-hand side changes from \(d\) to \(d + \delta\), the optimal value changes by about \(-\hat z^T\delta\). A multiplier of 0 means that constraint costs nothing at the margin.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1.) If \(\hat x\) minimizes \(\|Ax - b\|^2\) over \(\{x : Cx = d\}\), then \(2A^T(A\hat x - b) = -C^T\hat z\) for some \(\hat z\).</p></div>
+  <div class="proof-strategy">At a minimizer no feasible direction can lower \(f\), even a tiny bit. Turn this into "\(\nabla f(\hat x)\) is orthogonal to the null space of \(C\)", then use \(\mathcal N(C)^\perp = \mathcal C(C^T)\).</div>
+  <ol class="proof-steps">
+    <li>Fix any \(v\) with \(Cv = 0\). Then \(x(t) = \hat x + tv\) is feasible for every real \(t\). <div class="why">\(C(\hat x + tv) = C\hat x + tCv = d + 0\).</div></li>
+    <li>Expand: \(g(t) = f(\hat x + tv) = f(\hat x) + t\,\nabla f(\hat x)^Tv + t^2\|Av\|^2\), with \(\nabla f(\hat x) = 2A^T(A\hat x - b)\). <div class="why">Write \(A(\hat x + tv) - b = (A\hat x - b) + tAv\) and expand the squared norm: the cross term is \(2t(Av)^T(A\hat x - b) = t\,v^T\,2A^T(A\hat x - b)\).</div></li>
+    <li>\(g\) has its minimum at \(t = 0\), so \(g'(0) = \nabla f(\hat x)^Tv = 0\). <div class="why">If \(\nabla f^Tv\) were, say, positive, then for small negative \(t\) the linear term beats the quadratic term and \(g(t) &lt; g(0)\), contradicting optimality. Similarly if it were negative.</div></li>
+    <li>So \(\nabla f(\hat x)\perp v\) for every \(v\in\mathcal N(C)\), i.e. \(\nabla f(\hat x)\in\mathcal N(C)^\perp\). <div class="why">That is the definition of the orthogonal complement.</div></li>
+    <li>\(\mathcal N(C)^\perp = \mathcal C(C^T)\) (the row space of \(C\)), so \(\nabla f(\hat x) = C^Tw\) for some \(w\). Put \(\hat z = -w\): \(2A^T(A\hat x - b) + C^T\hat z = 0\). Together with \(C\hat x = d\), this is the KKT system. <div class="why">Fundamental theorem of linear algebra: the null space of \(C\) and the row space of \(C\) are orthogonal complements in \(\mathbb R^n\). The minus sign is just the chosen convention.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Feasible moves from the optimum are exactly the directions \(v\) with \(Cv = 0\), because then the constraint stays satisfied. Along any such line, \(f\) is a quadratic in the step size with its minimum at zero, so its slope there, \(\nabla f^Tv\), must be zero. So the gradient is orthogonal to the whole null space of \(C\). The orthogonal complement of the null space is the row space, so the gradient is \(C^T\) times something; call that something \(-z\). Writing out the gradient \(2A^T(Ax - b)\) gives \(2A^TAx + C^Tz = 2A^Tb\), and stacking it with \(Cx = d\) gives the KKT block system."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.2.) If \((\hat x, \hat z)\) solves the KKT system and \(Cx = d\), then \(f(x) = f(\hat x) + \|A(x - \hat x)\|^2\ge f(\hat x)\).</p></div>
+  <div class="proof-strategy">No calculus needed: split \(Ax - b\) around \(\hat x\), expand the square, and use the first KKT block to kill the cross term.</div>
+  <ol class="proof-steps">
+    <li>\(Ax - b = A(x - \hat x) + (A\hat x - b)\), so \(f(x) = \|A(x - \hat x)\|^2 + f(\hat x) + 2(x - \hat x)^TA^T(A\hat x - b)\). <div class="why">\(\|u + w\|^2 = \|u\|^2 + \|w\|^2 + 2u^Tw\) with \(u = A(x-\hat x)\).</div></li>
+    <li>The first KKT block gives \(2A^T(A\hat x - b) = -C^T\hat z\). So the cross term is \(-(x - \hat x)^TC^T\hat z = -\big(C(x - \hat x)\big)^T\hat z\). <div class="why">Substitute, then use \((x-\hat x)^TC^T = (C(x - \hat x))^T\).</div></li>
+    <li>Both points are feasible: \(C(x - \hat x) = d - d = 0\). The cross term vanishes. <div class="why">This is the only place where feasibility of \(x\) is used.</div></li>
+    <li>Hence \(f(x) = f(\hat x) + \|A(x - \hat x)\|^2\ge f(\hat x)\): \(\hat x\) is optimal. Equality needs \(A(x - \hat x) = 0\) as well as \(C(x - \hat x) = 0\). <div class="why">So if no nonzero vector is killed by both \(A\) and \(C\), the minimizer is unique (Theorem 2.1).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take any feasible \(x\) and write \(Ax - b\) as \(A(x - \hat x)\) plus \(A\hat x - b\). Squaring gives three terms: \(\|A(x-\hat x)\|^2\), \(f(\hat x)\), and a cross term. The first KKT equation turns \(2A^T(A\hat x - b)\) into \(-C^T\hat z\), so the cross term becomes \(-\hat z^T C(x - \hat x)\), which is zero because both points satisfy \(Cx = d\). So \(f(x)\) is \(f(\hat x)\) plus a square: nothing feasible beats \(\hat x\)."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> The closest point on a plane (\(A = I\))</h4>
+  <p>Find the point of the plane \(x_1 + 2x_2 + 2x_3 = 2\) closest to \(b = (3, 1, 2)\). Here \(A = I\), \(C = a^T\) with \(a = (1,2,2)\), \(d = 2\), \(p = 1\).</p>
+  <ol>
+    <li>First KKT block: \(2(\hat x - b) + a\hat z = 0\), so \(\hat x = b - \tfrac{\hat z}{2}a\).</li>
+    <li>Feasibility: \(a^T\hat x = a^Tb - \tfrac{\hat z}{2}a^Ta = 9 - \tfrac{9}{2}\hat z = 2\), so \(\hat z = \tfrac{14}{9}\approx1.5556\).</li>
+    <li>\(\hat x = (3,1,2) - \tfrac79(1,2,2) = \big(\tfrac{20}{9}, -\tfrac59, \tfrac49\big)\approx(2.2222,\,-0.5556,\,0.4444)\).</li>
+    <li>\(f(\hat x) = \|\hat x - b\|^2 = \big(\tfrac79\big)^2\cdot 9 = \tfrac{49}{9}\approx5.4444\): the squared distance from \(b\) to the plane, \((a^Tb - d)^2/\|a\|^2\).</li>
+  </ol>
+  <p>The residual \(\hat x - b\) is a multiple of the normal \(a\): exactly the tangency picture.</p>
+</div>
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> Reconciling measurements with a conservation law</h4>
+  <p>Two pipes with flows \(x_1, x_2\) merge into a third with flow \(x_3\), so physics demands \(x_1 + x_2 - x_3 = 0\). Four meters read \(x_1\approx4.1\), \(x_2\approx2.8\), \(x_3\approx7.3\) and \(x_1 + x_2\approx6.7\):
+  $$ A = \begin{bmatrix}1&amp;0&amp;0\\0&amp;1&amp;0\\0&amp;0&amp;1\\1&amp;1&amp;0\end{bmatrix},\quad b = \begin{bmatrix}4.1\\2.8\\7.3\\6.7\end{bmatrix},\quad C = \begin{bmatrix}1&amp;1&amp;-1\end{bmatrix},\ d = 0 . $$</p>
+  <ul>
+    <li><strong>Unconstrained:</strong> \(\hat x_{\rm ls} = (4.0333,\,2.7333,\,7.3)\), SSE \(=0.0133\). It violates conservation: \(x_1 + x_2 - x_3 = -0.5333\).</li>
+    <li><strong>KKT system</strong> (\(4\times4\)): \(A^TA = \begin{bmatrix}2&amp;1&amp;0\\1&amp;2&amp;0\\0&amp;0&amp;1\end{bmatrix}\), \(2A^Tb = (21.6,\,19.0,\,14.6)\):
+    $$ \begin{bmatrix}4&amp;2&amp;0&amp;1\\2&amp;4&amp;0&amp;1\\0&amp;0&amp;2&amp;-1\\1&amp;1&amp;-1&amp;0\end{bmatrix}\begin{bmatrix}x\\z\end{bmatrix} = \begin{bmatrix}21.6\\19.0\\14.6\\0\end{bmatrix}\ \Rightarrow\ \hat x = (4.14,\,2.84,\,6.98),\ \hat z = -0.64 . $$</li>
+    <li>Check: \(4.14 + 2.84 - 6.98 = 0\) ✓. SSE rises to \(0.184\), as it must: a constraint can never improve the fit.</li>
+    <li>The 0.5333 discrepancy is not split evenly. The outflow, measured once, moves by \(-0.32\). Each inflow, measured twice (alone and in the sum), moves by only \(+0.1067\). Well-measured quantities move less.</li>
+  </ul>
+</div>
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> Continuity as an equality constraint</h4>
+  <p>Take the data of Module 06, E4.1 (\(t = 0, 0.5, \dots, 4\)) and fit <em>two separate lines</em>, \(a_1 + b_1t\) for \(t\le1.5\) and \(a_2 + b_2t\) for \(t &gt; 1.5\), with unknown \(x = (a_1, b_1, a_2, b_2)\). Continuity at \(\kappa = 1.5\) is one linear equation:
+  $$ a_1 + 1.5\,b_1 - a_2 - 1.5\,b_2 = 0,\qquad C = \begin{bmatrix}1 &amp; 1.5 &amp; -1 &amp; -1.5\end{bmatrix},\ d = 0. $$</p>
+  <ul>
+    <li>KKT solution: \(\hat x = (1.0356,\,1.9683,\,4.7256,\,-0.4917)\), \(\hat z = 0.0056\), SSE \(=0.0455\).</li>
+    <li>This is exactly the hinge fit of Module 06 (\(\alpha = 1.0356\), \(\beta = 1.9683\), \(\beta+\gamma = -0.4917\)), as Module 06's P4.2 predicts: "two lines + continuity" and "hinge basis" describe the same functions.</li>
+    <li>Fitting the two lines with no constraint leaves a jump of \(0.005\) at the knot. Because the data are almost continuous already, the constraint costs almost nothing, and the multiplier is tiny.</li>
+  </ul>
+</div>
+<div class="example" id="E1-4">
+  <h4><span class="tag">E1.4</span> The multiplier as a price</h4>
+  <p>In E1.1 the optimal value as a function of the right-hand side is \(f^\star(d) = (9 - d)^2/9\). Moving the plane from \(d = 2\) to \(d = 2.1\):</p>
+  <p>$$ f^\star(2) = 5.4444,\quad f^\star(2.1) = 5.2900,\quad \text{change} = -0.1544\ \approx\ -\hat z\cdot 0.1 = -0.1556 . $$</p>
+  <p>The prediction \(-\hat z\,\delta\) is first-order accurate; the small gap is the curvature of \(f^\star\).</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-cls" data-mode="eq"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · ★ Equality constraints & KKT">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>At a feasible point \(\hat x\) (so \(C\hat x = d\)), which directions \(v\) keep \(\hat x + tv\) feasible for every \(t\)?</p>
+    <ol class="opts"><li>All \(v\) in the column space of \(C\)</li><li>All \(v\) with \(Av = 0\)</li><li>All \(v\) with \(Cv = 0\)</li><li>Only \(v = 0\)</li></ol>
+    <div class="explain">\(C(\hat x + tv) = d + tCv\), so we need \(Cv = 0\): the null space of \(C\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>At a constrained minimizer, \(\nabla f(\hat x)\) must lie in…</p>
+    <ol class="opts"><li>the row space of \(C\), \(\mathcal C(C^T)\)</li><li>the null space of \(C\)</li><li>the column space of \(A\)</li><li>\(\{0\}\) always</li></ol>
+    <div class="explain">It is orthogonal to every feasible direction, i.e. to \(\mathcal N(C)\), and \(\mathcal N(C)^\perp = \mathcal C(C^T)\) (P1.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which block system matches Theorem 1.1?</p>
+    <ol class="opts">
+      <li>\(\begin{bmatrix}A^TA &amp; C\\ C^T &amp; 0\end{bmatrix}\begin{bmatrix}x\\z\end{bmatrix} = \begin{bmatrix}A^Tb\\ d\end{bmatrix}\)</li>
+      <li>\(\begin{bmatrix}2A^TA &amp; C^T\\ C &amp; I\end{bmatrix}\begin{bmatrix}x\\z\end{bmatrix} = \begin{bmatrix}2A^Tb\\ d\end{bmatrix}\)</li>
+      <li>\(\begin{bmatrix}2A^TA &amp; C^T\\ C &amp; 0\end{bmatrix}\begin{bmatrix}x\\z\end{bmatrix} = \begin{bmatrix}2b\\ d\end{bmatrix}\)</li>
+      <li>\(\begin{bmatrix}2A^TA &amp; C^T\\ C &amp; 0\end{bmatrix}\begin{bmatrix}x\\z\end{bmatrix} = \begin{bmatrix}2A^Tb\\ d\end{bmatrix}\)</li>
+    </ol>
+    <div class="explain">Top block: \(\nabla_x\mathcal L = 2A^TAx - 2A^Tb + C^Tz = 0\). Bottom block: \(Cx = d\). The (2,2) block is zero.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>Find the point of the plane \(x_1 + x_2 + x_3 = 6\) closest to \(b = (1, 2, 6)\). What is its third coordinate \(\hat x_3\)?</p>
+    <div class="explain">\(\hat x = b - \frac{a^Tb - d}{a^Ta}a = (1,2,6) - \frac{9-6}{3}(1,1,1) = (0, 1, 5)\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>Same problem. With the convention of Theorem 1.1, what is the multiplier \(\hat z\)?</p>
+    <div class="explain">\(2(\hat x - b) + \hat z\,a = 0\) with \(\hat x - b = -(1,1,1)\) gives \(\hat z = 2\). In general \(\hat z = 2(a^Tb - d)/a^Ta\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Same problem. What is the optimal value \(\|\hat x - b\|^2\)?</p>
+    <div class="explain">\(\|(-1,-1,-1)\|^2 = 3 = (a^Tb - d)^2/\|a\|^2 = 9/3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In the sufficiency proof (P1.2), why does the cross term \(-\hat z^TC(x - \hat x)\) vanish?</p>
+    <ol class="opts"><li>Because \(\hat z = 0\)</li><li>Because \(x\) and \(\hat x\) are both feasible, so \(C(x - \hat x) = 0\)</li><li>Because \(A^TA\) is invertible</li><li>Because \(x - \hat x\) lies in the column space of \(A\)</li></ol>
+    <div class="explain">\(Cx = C\hat x = d\). Nothing else is needed.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Compared with the unconstrained least-squares error, the constrained optimum's error is…</p>
+    <ol class="opts"><li>greater than or equal; equal exactly when some unconstrained minimizer is feasible</li><li>always strictly greater</li><li>always smaller</li><li>unrelated</li></ol>
+    <div class="explain">Minimizing over a smaller set can't give a lower minimum. If an unconstrained minimizer happens to satisfy \(Cx = d\), nothing is lost (and \(\hat z = 0\)).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="7" data-tol="0.001">
+    <p>With \(n = 5\) unknowns and \(p = 2\) constraints, what is the size \(k\) of the (square, \(k\times k\)) KKT matrix?</p>
+    <div class="explain">\(n + p = 7\): one row per unknown (stationarity) and one per constraint (feasibility).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.32" data-tol="0.002">
+    <p>In E1.2, by how much is the outflow estimate \(x_3\) <em>lowered</em> when conservation is imposed?</p>
+    <div class="explain">\(7.3 - 6.98 = 0.32\). The outflow has only one meter, so it absorbs most of the correction.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-0.0778" data-tol="0.002">
+    <p>In E1.1 (\(\hat z = 14/9\)), use the multiplier to estimate the change in the optimal value if \(d\) increases from 2 to 2.05.</p>
+    <div class="explain">\(\Delta f^\star\approx-\hat z\,\delta = -\tfrac{14}{9}\cdot0.05\approx-0.0778\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>A textbook writes the Lagrangian as \(f(x) - z^T(Cx - d)\) instead. Compared with Theorem 1.1…</p>
+    <ol class="opts"><li>\(\hat x\) changes</li><li>the KKT system has no solution</li><li>\(\hat x\) is the same and \(\hat z\) changes sign</li><li>\(\hat z\) is doubled</li></ol>
+    <div class="explain">Replacing \(z\) by \(-z\) is just a relabelling of the unknown. The optimal point does not depend on conventions.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Derive the KKT system for equality-constrained least squares, starting from "no feasible direction can decrease \(f\)".</summary>
+    <p class="outline">Outline</p><ul><li>Feasible directions are \(v\in\mathcal N(C)\).</li><li>\(f(\hat x + tv)\) is a quadratic in \(t\) with its minimum at 0, so \(\nabla f^Tv = 0\).</li><li>So \(\nabla f\in\mathcal N(C)^\perp = \mathcal C(C^T)\): \(\nabla f = -C^Tz\).</li><li>Write out \(\nabla f = 2A^T(Ax - b)\) and stack the result with \(Cx = d\).</li></ul></details></li>
+  <li><details><summary>Why does "orthogonal to the null space of \(C\)" mean "a combination of the rows of \(C\)"?</summary>
+    <p class="outline">Outline</p><ul><li>\(Cv = 0\) means \(v\) is orthogonal to every row of \(C\).</li><li>So \(\mathcal N(C) = \mathcal C(C^T)^\perp\), and taking complements gives \(\mathcal N(C)^\perp = \mathcal C(C^T)\).</li><li>Dimensions check: \(\operatorname{rank} + \operatorname{nullity} = n\).</li></ul></details></li>
+  <li><details><summary>Prove, without derivatives, that any solution of the KKT system is optimal.</summary>
+    <p class="outline">Outline</p><ul><li>Expand \(f(x)\) around \(\hat x\): \(f(\hat x) + \|A(x-\hat x)\|^2 + \text{cross term}\).</li><li>The first KKT block turns the cross term into \(-\hat z^TC(x - \hat x)\).</li><li>Feasibility makes it 0, so \(f(x)\ge f(\hat x)\).</li></ul></details></li>
+  <li><details><summary>Explain the tangency picture in two dimensions.</summary>
+    <p class="outline">Outline</p><ul><li>Level curves are ellipses around the unconstrained minimizer.</li><li>The optimum lies on the smallest ellipse touching the constraint line.</li><li>There the ellipse is tangent to the line, so \(\nabla f\) is parallel to the line's normal: \(\nabla f = -z\,n\).</li></ul></details></li>
+  <li><details><summary>What does a Lagrange multiplier tell you? Use E1.4 as an example.</summary>
+    <p class="outline">Outline</p><ul><li>It is the marginal price of the constraint: \(f^\star(d + \delta)\approx f^\star(d) - \hat z^T\delta\).</li><li>In E1.4, moving the plane by 0.1 lowers \(f^\star\) by about \(0.156\); the exact change is \(0.154\).</li><li>A zero multiplier means the constraint is "free" at the margin.</li></ul></details></li>
+  <li><details><summary>How do equality-constrained least squares and the penalty approach \(\|Ax-b\|^2 + \lambda\|Cx - d\|^2\) (Module 06 §7) differ?</summary>
+    <p class="outline">Outline</p><ul><li>The penalty only discourages violations. For every finite \(\lambda\), \(Cx\ne d\) in general.</li><li>As \(\lambda\to\infty\), the penalized solution approaches the constrained one.</li><li>The KKT approach enforces \(Cx = d\) exactly in one linear solve.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Solving unconstrained least squares and then moving the answer to the nearest feasible point. <span class="fix-l">Fix:</span> That Euclidean projection ignores the shape of \(f\). In E1.2 it gives \((4.2111,\,2.9111,\,7.1222)\) with SSE \(0.2346\), worse than the KKT answer's \(0.184\). Solve the KKT system.</li>
+  <li><span class="wrong-l">Wrong:</span> Mixing conventions, e.g. \(2A^TA\) on the left but \(A^Tb\) on the right. <span class="fix-l">Fix:</span> Either keep the factor 2 in both (\(2A^TA\), \(2A^Tb\)) or drop it in both. Dropping it just rescales \(z\).</li>
+  <li><span class="wrong-l">Wrong:</span> Giving \(z\) one entry per unknown. <span class="fix-l">Fix:</span> There is one multiplier per constraint: \(z\in\mathbb R^p\), and \(C^Tz\in\mathbb R^n\).</li>
+  <li><span class="wrong-l">Wrong:</span> Believing the constrained fit can have a smaller error than the unconstrained one. <span class="fix-l">Fix:</span> Minimizing over a subset can only raise the minimum (E1.2: 0.0133 → 0.184).</li>
+  <li><span class="wrong-l">Wrong:</span> Treating a large penalty \(\lambda\|Cx - d\|^2\) as "the same" as the constraint. <span class="fix-l">Fix:</span> A penalty gives approximate feasibility and can be badly conditioned for large \(\lambda\). The KKT system gives exact feasibility.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · ★ Solving & uniqueness">2 · Solving the KKT system: uniqueness, elimination, least norm <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>The KKT system is a square linear system, so the real question is when it has exactly one solution. Two things can go wrong. The constraints can be redundant (a row of \(C\) repeats information from the others). Or some direction in \(\mathbb R^n\) is controlled by <em>neither</em> the data nor the constraints, so moving along it changes nothing. Rule both out and the answer is unique. Two other viewpoints help in practice: eliminating the constraints, and the important special case of the shortest solution of an underdetermined system.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (when the KKT matrix is invertible).</span> The matrix \(K = \begin{bmatrix}2A^TA &amp; C^T\\ C &amp; 0\end{bmatrix}\) is invertible if and only if</p>
+  <ol>
+    <li>\(C\) has linearly independent rows, and</li>
+    <li>the stacked matrix \(\begin{bmatrix}A\\ C\end{bmatrix}\) has linearly independent columns, equivalently \(\mathcal N(A)\cap\mathcal N(C) = \{0\}\).</li>
+  </ol>
+  <p>Then the constrained problem has exactly one solution \(\hat x\), with exactly one multiplier vector \(\hat z\). Condition 2 does <em>not</em> require \(A\) itself to have independent columns.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (least-norm solution).</span> If \(C\) has independent rows, the shortest solution of \(Cx = d\) is
+  $$ \hat x = C^T(CC^T)^{-1}d . $$
+  It is the case \(A = I\), \(b = 0\) of the constrained problem, and \(\hat x\) lies in the row space \(\mathcal C(C^T)\), orthogonal to \(\mathcal N(C)\).</p>
+  <p><span class="ttl">Theorem 2.3 (elimination / null-space method).</span> Let \(x_p\) be any solution of \(Cx = d\), and let the columns of \(N\) be a basis of \(\mathcal N(C)\) (so \(N\) has \(n - p\) columns when \(C\) has independent rows). The feasible points are exactly \(x = x_p + Ny\), and the constrained problem becomes the <em>unconstrained</em> problem
+  $$ \min_y\ \|(AN)y - (b - Ax_p)\|^2 . $$</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Practical notes.</span> \(K\) is symmetric but <em>indefinite</em>: when invertible it has \(n\) positive and \(p\) negative eigenvalues. So Cholesky does not apply; use a general (LU or symmetric-indefinite) factorization. Elimination gives a smaller, positive definite problem, but needs a null-space basis.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.1.) \(K\) is invertible \(\iff\) \(C\) has independent rows and \(\mathcal N(A)\cap\mathcal N(C) = \{0\}\).</p></div>
+  <div class="proof-strategy">A square matrix is invertible exactly when its null space is \(\{0\}\). For "\(\Leftarrow\)", take \(K\begin{bmatrix}v\\w\end{bmatrix} = 0\) and multiply the first block by \(v^T\). For "\(\Rightarrow\)", build an explicit null vector whenever a condition fails.</div>
+  <ol class="proof-steps">
+    <li>(\(\Leftarrow\)) Suppose \(2A^TAv + C^Tw = 0\) and \(Cv = 0\). Multiply the first equation by \(v^T\): \(2\|Av\|^2 + (Cv)^Tw = 0\). <div class="why">\(v^TA^TAv = \|Av\|^2\) and \(v^TC^Tw = (Cv)^Tw\).</div></li>
+    <li>Since \(Cv = 0\), this says \(\|Av\|^2 = 0\), so \(Av = 0\). Now \(v\in\mathcal N(A)\cap\mathcal N(C) = \{0\}\), so \(v = 0\). <div class="why">Condition 2.</div></li>
+    <li>The first equation reduces to \(C^Tw = 0\). Independent rows of \(C\) mean \(C^T\) has independent columns, so \(w = 0\). Hence \(\mathcal N(K) = \{0\}\). <div class="why">Condition 1.</div></li>
+    <li>(\(\Rightarrow\)) If some \(v\ne0\) has \(Av = 0\) and \(Cv = 0\), then \(K\begin{bmatrix}v\\0\end{bmatrix} = 0\). If some \(w\ne0\) has \(C^Tw = 0\) (dependent rows), then \(K\begin{bmatrix}0\\w\end{bmatrix} = 0\). Either way \(K\) is singular. <div class="why">Plug in: \(2A^TAv + C^T0 = 0\) and \(Cv = 0\); or \(2A^TA\cdot0 + C^Tw = 0\) and \(C\cdot0 = 0\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The KKT matrix is square, so I check its null space. If \(K\) kills \((v, w)\), then \(Cv = 0\), and multiplying the top equation by \(v^T\) gives \(2\|Av\|^2 = 0\), so \(Av = 0\) too. If no nonzero vector is killed by both \(A\) and \(C\), then \(v = 0\). The top equation becomes \(C^Tw = 0\), and independent rows of \(C\) force \(w = 0\). Conversely, a common null vector of \(A\) and \(C\), or a dependency among the rows of \(C\), gives a nonzero null vector of \(K\). So: independent constraint rows, and the data plus constraints together pin down every direction."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorem 2.2.) If \(C\) has independent rows, the unique minimizer of \(\|x\|^2\) subject to \(Cx = d\) is \(\hat x = C^T(CC^T)^{-1}d\).</p></div>
+  <div class="proof-strategy">Use the KKT system with \(A = I\) and \(b = 0\), solve the first block for \(x\), and substitute into the constraint.</div>
+  <ol class="proof-steps">
+    <li>KKT with \(A = I\), \(b = 0\): \(2\hat x + C^T\hat z = 0\) and \(C\hat x = d\). <div class="why">Theorem 1.1. By Theorem 2.1 the solution is unique: \(\mathcal N(I) = \{0\}\).</div></li>
+    <li>From the first equation, \(\hat x = -\tfrac12C^T\hat z\). Substituting: \(-\tfrac12CC^T\hat z = d\). <div class="why">So \(\hat x\) is automatically in the row space of \(C\).</div></li>
+    <li>\(CC^T\) is invertible (\(p\times p\), and \(\|C^Tu\|^2 = u^TCC^Tu = 0\Rightarrow C^Tu = 0\Rightarrow u = 0\)). So \(\hat z = -2(CC^T)^{-1}d\) and \(\hat x = C^T(CC^T)^{-1}d\). <div class="why">The same argument as Module 06's P2.3, applied to \(C^T\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Least norm is constrained least squares with \(A = I\) and \(b = 0\). The KKT equation says \(2x = -C^Tz\), so the answer is a combination of the rows of \(C\). Plugging into \(Cx = d\) gives \(CC^T\) times something equals \(d\), and \(CC^T\) is invertible because \(C\) has independent rows. So \(x = C^T(CC^T)^{-1}d\). Any other solution adds a null-space vector, which is orthogonal to the row space, so by Pythagoras it's longer."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.3.) With \(x = x_p + Ny\), the constrained problem is equivalent to \(\min_y\|(AN)y - (b - Ax_p)\|^2\), whose solution is unique iff \(\mathcal N(A)\cap\mathcal N(C) = \{0\}\).</p></div>
+  <div class="proof-strategy">Show that \(x_p + Ny\) runs over exactly the feasible set, substitute, and translate "\(AN\) has independent columns" back into null spaces.</div>
+  <ol class="proof-steps">
+    <li>If \(Cx = d\) then \(C(x - x_p) = 0\), so \(x - x_p\in\mathcal N(C)\), i.e. \(x - x_p = Ny\) for exactly one \(y\). Conversely \(C(x_p + Ny) = d + 0\). <div class="why">The columns of \(N\) form a basis of \(\mathcal N(C)\): every null vector is a unique combination of them.</div></li>
+    <li>Substitute: \(Ax - b = ANy - (b - Ax_p)\). Minimizing over feasible \(x\) is minimizing over all \(y\), an ordinary least-squares problem. <div class="why">The constraint has been "used up" in the parameterization.</div></li>
+    <li>It has a unique solution iff \(AN\) has independent columns. If \(ANy = 0\) with \(y\ne0\), then \(v = Ny\ne0\) has \(Av = 0\) and \(Cv = 0\), and conversely. <div class="why">\(Ny\ne0\) whenever \(y\ne0\), because \(N\) has independent columns.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Every feasible point is one particular solution plus a null-space vector, and the null space has a basis \(N\), so feasible points are \(x_p + Ny\) with \(y\) free. Plugging into \(Ax - b\) gives an unconstrained least-squares problem in \(y\) with matrix \(AN\). It has a unique answer when \(AN\) has independent columns, which happens exactly when no nonzero null-space direction of \(C\) is also killed by \(A\): the same condition as for the KKT matrix."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> The shortest solution of an underdetermined system</h4>
+  <p>Find the shortest \(x\in\mathbb R^4\) with \(x_1 + 3x_2 + 2x_4 = 12\) and \(2x_1 - x_2 + x_3 = 11\).</p>
+  <ul>
+    <li>\(C = \begin{bmatrix}1&amp;3&amp;0&amp;2\\2&amp;-1&amp;1&amp;0\end{bmatrix}\), \(d = (12, 11)\), \(CC^T = \begin{bmatrix}14&amp;-1\\-1&amp;6\end{bmatrix}\). Solve \(CC^Tu = d\): \(u = (1,\,2)\).</li>
+    <li>\(\hat x = C^Tu = (5,\,1,\,2,\,2)\), with \(\|\hat x\|^2 = 34\). Check: \(5 + 3 + 4 = 12\) ✓ and \(10 - 1 + 2 = 11\) ✓.</li>
+    <li>\(v = (1, 1, -1, -2)\) satisfies \(Cv = 0\). Another solution, \(\hat x + v = (6,\,2,\,1,\,0)\), has \(\|x\|^2 = 41 = 34 + \|v\|^2\). It is longer because \(\hat x\perp v\) (Pythagoras).</li>
+  </ul>
+</div>
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> Elimination on the flow problem</h4>
+  <p>In E1.2 the constraint says \(x_3 = x_1 + x_2\). Take \(x_p = 0\) and \(N = \begin{bmatrix}1&amp;0\\0&amp;1\\1&amp;1\end{bmatrix}\), so \(x = Ny\) with \(y = (x_1, x_2)\).</p>
+  <p>$$ AN = \begin{bmatrix}1&amp;0\\0&amp;1\\1&amp;1\\1&amp;1\end{bmatrix},\qquad \min_y\|ANy - b\|^2\ \Rightarrow\ y = (4.14,\,2.84),\qquad x_3 = 4.14 + 2.84 = 6.98 . $$</p>
+  <p>The answer is identical to the KKT solution, from a \(2\times2\) positive definite system instead of a \(4\times4\) indefinite one. The price: no multiplier, and you had to find \(N\).</p>
+</div>
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> A constraint can restore uniqueness, or fail to</h4>
+  <p>\(A = \begin{bmatrix}1&amp;1\\1&amp;1\\1&amp;1\end{bmatrix}\), \(b = (1,2,6)\). On its own, every \(x\) with \(x_1 + x_2 = 3\) is a least-squares solution (SSE \(=14\)), because \(\mathcal N(A) = \operatorname{span}\{(1,-1)\}\).</p>
+  <ul>
+    <li><strong>Constraint \(x_1 - x_2 = 1\):</strong> \(\begin{bmatrix}A\\C\end{bmatrix}\) has rank 2, so \(K\) is invertible (\(\det K = -24\)). The unique solution is \(\hat x = (2, 1)\), with SSE \(=14\) and \(\hat z = 0\). The constraint only <em>chooses</em> among the existing minimizers, so it costs nothing.</li>
+    <li><strong>Constraint \(x_1 + x_2 = 2\) instead:</strong> now \((1,-1)\) is in both null spaces, \(\operatorname{rank}\begin{bmatrix}A\\C\end{bmatrix} = 1\) and \(\det K = 0\). Every feasible point gives the same \(Ax = 2\cdot\mathbf 1\) and SSE \(=17\); e.g. \((1,1)\) and \((3,-1)\). There are infinitely many solutions.</li>
+  </ul>
+</div>
+<div class="example" id="E2-4">
+  <h4><span class="tag">E2.4</span> The KKT matrix is indefinite</h4>
+  <p>For E1.1, \(K = \begin{bmatrix}2I_3 &amp; a\\ a^T &amp; 0\end{bmatrix}\) with \(\|a\|^2 = 9\). Its eigenvalues are \(2, 2\) (eigenvectors \((v, 0)\) with \(v\perp a\)) and \(1\pm\sqrt{10}\approx4.1623,\ -2.1623\) (from \(\lambda^2 - 2\lambda - 9 = 0\)). That is \(n = 3\) positive and \(p = 1\) negative eigenvalue: invertible, but not positive definite.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-cls" data-mode="flat"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · ★ Solving & uniqueness">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>The KKT matrix is invertible exactly when…</p>
+    <ol class="opts"><li>\(A\) has independent columns</li><li>\(C\) has independent rows and \(\begin{bmatrix}A\\C\end{bmatrix}\) has independent columns</li><li>\(A\) is square</li><li>\(C\) has independent columns</li></ol>
+    <div class="explain">Theorem 2.1. Note that \(A\) alone may be rank deficient (E2.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which situation makes the KKT matrix singular?</p>
+    <ol class="opts"><li>\(m &gt; n\)</li><li>\(p = 1\)</li><li>\(d = 0\)</li><li>Two rows of \(C\) are equal</li></ol>
+    <div class="explain">Dependent rows give \(w\ne0\) with \(C^Tw = 0\), and then \(K\begin{bmatrix}0\\w\end{bmatrix} = 0\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>"\(\begin{bmatrix}A\\C\end{bmatrix}\) has independent columns" is equivalent to…</p>
+    <ol class="opts"><li>\(\mathcal N(A)\cap\mathcal N(C) = \{0\}\)</li><li>\(\mathcal N(A) = \{0\}\)</li><li>\(\mathcal C(A)\cap\mathcal C(C) = \{0\}\)</li><li>\(\mathcal N(C) = \{0\}\)</li></ol>
+    <div class="explain">The stacked matrix kills \(v\) iff both blocks do.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>Find the minimum of \(\|x\|^2\) over \(x\in\mathbb R^4\) with \(x_1 + x_2 + x_3 + x_4 = 2\).</p>
+    <div class="explain">\(\hat x = \mathbf 1(\mathbf 1^T\mathbf 1)^{-1}\cdot2 = (0.5, 0.5, 0.5, 0.5)\), and \(\|\hat x\|^2 = 4\cdot0.25 = 1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.6" data-tol="0.001">
+    <p>The shortest solution of \(3x_1 + 4x_2 = 10\) is \((\hat x_1, \hat x_2)\). Find \(\hat x_2\).</p>
+    <div class="explain">\(\hat x = C^T(CC^T)^{-1}d = (3,4)\cdot10/25 = (1.2, 1.6)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>The least-norm solution of \(Cx = d\) is characterized by…</p>
+    <ol class="opts"><li>lying in \(\mathcal N(C)\)</li><li>having all entries equal</li><li>solving \(Cx = d\) and lying in \(\mathcal C(C^T)\), i.e. being orthogonal to \(\mathcal N(C)\)</li><li>being the solution with the most zeros</li></ol>
+    <div class="explain">\(\hat x = C^Tu\). Any other solution adds a null-space vector, orthogonal to \(\hat x\), which increases the length.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Why should you not use a Cholesky factorization on the KKT matrix?</p>
+    <ol class="opts"><li>It is not symmetric</li><li>It is symmetric but indefinite (it has negative eigenvalues)</li><li>It is always singular</li><li>Cholesky only works for diagonal matrices</li></ol>
+    <div class="explain">E2.4: \(n\) positive and \(p\) negative eigenvalues. Cholesky needs positive definiteness.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>For an invertible KKT matrix with \(n = 4\) unknowns and \(p = 2\) constraints, how many negative eigenvalues does it have?</p>
+    <div class="explain">Exactly \(p = 2\) (and \(n = 4\) positive), as in E2.4 where \(p = 1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>In the elimination method with \(n = 6\) unknowns and \(p = 2\) independent constraints, how many entries does \(y\) have?</p>
+    <div class="explain">\(\dim\mathcal N(C) = n - p = 4\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In E2.3 with the constraint \(x_1 - x_2 = 1\), why is \(\hat z = 0\)?</p>
+    <ol class="opts"><li>An unconstrained minimizer, \((2,1)\), already satisfies the constraint, so the constraint has no marginal cost</li><li>Because \(K\) is singular</li><li>Because \(d = 1\)</li><li>Multipliers are always zero for one constraint</li></ol>
+    <div class="explain">Then \(\nabla f(\hat x) = 0\), and the first KKT block reads \(C^T\hat z = 0\), so \(\hat z = 0\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>In E2.3 with \(x_1 + x_2 = 2\), what goes wrong?</p>
+    <ol class="opts"><li>No feasible point exists</li><li>The SSE becomes negative</li><li>\(C\) has dependent rows</li><li>The direction \((1,-1)\) is invisible to both \(A\) and \(C\), so the solution is not unique</li></ol>
+    <div class="explain">\(\mathcal N(A)\cap\mathcal N(C) = \operatorname{span}\{(1,-1)\}\ne\{0\}\): condition 2 fails.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>State and prove the conditions for the KKT matrix to be invertible.</summary>
+    <p class="outline">Outline</p><ul><li>The conditions: independent rows of \(C\), and \(\mathcal N(A)\cap\mathcal N(C) = \{0\}\).</li><li>For "\(\Leftarrow\)", multiply the top block by \(v^T\) to get \(\|Av\|^2 = 0\).</li><li>For "\(\Rightarrow\)", build an explicit null vector of \(K\).</li></ul></details></li>
+  <li><details><summary>Explain, with E2.3, why \(A\) itself need not have independent columns.</summary>
+    <p class="outline">Outline</p><ul><li>The direction \((1,-1)\) is invisible to the data.</li><li>A constraint that "sees" it (\(x_1 - x_2 = 1\)) pins it down.</li><li>A constraint that doesn't see it (\(x_1 + x_2 = 2\)) leaves infinitely many solutions.</li></ul></details></li>
+  <li><details><summary>Derive the least-norm formula and explain why it gives the shortest solution.</summary>
+    <p class="outline">Outline</p><ul><li>Use KKT with \(A = I\), \(b = 0\), so \(x = -C^Tz/2\).</li><li>Substitute into \(Cx = d\) and invert \(CC^T\).</li><li>Other solutions differ by null vectors, orthogonal to the row space, so Pythagoras makes them longer.</li></ul></details></li>
+  <li><details><summary>Describe the elimination method and compare it with solving the KKT system.</summary>
+    <p class="outline">Outline</p><ul><li>Parameterize the feasible set as \(x = x_p + Ny\) and solve an ordinary least-squares problem in \(y\).</li><li>Pros: a smaller, positive definite system.</li><li>Cons: you need \(N\), and you get no multiplier.</li><li>Both give the same \(\hat x\) (E2.2).</li></ul></details></li>
+  <li><details><summary>Why is the KKT matrix indefinite, and what does that mean for solving it?</summary>
+    <p class="outline">Outline</p><ul><li>The zero (2,2) block forces negative curvature in the \(z\) directions.</li><li>When invertible it has \(n\) positive and \(p\) negative eigenvalues (E2.4).</li><li>Use LU or an \(LDL^T\) factorization, not Cholesky.</li></ul></details></li>
+  <li><details><summary>What happens if the constraints are inconsistent, or redundant but consistent?</summary>
+    <p class="outline">Outline</p><ul><li>Inconsistent: no feasible point, so the problem has no solution.</li><li>Redundant but consistent: \(\hat x\) can still be unique, but the multipliers are not (\(K\) is singular).</li><li>The fix: delete redundant rows so that \(C\) has independent rows.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Requiring \(A\) to have independent columns for uniqueness. <span class="fix-l">Fix:</span> Only \(\begin{bmatrix}A\\C\end{bmatrix}\) needs independent columns. The constraints can fix directions the data cannot see (E2.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Forgetting the condition on \(C\)'s rows. <span class="fix-l">Fix:</span> Repeated or dependent constraints make \(K\) singular even when \(\hat x\) is unique. Remove redundant rows.</li>
+  <li><span class="wrong-l">Wrong:</span> Writing the least-norm formula as \((C^TC)^{-1}C^Td\). <span class="fix-l">Fix:</span> For a wide \(C\), \(C^TC\) (\(n\times n\)) is singular. The correct formula uses the small \(p\times p\) matrix \(CC^T\): \(C^T(CC^T)^{-1}d\).</li>
+  <li><span class="wrong-l">Wrong:</span> Using a basis of the column space of \(C\) in the elimination method. <span class="fix-l">Fix:</span> \(N\) must span the <em>null space</em> of \(C\), with \(n - p\) columns.</li>
+  <li><span class="wrong-l">Wrong:</span> Assuming a symmetric matrix is positive definite. <span class="fix-l">Fix:</span> The KKT matrix is symmetric and indefinite. Choose a solver accordingly.</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · ★ Nonnegativity & slackness">3 · Nonnegative least squares: KKT and complementary slackness <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Many unknowns are amounts: concentrations, intensities, counts, masses. A negative amount is meaningless, so we impose \(x\ge0\). Unlike \(Cx = d\), these are <em>inequality</em> constraints, and at the optimum each one is either <em>active</em> (\(x_i = 0\): the wall is touched) or <em>inactive</em> (\(x_i &gt; 0\): the wall is irrelevant). For an inactive variable we are free to move both ways, so its partial derivative must vanish, as in ordinary least squares. For an active variable we can only move up, into the feasible region, so we only need that moving up does not help: \(\partial f/\partial x_i\ge0\). Those two cases together are the KKT conditions for nonnegative least squares (NNLS).</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Nonnegative least squares.</span> \(\text{minimize } f(x) = \|Ax - b\|^2\ \text{subject to } x\ge0\) (entrywise). The <em>active set</em> at \(x\) is \(\{i : x_i = 0\}\), and the <em>support</em> is \(\{i : x_i &gt; 0\}\).</p>
+  <p><span class="ttl">Multipliers.</span> With the Lagrangian \(\mathcal L(x,\mu) = f(x) - \mu^Tx\) and \(\mu\ge0\), stationarity \(\nabla f(x) - \mu = 0\) says the multipliers are simply \(\mu = \nabla f(x) = 2A^T(Ax - b)\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (KKT conditions for NNLS).</span> \(\hat x\) solves NNLS if and only if, with \(\hat\mu = 2A^T(A\hat x - b)\),</p>
+  <ol>
+    <li><strong>primal feasibility:</strong> \(\hat x\ge0\);</li>
+    <li><strong>dual feasibility:</strong> \(\hat\mu\ge0\);</li>
+    <li><strong>complementary slackness:</strong> \(\hat\mu_i\hat x_i = 0\) for every \(i\), i.e. for each \(i\), \(\hat x_i = 0\) or \(\hat\mu_i = 0\) (or both).</li>
+  </ol>
+  <p>Equivalently: \(\partial f/\partial x_i = 0\) on the support and \(\partial f/\partial x_i\ge0\) on the active set.</p>
+  <p><span class="ttl">Theorem 3.2 (existence and uniqueness).</span> NNLS always has a solution. If \(A\) has independent columns, the solution is unique.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Reading the multipliers.</span> \(\hat\mu_i &gt; 0\) means the wall \(x_i = 0\) is really holding the solution back: if negative values were allowed, \(f\) would drop by roughly \(\hat\mu_i\) per unit of \(x_i\) below zero. \(\hat\mu_i = 0\) with \(\hat x_i = 0\) is a "degenerate" case: the variable sits on the wall, but the wall is not pushing. That is allowed.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Necessity in Theorem 3.1.) If \(\hat x\) solves NNLS, then \(\hat\mu = \nabla f(\hat x)\ge0\) and \(\hat\mu_i\hat x_i = 0\) for all \(i\).</p></div>
+  <div class="proof-strategy">Test the optimum along single coordinate directions \(e_i\). Which directions are allowed depends on whether \(\hat x_i\) is positive or zero.</div>
+  <ol class="proof-steps">
+    <li>Along \(e_i\): \(g(t) = f(\hat x + te_i) = f(\hat x) + t\,\hat\mu_i + t^2\|a_i\|^2\), where \(a_i\) is column \(i\) of \(A\). <div class="why">Same expansion as P1.1 with \(v = e_i\): \(\nabla f^Te_i = \hat\mu_i\) and \(Ae_i = a_i\).</div></li>
+    <li><strong>Case \(\hat x_i &gt; 0\).</strong> \(\hat x + te_i\ge0\) for all small \(t\) of either sign, so \(t = 0\) is an interior minimizer of \(g\): \(g'(0) = \hat\mu_i = 0\). <div class="why">If \(\hat\mu_i\ne0\), a small step with sign opposite to \(\hat\mu_i\) stays feasible and lowers \(f\).</div></li>
+    <li><strong>Case \(\hat x_i = 0\).</strong> Only \(t\ge0\) is feasible. If \(\hat\mu_i &lt; 0\), a small \(t &gt; 0\) gives \(g(t) &lt; g(0)\). So \(\hat\mu_i\ge0\). <div class="why">For small \(t\), the linear term \(t\hat\mu_i\) dominates the quadratic term.</div></li>
+    <li>In both cases \(\hat\mu_i\ge0\), and in both cases \(\hat\mu_i\hat x_i = 0\) (either the multiplier or the variable is zero). <div class="why">That is dual feasibility plus complementary slackness. Primal feasibility holds because \(\hat x\) is feasible.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Look at one coordinate at a time. If \(x_i\) is positive at the optimum, I can nudge it up or down and stay feasible, so the partial derivative must be zero, as in ordinary least squares. If \(x_i\) is zero, I can only nudge it up, so I only need that going up doesn't decrease \(f\): the partial derivative is at least zero. So the gradient is nonnegative everywhere, and in each coordinate either the variable or its partial derivative is zero. That's \(\mu = \nabla f\ge0\) and complementary slackness."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Sufficiency in Theorem 3.1, and uniqueness.) If \(\hat x\ge0\), \(\hat\mu = \nabla f(\hat x)\ge0\) and \(\hat\mu^T\hat x = 0\), then \(f(x)\ge f(\hat x) + \|A(x - \hat x)\|^2\) for all \(x\ge0\). Hence \(\hat x\) is optimal, and unique if \(A\) has independent columns.</p></div>
+  <div class="proof-strategy">Use the exact expansion from P1.2 again. This time the cross term is not zero but nonnegative, thanks to the signs.</div>
+  <ol class="proof-steps">
+    <li>For any \(x\): \(f(x) = f(\hat x) + \hat\mu^T(x - \hat x) + \|A(x - \hat x)\|^2\). <div class="why">\(f\) is quadratic, so the second-order expansion is exact (P1.2, step 1).</div></li>
+    <li>\(\hat\mu^T(x - \hat x) = \hat\mu^Tx - \hat\mu^T\hat x = \hat\mu^Tx\ge0\) when \(x\ge0\). <div class="why">Complementary slackness kills \(\hat\mu^T\hat x\). And \(\hat\mu^Tx = \sum\hat\mu_ix_i\) is a sum of products of nonnegative numbers.</div></li>
+    <li>So \(f(x)\ge f(\hat x) + \|A(x-\hat x)\|^2\ge f(\hat x)\): \(\hat x\) is optimal. <div class="why">No convexity theory needed: the inequality is explicit.</div></li>
+    <li>If \(x\ne\hat x\) is also optimal, then \(\|A(x - \hat x)\|^2 = 0\), so \(A(x-\hat x) = 0\). With independent columns that forces \(x = \hat x\). <div class="why">Existence (Theorem 3.2) follows from a separate compactness argument, or constructively from the finite enumeration in §4.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Expand \(f\) exactly around \(\hat x\): \(f(x)\) is \(f(\hat x)\) plus \(\mu^T(x - \hat x)\) plus \(\|A(x-\hat x)\|^2\). Complementary slackness says \(\mu^T\hat x = 0\), so the middle term is \(\mu^Tx\), and that is nonnegative because both \(\mu\) and \(x\) are. So every feasible \(x\) has \(f(x)\) at least \(f(\hat x)\). Equality needs \(A(x - \hat x) = 0\), which with independent columns means \(x = \hat x\): the solution is unique."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> One unknown: the KKT conditions by hand</h4>
+  <p>Minimize \(\|ax - b\|^2\) over \(x\ge0\) with \(a = (1, 2, 2)\) (so \(a^Ta = 9\)). The unconstrained answer is \(x_{\rm ls} = a^Tb/9\), and \(\mu = \nabla f(x) = 2(9x - a^Tb)\).</p>
+  <ul>
+    <li><strong>\(b = (2, 1, -3)\):</strong> \(a^Tb = -2\), so \(x_{\rm ls} = -0.2222\) is infeasible. Try \(\hat x = 0\): \(\mu = -2a^Tb = 4\ge0\) ✓, and \(\mu\hat x = 0\) ✓. So \(\hat x = 0\), and the wall is active with multiplier 4.</li>
+    <li><strong>\(b = (2, 1, 3)\):</strong> \(a^Tb = 10\), \(\hat x = 10/9 = 1.1111 &gt; 0\) and \(\mu = 0\). The constraint is inactive and NNLS equals ordinary least squares.</li>
+  </ul>
+  <p>In one dimension, NNLS is just "clip \(x_{\rm ls}\) at zero". §4 shows exactly when that shortcut survives in higher dimensions.</p>
+</div>
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> Unmixing a measured signal</h4>
+  <p>A sample is measured in 5 channels. It should be a nonnegative mixture of three reference components, whose channel responses are the columns of \(A\):
+  $$ A = \begin{bmatrix}0.9&amp;0.3&amp;0.0\\0.7&amp;0.7&amp;0.2\\0.3&amp;1.0&amp;0.4\\0.1&amp;0.5&amp;0.8\\0.0&amp;0.1&amp;1.1\end{bmatrix},\qquad b = \begin{bmatrix}1.90\\1.62\\1.08\\1.36\\1.74\end{bmatrix}. $$</p>
+  <ul>
+    <li><strong>Ordinary least squares:</strong> \(x_{\rm ls} = (2.1601,\,-0.2368,\,1.5962)\), SSE \(=0.003993\). A negative amount of component 2 is physically impossible: the fit is "explaining" noise with a negative ingredient.</li>
+    <li><strong>NNLS:</strong> \(\hat x = (1.9952,\,0,\,1.5023)\), SSE \(=0.040464\). Note that components 1 and 3 <em>also changed</em>. Once component 2 is forced to zero, the others are refit.</li>
+  </ul>
+</div>
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> Certifying the answer with the KKT conditions</h4>
+  <p>For the NNLS point of E3.2, compute \(\hat\mu = 2A^T(A\hat x - b) = (0,\,0.3080,\,0)\).</p>
+  <ul>
+    <li>Primal feasibility: \(\hat x = (1.9952, 0, 1.5023)\ge0\) ✓.</li>
+    <li>Dual feasibility: \(\hat\mu\ge0\) ✓.</li>
+    <li>Complementary slackness: \(\hat\mu_1\hat x_1 = 0\cdot1.9952\), \(\hat\mu_2\hat x_2 = 0.3080\cdot0\), \(\hat\mu_3\hat x_3 = 0\cdot1.5023\). All zero ✓.</li>
+  </ul>
+  <p>By P3.2 this <em>proves</em> optimality. The positive \(\hat\mu_2\) says the wall \(x_2 = 0\) is really binding, and the columns of \(A\) are independent, so the solution is unique.</p>
+</div>
+<div class="example" id="E3-4">
+  <h4><span class="tag">E3.4</span> A wrong guess, caught by the KKT test</h4>
+  <p>Suppose you guess that component 1 is the absent one: set \(x_1 = 0\) and fit components 2 and 3 freely. You get \(x = (0,\,1.3156,\,1.1593)\), which is feasible, with SSE \(=3.1351\).</p>
+  <p>Its gradient is \((-2.8990,\,0,\,0)\). The entries on the support are 0, as they should be, but \(\mu_1 = -2.8990 &lt; 0\) on the active set. KKT fails: increasing \(x_1\) from 0 would decrease \(f\) at rate 2.9. The KKT test tells you not just that the guess is wrong but <em>which</em> variable to release.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-cls" data-mode="nnls"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · ★ Nonnegativity & slackness">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which list gives the KKT conditions for \(\min\|Ax-b\|^2\) s.t. \(x\ge0\), with \(\mu = 2A^T(Ax-b)\)?</p>
+    <ol class="opts"><li>\(x\ge0\), \(\mu = 0\)</li><li>\(x\ge0\), \(\mu\ge0\), \(\mu_ix_i = 0\) for all \(i\)</li><li>\(x\ge0\), \(\mu\le0\), \(\mu^Tx = 0\)</li><li>\(\mu\ge0\), \(x_i &gt; 0\) for all \(i\)</li></ol>
+    <div class="explain">Primal feasibility, dual feasibility, complementary slackness (Theorem 3.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>At an NNLS solution, \(\hat x_3 = 0.8\). What can you say about \(\partial f/\partial x_3\)?</p>
+    <ol class="opts"><li>It is positive</li><li>It is negative</li><li>It is zero</li><li>Nothing</li></ol>
+    <div class="explain">On the support, the variable can move both ways, so its partial derivative must be zero (P3.1, case 1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>At a feasible point, \(x_2 = 0\) and \(\partial f/\partial x_2 = -1.5\). Then…</p>
+    <ol class="opts"><li>the point is not optimal: increasing \(x_2\) lowers \(f\)</li><li>the point is optimal</li><li>\(x_2\) should be made negative</li><li>complementary slackness holds, so it is optimal</li></ol>
+    <div class="explain">Complementary slackness does hold (\(x_2 = 0\)), but dual feasibility \(\mu_2\ge0\) fails (E3.4).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0" data-tol="0.0005">
+    <p>Solve \(\min_{x\ge0}\|ax - b\|^2\) with \(a = (2, 1)\), \(b = (-1, 1)\). What is \(\hat x\)?</p>
+    <div class="explain">\(a^Tb = -1 &lt; 0\), so \(x_{\rm ls} = -0.2\) is infeasible and \(\hat x = 0\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>Same problem. What is the multiplier \(\hat\mu = f'(\hat x)\)?</p>
+    <div class="explain">\(\mu = 2a^T(a\cdot0 - b) = -2a^Tb = 2\ge0\) ✓.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.4" data-tol="0.001">
+    <p>Now \(a = (2, 1)\), \(b = (3, 1)\). What is \(\hat x\)?</p>
+    <div class="explain">\(a^Tb = 7\), \(a^Ta = 5\): \(x_{\rm ls} = 1.4\ge0\), so \(\hat x = 1.4\) and \(\mu = 0\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>If the unconstrained solution \(x_{\rm ls}\) already satisfies \(x_{\rm ls}\ge0\), then…</p>
+    <ol class="opts"><li>NNLS has no solution</li><li>NNLS must set at least one variable to zero</li><li>NNLS is \(x_{\rm ls}\) clipped</li><li>NNLS solution \(= x_{\rm ls}\), with \(\mu = 0\)</li></ol>
+    <div class="explain">\(\nabla f(x_{\rm ls}) = 0\), so all three KKT conditions hold.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>In E3.3, which variable index \(i\) has a strictly positive multiplier \(\hat\mu_i\)?</p>
+    <div class="explain">\(\hat\mu = (0, 0.3080, 0)\): only \(i = 2\), the variable held at the wall.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>\(\hat x_4 = 0\) and \(\hat\mu_4 = 0\) at an NNLS solution. This is…</p>
+    <ol class="opts"><li>a violation of complementary slackness</li><li>allowed (degenerate): the variable sits on the wall, but the wall is not pushing</li><li>impossible</li><li>a sign that \(A\) is singular</li></ol>
+    <div class="explain">"\(x_i = 0\) or \(\mu_i = 0\)" is an inclusive or.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>When is the NNLS solution guaranteed to be unique?</p>
+    <ol class="opts"><li>Always</li><li>When \(b\ge0\)</li><li>When \(A\) has independent columns</li><li>When \(m = n\)</li></ol>
+    <div class="explain">P3.2, step 4: \(f(x)\ge f(\hat x) + \|A(x-\hat x)\|^2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In E3.2, compared with \(x_{\rm ls}\), the NNLS solution changed…</p>
+    <ol class="opts"><li>all three entries: the negative one to 0 and the others are refit</li><li>only the negative entry</li><li>nothing</li><li>only the largest entry</li></ol>
+    <div class="explain">\((2.1601, -0.2368, 1.5962)\to(1.9952, 0, 1.5023)\). Clipping would only change the middle entry.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Derive the NNLS KKT conditions from one-coordinate moves.</summary>
+    <p class="outline">Outline</p><ul><li>On the support, two-sided moves are allowed, so \(\partial_if = 0\).</li><li>On the active set, only upward moves are allowed, so \(\partial_if\ge0\).</li><li>Together: \(\mu\ge0\) and \(\mu_ix_i = 0\).</li></ul></details></li>
+  <li><details><summary>Prove that the KKT conditions are sufficient for NNLS.</summary>
+    <p class="outline">Outline</p><ul><li>Use the exact expansion \(f(x) = f(\hat x) + \mu^T(x - \hat x) + \|A(x-\hat x)\|^2\).</li><li>\(\mu^T\hat x = 0\) and \(\mu^Tx\ge0\).</li><li>So \(f(x)\ge f(\hat x)\).</li></ul></details></li>
+  <li><details><summary>What does "complementary slackness" mean in words, and why "complementary"?</summary>
+    <p class="outline">Outline</p><ul><li>For each \(i\), either the variable has slack (\(x_i &gt; 0\)) or the multiplier has slack (\(\mu_i &gt; 0\)), but not both.</li><li>The two slack patterns are complementary.</li><li>Both can be zero (degenerate).</li></ul></details></li>
+  <li><details><summary>Interpret a positive multiplier \(\mu_i\) in an application such as E3.2.</summary>
+    <p class="outline">Outline</p><ul><li>The wall \(x_i = 0\) is binding.</li><li>If negative amounts were allowed, the fit would improve at rate \(\approx\mu_i\).</li><li>Physically: the data "want" a negative amount of component \(i\), probably to fit noise.</li></ul></details></li>
+  <li><details><summary>Explain how to check a proposed NNLS answer, and what a failed check tells you (E3.4).</summary>
+    <p class="outline">Outline</p><ul><li>Compute \(\nabla f\).</li><li>Check \(x\ge0\), \(\nabla f\ge0\), and zeros pairing up.</li><li>A negative partial derivative on the active set names the variable to release; a nonzero one on the support means the free variables are not refit.</li></ul></details></li>
+  <li><details><summary>Why does NNLS reduce to clipping in one dimension?</summary>
+    <p class="outline">Outline</p><ul><li>\(f\) is a parabola in \(x\) with its vertex at \(x_{\rm ls}\).</li><li>If \(x_{\rm ls}\ge0\) it is the answer.</li><li>Otherwise \(f\) is increasing on \([0,\infty)\), so the answer is 0.</li><li>With several correlated variables this fails (§4).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Clipping the negative entries of \(x_{\rm ls}\) to zero and stopping. <span class="fix-l">Fix:</span> After deciding a variable is zero, <em>refit</em> the others (E3.2). Clipping is exact only in special cases (§4).</li>
+  <li><span class="wrong-l">Wrong:</span> Requiring \(\nabla f(\hat x) = 0\) at the NNLS solution. <span class="fix-l">Fix:</span> Only the support coordinates need a zero partial derivative. Active coordinates need \(\partial_if\ge0\).</li>
+  <li><span class="wrong-l">Wrong:</span> Getting the sign of \(\mu\) backwards (asking for \(\partial_if\le0\) on the active set). <span class="fix-l">Fix:</span> Think "moving up into the feasible region must not help", so \(\partial_if\ge0\). With \(\mathcal L = f - \mu^Tx\), \(\mu = \nabla f\).</li>
+  <li><span class="wrong-l">Wrong:</span> Treating \(x_i = 0\) and \(\mu_i = 0\) together as a violation. <span class="fix-l">Fix:</span> Complementary slackness only forbids <em>both</em> being positive.</li>
+  <li><span class="wrong-l">Wrong:</span> Checking only complementary slackness. <span class="fix-l">Fix:</span> A point can satisfy \(\mu_ix_i = 0\) for all \(i\) and still fail dual feasibility (E3.4 has \(\mu_1 &lt; 0\)). Check all three conditions.</li>
+  <li><span class="wrong-l">Wrong:</span> Assuming the NNLS answer must contain zeros. <span class="fix-l">Fix:</span> If \(x_{\rm ls}\ge0\), NNLS returns it unchanged, with no active constraints.</li>
+</ul>
+
+<!-- ===================================================================== §4 -->
+<h2 id="s4" data-toc="4 · ★ NNLS geometry & active sets">4 · NNLS geometry, clipping, and active sets <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>In two dimensions you can <em>see</em> NNLS. The feasible set is the first quadrant. The level curves of \(f\) are ellipses centred at \(x_{\rm ls}\). The NNLS solution is where the smallest ellipse touches the quadrant. If the ellipses are circles (or axis-aligned), the touching point is the same as the nearest point in the ordinary sense: just clip. If the ellipses are tilted, because the columns of \(A\) are correlated, the touching point slides along the axis, and clipping lands in the wrong place.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (NNLS is a projection in the \(A\)-metric).</span> Let \(x_{\rm ls}\) be any unconstrained minimizer. For every \(x\),
+  $$ f(x) = f(x_{\rm ls}) + \|A(x - x_{\rm ls})\|^2 . $$
+  So NNLS finds the point of the orthant \(\{x\ge0\}\) closest to \(x_{\rm ls}\) in the distance \(\|A(\cdot)\|\), whose unit "circles" are ellipses with shape \(A^TA\).</p>
+  <p><span class="ttl">Theorem 4.2 (when clipping is exact).</span> If \(A\) has nonzero, mutually orthogonal columns (\(A^TA\) diagonal), then the NNLS solution is \(\hat x = \max(x_{\rm ls}, 0)\) entrywise. In general it is not.</p>
+  <p><span class="ttl">Theorem 4.3 (finite enumeration).</span> For each candidate support \(S\subseteq\{1,\dots,n\}\), fit least squares using only the columns in \(S\) (others set to 0). Some candidate satisfies all KKT conditions, and it is an NNLS solution. At most \(2^n\) candidates need checking.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Active-set methods.</span> Enumerating \(2^n\) supports is only practical for tiny \(n\). Active-set methods (Lawson–Hanson is the classic) walk through supports instead. Fit on the current support. If some variable goes negative, move back toward feasibility and remove it. If a zero variable has \(\partial_if &lt; 0\), release it. Each step uses the KKT test to decide what changes. Projected gradient (§6) is the other main approach.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P4-1">
+  <div class="proof-claim"><p><span class="proof-id">P4.1</span> (Theorem 4.1.) If \(\nabla f(x_{\rm ls}) = 0\), then \(f(x) = f(x_{\rm ls}) + \|A(x - x_{\rm ls})\|^2\) for all \(x\).</p></div>
+  <div class="proof-strategy">The same exact expansion as P1.2 and P3.2, now around the unconstrained minimizer, where the linear term vanishes.</div>
+  <ol class="proof-steps">
+    <li>\(Ax - b = A(x - x_{\rm ls}) + r\), where \(r = Ax_{\rm ls} - b\). <div class="why">Add and subtract \(Ax_{\rm ls}\).</div></li>
+    <li>\(f(x) = \|A(x - x_{\rm ls})\|^2 + 2(x - x_{\rm ls})^TA^Tr + \|r\|^2\). <div class="why">Expand the square.</div></li>
+    <li>\(A^Tr = \tfrac12\nabla f(x_{\rm ls}) = 0\) (the normal equations), so the cross term is 0 and \(\|r\|^2 = f(x_{\rm ls})\). <div class="why">The residual of the unconstrained fit is orthogonal to the columns of \(A\) (Module 06, P2.2).</div></li>
+    <li>Therefore minimizing \(f\) over any set \(\mathcal S\) is the same as minimizing \(\|A(x - x_{\rm ls})\|\) over \(\mathcal S\): the "\(A\)-closest" point of \(\mathcal S\) to \(x_{\rm ls}\). <div class="why">\(f(x_{\rm ls})\) is a constant. This holds for <em>any</em> constraint set, including \(Cx = d\) (that is the tangency picture of §1).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Split \(Ax - b\) as \(A(x - x_{\rm ls})\) plus the least-squares residual. The residual is orthogonal to the columns of \(A\), so the cross term disappears, and \(f(x)\) is the minimum error plus \(\|A(x - x_{\rm ls})\|^2\). So any constrained least-squares problem is 'find the feasible point nearest to \(x_{\rm ls}\)', where 'nearest' is measured with \(A\): the level sets are ellipses shaped by \(A^TA\). For nonnegativity in 2D: shrink the ellipses around \(x_{\rm ls}\) until one touches the quadrant."</p></details>
+</div>
+
+<div class="proof" id="P4-2">
+  <div class="proof-claim"><p><span class="proof-id">P4.2</span> (Theorem 4.2.) If \(A^TA = D = \operatorname{diag}(d_1,\dots,d_n)\) with all \(d_i &gt; 0\), the NNLS solution is \(\hat x_i = \max(x_{{\rm ls},i}, 0)\).</p></div>
+  <div class="proof-strategy">With a diagonal \(A^TA\), the metric of P4.1 separates into one-variable problems, and each one is the 1D case of E3.1.</div>
+  <ol class="proof-steps">
+    <li>\(\|A(x - x_{\rm ls})\|^2 = (x - x_{\rm ls})^TD(x - x_{\rm ls}) = \sum_id_i(x_i - x_{{\rm ls},i})^2\). <div class="why">\(\|Av\|^2 = v^TA^TAv\), and \(D\) is diagonal.</div></li>
+    <li>The constraint \(x\ge0\) is also one condition per coordinate. So the problem splits into \(n\) separate problems \(\min_{x_i\ge0}d_i(x_i - x_{{\rm ls},i})^2\). <div class="why">A sum of independent terms over a product set is minimized term by term.</div></li>
+    <li>Each is a parabola with vertex \(x_{{\rm ls},i}\): the answer is \(x_{{\rm ls},i}\) if it is \(\ge0\), else 0. <div class="why">E3.1. So \(\hat x = \max(x_{\rm ls}, 0)\).</div></li>
+    <li>If \(A^TA\) has nonzero off-diagonal entries, a cross term \(2(A^TA)_{ij}(x_i - x_{{\rm ls},i})(x_j - x_{{\rm ls},j})\) couples the coordinates. Setting \(x_j = 0\) then shifts the best \(x_i\), so clipping is wrong in general. <div class="why">E4.1 is a concrete counterexample.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"By the projection identity, NNLS minimizes \((x - x_{\rm ls})^TA^TA(x - x_{\rm ls})\) over the orthant. If \(A^TA\) is diagonal, that is a sum of one-variable parabolas, and the orthant is one condition per variable, so each coordinate is solved alone: keep it if it's nonnegative, otherwise set it to zero. That's clipping. With correlated columns the off-diagonal terms couple the variables: forcing one to zero changes the best value of the others, so you must refit."</p></details>
+</div>
+
+<div class="proof" id="P4-3">
+  <div class="proof-claim"><p><span class="proof-id">P4.3</span> (Theorem 4.3.) Some support \(S\) gives a candidate satisfying all KKT conditions, and such a candidate is optimal.</p></div>
+  <div class="proof-strategy">Start from an optimal point (one exists by Theorem 3.2) and show that the candidate for its support is also optimal. Optimality of any KKT candidate is P3.2.</div>
+  <ol class="proof-steps">
+    <li>Let \(\hat x\) be optimal with support \(S\). On \(S\) its partial derivatives are 0 (P3.1), so \(\hat x_S\) solves the normal equations of the reduced problem \(\min\|A_Sy - b\|^2\). <div class="why">\(\partial_if = 2a_i^T(A_S\hat x_S - b)\) for \(i\in S\): those are exactly the reduced normal equations.</div></li>
+    <li>Any least-squares solution \(y\) of the reduced problem has \(A_Sy = A_S\hat x_S\), and the same residual. <div class="why">All least-squares solutions give the same projection (Module 06, P2.4).</div></li>
+    <li>So the gradient, which depends only on the residual, is the same at the candidate as at \(\hat x\). The gradient conditions hold. If the candidate is also \(\ge0\) (e.g. \(y = \hat x_S\) itself), it is a KKT point, hence optimal by P3.2. <div class="why">With independent columns, the reduced solution is unique and equals \(\hat x_S\).</div></li>
+    <li>Procedure: for each \(S\), compute the candidate; discard it if any entry is negative or any \(\partial_if &lt; 0\) for \(i\notin S\). The survivors are optimal. <div class="why">\(2^n\) subsets. Fine for \(n\le\) about 15, hopeless for large \(n\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"An optimal point has some support. On that support its partial derivatives are zero, so it is an ordinary least-squares fit using only those columns. So if I try every possible support, fit on those columns, and keep the candidates that are nonnegative with nonnegative partial derivatives off the support, I'm guaranteed to find the optimum, and P3.2 certifies whatever survives. It's \(2^n\) fits, so it's a proof and a teaching tool rather than an algorithm; active-set methods do the same thing cleverly."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E4-1">
+  <h4><span class="tag">E4.1</span> Clipping fails with correlated columns</h4>
+  <p>\(A = \begin{bmatrix}1&amp;0.9\\0.9&amp;1\\0.6&amp;0.5\\0.2&amp;0.4\end{bmatrix}\), \(b = (1.2,\,0.95,\,0.75,\,0.1)\), so \(A^TA = \begin{bmatrix}2.21&amp;2.18\\2.18&amp;2.22\end{bmatrix}\): highly correlated columns.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>point</th><th>\(x\)</th><th>\(f(x)\)</th><th>\(\|A(x - x_{\rm ls})\|^2\)</th></tr></thead>
+    <tbody>
+      <tr><td>\(x_{\rm ls}\)</td><td>\((1.7906,\,-0.6570)\)</td><td>\(6.0\times10^{-5}\)</td><td>0</td></tr>
+      <tr><td>clipped</td><td>\((1.7906,\,0)\)</td><td>\(0.9584\)</td><td>\(0.9583\)</td></tr>
+      <tr><td>NNLS</td><td>\((1.1425,\,0)\)</td><td>\(0.0301\)</td><td>\(0.0300\)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Clipping is about 32 times worse than NNLS. The reason: \(x_{\rm ls}\) used a large \(x_1\) <em>balanced</em> by a negative \(x_2\). Remove \(x_2\) and \(x_1\) must shrink to compensate. The last column checks Theorem 4.1: \(f(x) - f(x_{\rm ls}) = \|A(x - x_{\rm ls})\|^2\).</p>
+</div>
+<div class="example" id="E4-2">
+  <h4><span class="tag">E4.2</span> Enumerating all four supports</h4>
+  <p>Same \(A\), \(b\). For each support, fit on those columns and test the KKT conditions:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>support</th><th>candidate \(x\)</th><th>\(\nabla f(x)\)</th><th>\(f\)</th><th>verdict</th></tr></thead>
+    <tbody>
+      <tr><td>\(\{1,2\}\)</td><td>\((1.7906,\,-0.6570)\)</td><td>\((0,\,0)\)</td><td>\(6.0\times10^{-5}\)</td><td>infeasible (\(x_2 &lt; 0\))</td></tr>
+      <tr><td>\(\{1\}\)</td><td>\((1.1425,\,0)\)</td><td>\((0,\,0.0914)\)</td><td>\(0.0301\)</td><td><strong>KKT holds ✓</strong></td></tr>
+      <tr><td>\(\{2\}\)</td><td>\((0,\,1.1014)\)</td><td>\((-0.2481,\,0)\)</td><td>\(0.2222\)</td><td>fails: \(\partial_1f &lt; 0\)</td></tr>
+      <tr><td>\(\varnothing\)</td><td>\((0,\,0)\)</td><td>\((-5.05,\,-4.89)\)</td><td>\(2.915\)</td><td>fails: both negative</td></tr>
+    </tbody>
+  </table></div>
+  <p>Exactly one candidate passes, matching E4.1. The smallest \(f\) among <em>feasible</em> candidates is also \(0.0301\), as it must be.</p>
+</div>
+<div class="example" id="E4-3">
+  <h4><span class="tag">E4.3</span> Orthogonal columns: clipping is exact</h4>
+  <p>\(A = \begin{bmatrix}1&amp;1\\1&amp;-1\\1&amp;1\\1&amp;-1\end{bmatrix}\), \(b = (1,\,3,\,2,\,2.5)\). Here \(A^TA = 4I\), so \(x_{\rm ls} = A^Tb/4 = (2.125,\,-0.625)\).</p>
+  <p>By Theorem 4.2 the NNLS solution is the clip, \((2.125,\,0)\). Check with KKT: \(\nabla f = 2(A^TA\hat x - A^Tb) = 2\big(4\hat x - (8.5, -2.5)\big) = (0,\,5)\ge0\) ✓, with complementary zeros ✓. Removing \(x_2\) does not disturb \(x_1\) because the columns don't "share" anything.</p>
+</div>
+<div class="example" id="E4-4">
+  <h4><span class="tag">E4.4</span> An active-set walk on E3.2</h4>
+  <ol>
+    <li><strong>Support \(\{1,2,3\}\):</strong> fit all columns: \((2.1601,\,-0.2368,\,1.5962)\). \(x_2 &lt; 0\), so variable 2 must leave.</li>
+    <li><strong>Support \(\{1,3\}\):</strong> refit with \(x_2 = 0\): \((1.9952,\,0,\,1.5023)\). Both free entries are positive. Gradient \((0,\,0.3080,\,0)\): the only active variable has \(\partial_2f &gt; 0\), so nothing to release.</li>
+    <li>KKT holds: stop. Two least-squares fits instead of up to eight.</li>
+  </ol>
+  <p>In harder problems the walk may need to release a variable it removed earlier. The KKT test decides each move.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-cls" data-mode="nnls" data-set="orth"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 4 · ★ NNLS geometry & active sets">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>By Theorem 4.1, the NNLS solution is the point of the orthant closest to \(x_{\rm ls}\) in which distance?</p>
+    <ol class="opts"><li>The Euclidean distance \(\|x - x_{\rm ls}\|\)</li><li>\(\|A(x - x_{\rm ls})\|\)</li><li>\(\|x\|\)</li><li>\(\|b - x\|\)</li></ol>
+    <div class="explain">\(f(x) = f(x_{\rm ls}) + \|A(x - x_{\rm ls})\|^2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Clipping \(x_{\rm ls}\) at 0 is guaranteed to give the NNLS solution when…</p>
+    <ol class="opts"><li>\(A\) is square</li><li>\(b\ge0\)</li><li>\(A\) has independent columns</li><li>\(A\) has mutually orthogonal (nonzero) columns</li></ol>
+    <div class="explain">Then \(A^TA\) is diagonal and the problem separates (P4.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>\(A^TA = \operatorname{diag}(2, 5)\) and \(x_{\rm ls} = (2, -1)\). What is \(\hat x_1\) for NNLS?</p>
+    <div class="explain">Orthogonal columns: clip. \(\hat x = (2, 0)\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>\(A^TA = I\) and \(x_{\rm ls} = (1, -1)\). By how much does \(f\) increase from \(x_{\rm ls}\) to the NNLS solution?</p>
+    <div class="explain">\(\hat x = (1, 0)\) and \(\|A(\hat x - x_{\rm ls})\|^2 = \|(0, 1)\|^2 = 1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1024" data-tol="0.5">
+    <p>How many supports does full enumeration check for \(n = 10\) variables?</p>
+    <div class="explain">\(2^{10} = 1024\) subsets.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>In E4.2, how many of the four candidates satisfy all KKT conditions?</p>
+    <div class="explain">Only support \(\{1\}\). With independent columns the solution is unique, so exactly one candidate can pass.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Why is clipping wrong in E4.1?</p>
+    <ol class="opts"><li>\(x_1\) was large partly to compensate for the negative \(x_2\); once \(x_2 = 0\), \(x_1\) must be refit</li><li>Because \(b\) has a negative entry</li><li>Because \(A\) has more rows than columns</li><li>Clipping is never wrong</li></ol>
+    <div class="explain">Correlated columns couple the coordinates through the off-diagonal entries of \(A^TA\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In 2D, \(x_{\rm ls}\) lies outside the quadrant and \(A\) has independent columns. Where is the NNLS solution?</p>
+    <ol class="opts"><li>Strictly inside the quadrant</li><li>Always at the origin</li><li>On the boundary of the quadrant (an axis, possibly the origin)</li><li>At \(x_{\rm ls}\)</li></ol>
+    <div class="explain">An interior solution would have \(\nabla f = 0\), making it the unique unconstrained minimizer \(x_{\rm ls}\), which is outside. So it lies on the boundary.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>An enumeration candidate is feasible, but \(\partial_jf &lt; 0\) for some \(j\) outside its support. What does an active-set method do?</p>
+    <ol class="opts"><li>Accept the candidate</li><li>Release \(j\) (add it to the support) and refit</li><li>Remove a variable with a positive value</li><li>Flip the sign of \(x_j\)</li></ol>
+    <div class="explain">A negative partial derivative on the active set means increasing \(x_j\) lowers \(f\) (as in E3.4).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which identity, used in P4.1, makes the cross term vanish?</p>
+    <ol class="opts"><li>\(A^TA = I\)</li><li>\(x\ge0\)</li><li>\(Cx = d\)</li><li>\(A^T(Ax_{\rm ls} - b) = 0\) (the normal equations)</li></ol>
+    <div class="explain">The unconstrained residual is orthogonal to the columns of \(A\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In the 2D picture, what shape are the sets \(\{x : \|A(x - x_{\rm ls})\| = r\}\) when \(A\) has independent columns?</p>
+    <ol class="opts"><li>Ellipses centred at \(x_{\rm ls}\), with axes along the eigenvectors of \(A^TA\)</li><li>Always circles</li><li>Squares</li><li>Parallel lines</li></ol>
+    <div class="explain">\((x - x_{\rm ls})^TA^TA(x - x_{\rm ls}) = r^2\). Circles only if \(A^TA\) is a multiple of \(I\); parallel lines if \(A\) is rank deficient (E2.3).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove that \(f(x) = f(x_{\rm ls}) + \|A(x - x_{\rm ls})\|^2\) and interpret it geometrically.</summary>
+    <p class="outline">Outline</p><ul><li>Add and subtract \(Ax_{\rm ls}\).</li><li>The cross term is \(2(x-x_{\rm ls})^TA^Tr = 0\) by the normal equations.</li><li>Constrained least squares means "the feasible point nearest \(x_{\rm ls}\) in the \(A\)-metric".</li></ul></details></li>
+  <li><details><summary>In two dimensions, describe the NNLS solution as a touching-ellipse picture.</summary>
+    <p class="outline">Outline</p><ul><li>Ellipses centred at \(x_{\rm ls}\).</li><li>Grow them until one first touches the quadrant.</li><li>The touching point is on an axis (or the origin).</li><li>The gradient there points into the quadrant, or along an axis normal: \(\mu\ge0\).</li></ul></details></li>
+  <li><details><summary>Prove that clipping is exact for orthogonal columns, and explain why it fails otherwise.</summary>
+    <p class="outline">Outline</p><ul><li>A diagonal \(A^TA\) splits the problem into 1D parabolas.</li><li>Each 1D problem clips at zero.</li><li>Off-diagonal terms couple the variables, so zeroing one moves the optimum of the others (E4.1).</li></ul></details></li>
+  <li><details><summary>Explain why enumerating supports always finds the answer.</summary>
+    <p class="outline">Outline</p><ul><li>The optimum restricted to its support is an ordinary least-squares fit.</li><li>So it appears among the \(2^n\) candidates.</li><li>KKT (P3.2) certifies the survivor.</li></ul></details></li>
+  <li><details><summary>Walk through an active-set method on a small example.</summary>
+    <p class="outline">Outline</p><ul><li>Fit on the current support.</li><li>Drop variables that went negative.</li><li>Release zero variables with \(\partial_if &lt; 0\).</li><li>Repeat until KKT holds (E4.4).</li></ul></details></li>
+  <li><details><summary>Use E4.1 to explain why clipping can be badly wrong, with numbers.</summary>
+    <p class="outline">Outline</p><ul><li>\(x_{\rm ls} = (1.79, -0.66)\) balances two correlated columns.</li><li>Clipped \(f = 0.96\) vs NNLS \(f = 0.030\).</li><li>The refit shrinks \(x_1\) to \(1.14\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Assuming NNLS = Euclidean projection of \(x_{\rm ls}\) onto the orthant. <span class="fix-l">Fix:</span> It is the projection in the \(A\)-metric. The two agree only when \(A^TA\) is diagonal (up to scaling of each coordinate).</li>
+  <li><span class="wrong-l">Wrong:</span> Expecting the NNLS solution to keep the "positive part" of \(x_{\rm ls}\) unchanged. <span class="fix-l">Fix:</span> The positive entries generally move too (E4.1: \(1.79\to1.14\)).</li>
+  <li><span class="wrong-l">Wrong:</span> Choosing among enumeration candidates by the smallest \(f\) <em>including infeasible ones</em>. <span class="fix-l">Fix:</span> The unconstrained candidate always has the smallest \(f\). Discard infeasible candidates first, or use the KKT test.</li>
+  <li><span class="wrong-l">Wrong:</span> Releasing or removing variables without recomputing the gradient. <span class="fix-l">Fix:</span> After every refit, recompute \(\nabla f\). The partial derivatives of the active variables change when the support changes.</li>
+  <li><span class="wrong-l">Wrong:</span> Saying "independent columns, so clipping works". <span class="fix-l">Fix:</span> Independence gives uniqueness. Clipping needs <em>orthogonal</em> columns.</li>
+</ul>
+
+<!-- ===================================================================== §5 -->
+<h2 id="s5" data-toc="5 · ★ Budget & no-short constraints">5 · Budget and no-short constraints: blends and portfolios <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>When the unknowns are <em>shares of a whole</em> (fractions of a recipe, of a budget, of an investment), two constraints appear together. The <strong>budget</strong> \(\mathbf 1^Tw = 1\) says the shares add up to the whole. <strong>No-short</strong> \(w\ge0\) says no share is negative. Together they say \(w\) lies on the <em>probability simplex</em>: a triangle when \(n = 3\). With only the budget, the answer can use negative shares: "borrow" one ingredient or asset to buy more of another. That is often the mathematically best fit and physically or financially absurd. Adding \(w\ge0\) combines §1 (an equality) with §3 (nonnegativity), and the optimality conditions combine too.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Blend / tracking problem.</span> Columns of \(F\in\mathbb R^{m\times n}\) describe \(n\) ingredients (or assets) by \(m\) features. We seek shares \(w\) whose blend \(Fw\) matches a target \(g\):
+  $$ \text{minimize } \|Fw - g\|^2\quad\text{subject to}\quad\mathbf 1^Tw = 1,\ \ w\ge0 . $$
+  Dropping \(w\ge0\) gives the <em>budget-only</em> problem, which is §1 with \(C = \mathbf 1^T\), \(d = 1\).</p>
+  <p><span class="ttl">Mean–variance portfolio.</span> \(R\in\mathbb R^{T\times n}\) holds asset returns: row \(t\) is period \(t\), column \(j\) is asset \(j\). A portfolio \(w\) earns the return series \(r = Rw\). With mean returns \(\bar\mu = \tfrac1TR^T\mathbf 1\) and a required mean return \(\rho\):
+  $$ \text{minimize } \|Rw - \rho\mathbf 1\|^2\quad\text{subject to}\quad\mathbf 1^Tw = 1,\ \ \bar\mu^Tw = \rho\quad(\text{and optionally } w\ge0). $$</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 5.1 (KKT on the simplex).</span> Let \(\gamma = \nabla f(w) = 2F^T(Fw - g)\). A feasible \(w^\star\) is optimal if and only if there is a number \(\nu\) with
+  $$ \gamma_i = -\nu\ \text{ whenever } w^\star_i &gt; 0,\qquad \gamma_i\ge-\nu\ \text{ whenever } w^\star_i = 0 . $$
+  Equivalently, \(\mu = \gamma + \nu\mathbf 1\) satisfies \(\mu\ge0\) and \(\mu_iw^\star_i = 0\). Here \(\nu\) is the budget multiplier and \(\mu\) the no-short multipliers. In words: <em>every held ingredient has the same marginal cost, and no unheld ingredient is cheaper.</em></p>
+  <p><span class="ttl">Theorem 5.2 (the portfolio objective is variance).</span> If \(\bar\mu^Tw = \rho\), then \(\|Rw - \rho\mathbf 1\|^2 = T\cdot\operatorname{var}(r)\), where \(\operatorname{var}(r) = \tfrac1T\sum_t(r_t - \bar r)^2\) is the variance of the portfolio's return series. So the problem is: <em>least risk for a required mean return</em>.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Correlated assets and short positions.</span> If two assets move almost together (correlation near 1), then "long one, short the other" is nearly riskless: their common movements cancel. Budget-only optimizers exploit this aggressively and produce large opposite positions. These are fragile, because they rely on the estimated correlation being exactly right. Imposing \(w\ge0\) forbids the pair trade. It raises the computed minimum risk (a smaller feasible set) but typically gives a simpler, more stable portfolio that uses fewer assets.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P5-1">
+  <div class="proof-claim"><p><span class="proof-id">P5.1</span> (Necessity in Theorem 5.1.) If \(w^\star\) is optimal on the simplex, all \(\gamma_i\) with \(w^\star_i &gt; 0\) are equal, and no \(\gamma_k\) is smaller than that common value.</p></div>
+  <div class="proof-strategy">An "exchange" argument: move a tiny share from one ingredient to another. This keeps the budget, and stays nonnegative if we take from an ingredient that is held.</div>
+  <ol class="proof-steps">
+    <li>Pick \(j\) with \(w^\star_j &gt; 0\) and any \(k\ne j\). The direction \(v = e_k - e_j\) has \(\mathbf 1^Tv = 0\), and \(w^\star + tv\ge0\) for \(0\le t\le w^\star_j\). <div class="why">We take \(t\) from ingredient \(j\), which has \(w^\star_j\) available, and give it to \(k\).</div></li>
+    <li>As in P1.1, \(f(w^\star + tv) = f(w^\star) + t(\gamma_k - \gamma_j) + t^2\|Fv\|^2\). <div class="why">The directional derivative is \(\gamma^Tv = \gamma_k - \gamma_j\).</div></li>
+    <li>Optimality for small \(t &gt; 0\) forces \(\gamma_k - \gamma_j\ge0\), i.e. \(\gamma_k\ge\gamma_j\). <div class="why">Otherwise the linear term is negative and wins for small \(t\).</div></li>
+    <li>This holds for every held \(j\) and every \(k\). If \(k\) is also held, swap roles: \(\gamma_j\ge\gamma_k\). So all held \(\gamma_j\) are equal; call the common value \(-\nu\). Every \(\gamma_k\) is \(\ge-\nu\). <div class="why">That is exactly Theorem 5.1. With \(\mu = \gamma + \nu\mathbf 1\): \(\mu_j = 0\) on the support and \(\mu_k\ge0\) everywhere.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Feasible moves on the simplex are exchanges: take a little from a held ingredient \(j\) and give it to \(k\). That keeps the total at one and keeps everything nonnegative. The first-order change in \(f\) is \(\gamma_k - \gamma_j\), so at the optimum it must be nonnegative: moving weight to \(k\) can't help. For two held ingredients I can exchange either way, so their gradients are equal. Call that common value \(-\nu\). Every other ingredient has gradient at least \(-\nu\). That's the KKT condition with budget multiplier \(\nu\) and no-short multipliers \(\mu = \gamma + \nu\mathbf 1\ge0\)."</p></details>
+</div>
+
+<div class="proof" id="P5-2">
+  <div class="proof-claim"><p><span class="proof-id">P5.2</span> (Sufficiency in Theorem 5.1.) If \(w^\star\) is feasible and satisfies the conditions, then \(f(w)\ge f(w^\star)\) for every \(w\) on the simplex.</p></div>
+  <div class="proof-strategy">Exact expansion again: show the linear term \(\gamma^T(w - w^\star)\) is \(\ge0\) using \(\gamma = \mu - \nu\mathbf 1\).</div>
+  <ol class="proof-steps">
+    <li>\(f(w) = f(w^\star) + \gamma^T(w - w^\star) + \|F(w - w^\star)\|^2\). <div class="why">Exact for quadratics (P1.2, step 1).</div></li>
+    <li>\(\gamma^T(w - w^\star) = \mu^T(w - w^\star) - \nu\mathbf 1^T(w - w^\star) = \mu^Tw - \mu^Tw^\star - \nu(1 - 1)\). <div class="why">Substitute \(\gamma = \mu - \nu\mathbf 1\); both points satisfy the budget.</div></li>
+    <li>\(\mu^Tw^\star = 0\) (complementary slackness) and \(\mu^Tw\ge0\) (both nonnegative). So the linear term is \(\ge0\) and \(f(w)\ge f(w^\star)\). <div class="why">The budget part of the gradient is "invisible" to feasible moves, and the no-short part only pushes uphill.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Expand \(f(w)\) exactly around \(w^\star\): the change is a linear term plus a square. Write the gradient as \(\mu - \nu\mathbf 1\). The \(\nu\) part contributes nothing because both points sum to one. The \(\mu\) part contributes \(\mu^Tw - \mu^Tw^\star\): the second piece is zero by complementary slackness, and the first is nonnegative because \(\mu\) and \(w\) are. So \(f(w)\) is \(f(w^\star)\) plus nonnegative terms."</p></details>
+</div>
+
+<div class="proof" id="P5-3">
+  <div class="proof-claim"><p><span class="proof-id">P5.3</span> (Theorem 5.2.) If \(\bar\mu^Tw = \rho\), then \(\|Rw - \rho\mathbf 1\|^2 = T\operatorname{var}(Rw)\).</p></div>
+  <div class="proof-strategy">Show the return series \(r = Rw\) has mean \(\rho\). Then \(\|r - \rho\mathbf 1\|^2\) is the sum of squared deviations from the mean.</div>
+  <ol class="proof-steps">
+    <li>The mean of \(r\) is \(\bar r = \tfrac1T\mathbf 1^TRw = \big(\tfrac1TR^T\mathbf 1\big)^Tw = \bar\mu^Tw = \rho\). <div class="why">Transpose: \(\mathbf 1^TRw = (R^T\mathbf 1)^Tw\).</div></li>
+    <li>So \(\|Rw - \rho\mathbf 1\|^2 = \sum_t(r_t - \bar r)^2 = T\operatorname{var}(r)\). <div class="why">Definition of the (population) variance.</div></li>
+    <li>Without the constraint \(\bar\mu^Tw = \rho\), the objective would mix variance with \((\bar r - \rho)^2\): \(\|r - \rho\mathbf 1\|^2 = T\operatorname{var}(r) + T(\bar r - \rho)^2\). <div class="why">Pythagoras: \(r - \bar r\mathbf 1\perp\mathbf 1\). That is why the return constraint matters for interpretation.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The portfolio's average return is \(\bar\mu^Tw\), and the constraint sets it to \(\rho\). So \(Rw - \rho\mathbf 1\) is the list of deviations from the mean, and its squared norm is \(T\) times the variance. Minimizing it, subject to the budget and the return target, is minimizing risk for a given expected return: the mean–variance portfolio, as a constrained least-squares problem."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E5-1">
+  <h4><span class="tag">E5.1</span> Blending a cereal mix to a nutrient target</h4>
+  <p>Three ingredients (oats, nuts, dried fruit) are described by protein, fat, carbohydrate and fiber per 10 g. We want shares \(w\) (fractions of the mix) whose profile matches a target \(g\):
+  $$ F = \begin{bmatrix}1.3&amp;2.0&amp;0.3\\0.7&amp;5.0&amp;0.1\\6.6&amp;2.0&amp;6.3\\1.0&amp;0.9&amp;0.7\end{bmatrix},\qquad g = \begin{bmatrix}1.6\\2.4\\5.0\\1.2\end{bmatrix}. $$</p>
+  <ul>
+    <li><strong>Budget only</strong> (Theorem 1.1 with \(C = \mathbf 1^T\), \(d = 1\)): \(w = (0.7796,\,0.3634,\,-0.1431)\), multiplier \(0.5871\), misfit \(0.0504\). A negative amount of dried fruit is impossible.</li>
+    <li><strong>Budget + no-short:</strong> \(w^\star = (0.6299,\,0.3701,\,0)\), misfit \(0.0801\).</li>
+    <li><strong>KKT check:</strong> \(\gamma = \nabla f(w^\star) = (-2.0855,\,-2.0855,\,-1.6698)\). The two held ingredients have equal gradients, so \(\nu = 2.0855\). The unheld one has \(\gamma_3 = -1.6698\ge-2.0855\) ✓, so \(\mu = (0,\,0,\,0.4158)\ge0\). Dried fruit is "too expensive" at the margin: adding some would raise the misfit.</li>
+  </ul>
+</div>
+<div class="example" id="E5-2">
+  <h4><span class="tag">E5.2</span> A mean–variance portfolio (budget + return target)</h4>
+  <p>Six periods of returns (in %) for three assets:
+  $$ R = \begin{bmatrix}1.2&amp;1.3&amp;-0.4\\-0.5&amp;-0.6&amp;0.9\\2.1&amp;2.0&amp;0.3\\0.4&amp;0.6&amp;-0.2\\-1.1&amp;-1.0&amp;0.8\\0.9&amp;0.7&amp;0.4\end{bmatrix},\qquad \bar\mu = (0.5,\,0.5,\,0.3),\qquad \rho = 0.45 . $$</p>
+  <ul>
+    <li>Assets 1 and 2 are near twins (correlation \(0.9913\)). Asset 3 moves against them (correlation with asset 1: \(-0.5928\)).</li>
+    <li>Two equality constraints, \(C = \begin{bmatrix}\mathbf 1^T\\ \bar\mu^T\end{bmatrix}\), \(d = (1,\,\rho)\). The \(5\times5\) KKT system gives \(w = (-1.2292,\,1.9792,\,0.25)\) with multipliers \(z = (19.4498,\,-55.4604)\).</li>
+    <li>\(\|Rw - \rho\mathbf 1\|^2 = 2.7537\), so the variance is \(2.7537/6 \approx 0.4589\) and the risk (standard deviation) is \(0.6775\). Each twin alone has risk \(1.0630\) and \(1.0328\).</li>
+    <li>The portfolio shorts asset 1 by 123% of the budget to buy almost 200% of asset 2: the twin pair trade from the note above.</li>
+  </ul>
+</div>
+<div class="example" id="E5-3">
+  <h4><span class="tag">E5.3</span> Adding no-short to the portfolio</h4>
+  <p>Add \(w\ge0\) to E5.2. Both equality constraints together force \(w_1 + w_2 = 0.75\) and \(w_3 = 0.25\) (subtract \(0.3\times\) the budget from the return equation). So the feasible set is the segment \(w = (s,\,0.75 - s,\,0.25)\), \(0\le s\le0.75\).</p>
+  <ul>
+    <li>Along the whole line (any \(s\)), the objective is a parabola in \(s\) with its vertex at the E5.2 solution, \(s = -1.2292\).</li>
+    <li>On \([0,\,0.75]\) the parabola is increasing, so the minimum is at \(s = 0\): \(w^\star = (0,\,0.75,\,0.25)\).</li>
+    <li>\(\|Rw^\star - \rho\mathbf 1\|^2 = 2.935\), variance \(0.4892\), risk \(0.6994\), against \(0.6775\) with shorting.</li>
+  </ul>
+  <p>Giving up the pair trade costs only about 3% more risk here, and the portfolio is far simpler. The demo below has a second preset, "twin assets: minimum variance" (budget only, no return target, data demeaned and scaled so the objective <em>is</em> the variance). There, budget-only gives \((-1.5052,\,1.7820,\,0.7232)\) with variance \(0.0215\), while the simplex optimum is \((0,\,0.2857,\,0.7143)\) with variance \(0.0667\). The cost of no-short depends on how much the unconstrained solution relied on shorting.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-simplex" data-mode="kkt"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 5 · ★ Budget & no-short constraints">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>What does the constraint \(\mathbf 1^Tw = 1\) express?</p>
+    <ol class="opts"><li>Every share is at most 1</li><li>The shares are nonnegative</li><li>The shares add up to the whole (the full budget is used)</li><li>The blend has unit norm</li></ol>
+    <div class="explain">It is the budget constraint. It allows negative entries unless \(w\ge0\) is also imposed.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In a portfolio, \(w_j &lt; 0\) means…</p>
+    <ol class="opts"><li>a short position: asset \(j\) is borrowed and sold to fund other holdings</li><li>asset \(j\) is not held</li><li>asset \(j\) has a negative return</li><li>the budget is violated</li></ol>
+    <div class="explain">The no-short constraint \(w\ge0\) rules this out.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>At the optimum on the simplex, the gradient entries \(\gamma_i\) for <em>held</em> ingredients are…</p>
+    <ol class="opts"><li>all zero</li><li>all positive</li><li>in decreasing order</li><li>all equal (to \(-\nu\))</li></ol>
+    <div class="explain">Otherwise an exchange from the costlier to the cheaper ingredient would help (P5.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.4158" data-tol="0.002">
+    <p>In E5.1, compute the no-short multiplier \(\mu_3 = \gamma_3 + \nu\) for dried fruit.</p>
+    <div class="explain">\(-1.6698 + 2.0855 = 0.4158\ge0\) ✓.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>For the budget-only version of a 3-ingredient blend, what is the size of the (square) KKT matrix?</p>
+    <div class="explain">\(n + p = 3 + 1 = 4\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>At a feasible \(w\) with support \(\{1, 2\}\), \(\gamma = (-3,\,-3,\,-4)\). Is \(w\) optimal?</p>
+    <ol class="opts"><li>Yes: the held gradients are equal</li><li>No: \(\gamma_3 = -4 &lt; -3\), so shifting weight into ingredient 3 lowers \(f\)</li><li>Yes: all gradients are negative</li><li>Can't tell without \(F\)</li></ol>
+    <div class="explain">Off the support we need \(\gamma_k\ge-\nu = -3\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.459" data-tol="0.002">
+    <p>In E5.2, \(T = 6\) and \(\|Rw - \rho\mathbf 1\|^2 = 2.7537\). What is the portfolio's variance?</p>
+    <div class="explain">By Theorem 5.2: \(2.7537/6 \approx 0.4589\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.45" data-tol="0.001">
+    <p>With \(\bar\mu = (0.5, 0.5, 0.3)\), what is the mean return of \(w = (0, 0.75, 0.25)\)?</p>
+    <div class="explain">\(0.375 + 0.075 = 0.45 = \rho\): the return constraint holds.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Adding \(w\ge0\) to a budget-only portfolio problem makes the minimum variance…</p>
+    <ol class="opts"><li>smaller</li><li>always the same</li><li>larger or equal (equal if the budget-only answer is already nonnegative)</li><li>zero</li></ol>
+    <div class="explain">A smaller feasible set can't give a lower minimum (E5.3: 0.4589 → 0.4892).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Why do nearly perfectly correlated assets produce large opposite positions in budget-only portfolios?</p>
+    <ol class="opts"><li>Long one / short the other nearly cancels their common movements, so it looks almost riskless</li><li>Because their means are negative</li><li>Because the KKT matrix is singular</li><li>Because of rounding errors only</li></ol>
+    <div class="explain">The optimizer exploits the difference between the twins, which has tiny estimated variance.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Without the constraint \(\bar\mu^Tw = \rho\), the objective \(\|Rw - \rho\mathbf 1\|^2\) equals…</p>
+    <ol class="opts"><li>\(T\) times the variance</li><li>the variance</li><li>\(T(\bar r - \rho)^2\) only</li><li>\(T\operatorname{var}(r) + T(\bar r - \rho)^2\)</li></ol>
+    <div class="explain">P5.3, step 3: Pythagoras with \(r - \bar r\mathbf 1\perp\mathbf 1\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Interpret the budget and no-short constraints, and what each multiplier means.</summary>
+    <p class="outline">Outline</p><ul><li>The budget makes the shares sum to 1; \(\nu\) is the marginal value of the budget.</li><li>No-short means no negative shares; \(\mu_i &gt; 0\) means ingredient \(i\) would be bought negatively if that were allowed.</li></ul></details></li>
+  <li><details><summary>Derive the simplex KKT conditions with an exchange argument.</summary>
+    <p class="outline">Outline</p><ul><li>Move \(t\) from a held \(j\) to any \(k\).</li><li>The first-order change is \(t(\gamma_k - \gamma_j)\ge0\).</li><li>So held gradients are equal and the others are no smaller.</li></ul></details></li>
+  <li><details><summary>Write down the KKT system for the budget-only problem and explain how it is a special case of §1.</summary>
+    <p class="outline">Outline</p><ul><li>Theorem 1.1 with \(C = \mathbf 1^T\) and \(d = 1\), so \(p = 1\).</li><li>The \((n+1)\times(n+1)\) system: \(2F^TFw + \nu\mathbf 1 = 2F^Tg\), \(\mathbf 1^Tw = 1\).</li><li>It is unique if \(\mathcal N(F)\cap\{\mathbf 1^Tv = 0\} = \{0\}\).</li></ul></details></li>
+  <li><details><summary>Why is \(\|Rw - \rho\mathbf 1\|^2\) a risk measure, and what role does the return constraint play?</summary>
+    <p class="outline">Outline</p><ul><li>With mean \(\rho\) it equals \(T\) times the variance (P5.3).</li><li>Without the constraint it also penalizes missing the mean.</li></ul></details></li>
+  <li><details><summary>Describe qualitatively what happens to a budget-only portfolio with two highly correlated assets, and what \(w\ge0\) changes.</summary>
+    <p class="outline">Outline</p><ul><li>A large long/short pair exploits a tiny estimated spread variance.</li><li>No-short forbids it.</li><li>The computed risk rises (a little or a lot), but the portfolio is simpler and less sensitive to estimation errors (E5.2–E5.3, demo preset).</li></ul></details></li>
+  <li><details><summary>Explain how E5.3 reduced to a one-variable problem.</summary>
+    <p class="outline">Outline</p><ul><li>Two equalities in three unknowns leave a line.</li><li>\(w\ge0\) cuts it to a segment.</li><li>The objective along the line is a parabola with vertex at the equality-only solution, so the best feasible point is the nearest segment end.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Expecting \(\nabla f(w^\star) = 0\) on the support. <span class="fix-l">Fix:</span> With a budget, the held gradients must be <em>equal</em> (to \(-\nu\)), not zero (E5.1: both are \(-2.0855\)).</li>
+  <li><span class="wrong-l">Wrong:</span> Clipping the negative weights of the budget-only answer and rescaling to sum to 1, or projecting it onto the simplex. <span class="fix-l">Fix:</span> Projecting E5.1's budget-only answer onto the simplex gives \((0.7081,\,0.2919,\,0)\) with misfit \(0.3257\), four times the true optimum \(0.0801\). Solve the constrained problem.</li>
+  <li><span class="wrong-l">Wrong:</span> Assuming the budget constraint alone prevents negative weights. <span class="fix-l">Fix:</span> \(\mathbf 1^Tw = 1\) is satisfied by \((-1.2, 2, 0.2)\). Nonnegativity is a separate constraint.</li>
+  <li><span class="wrong-l">Wrong:</span> Calling \(\|Rw - \rho\mathbf 1\|^2\) "the variance" without the return constraint. <span class="fix-l">Fix:</span> It is \(T\) times the variance only when the mean return is exactly \(\rho\) (P5.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Comparing the risk of the two portfolios without noting that both deliver the same mean return. <span class="fix-l">Fix:</span> Always compare risk at a fixed return target, as E5.2 and E5.3 do.</li>
+  <li><span class="wrong-l">Wrong:</span> Reading a large long/short position as a strong signal. <span class="fix-l">Fix:</span> With near-twin assets it is mostly an artifact of the estimated correlation. Check the correlations, and consider no-short or regularization.</li>
+</ul>
+
+<!-- ===================================================================== §6 -->
+<h2 id="s6" data-toc="6 · ★ Projected gradient">6 · Projected gradient: a simple iterative solver <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Gradient descent takes a step downhill: \(x - t\nabla f(x)\). With constraints, that step may leave the feasible set. <em>Projected gradient</em> simply pulls it back to the nearest feasible point, and repeats. It needs only two ingredients: the gradient \(2A^T(Ax - b)\) and a cheap projection. For the orthant the projection is clipping. For the simplex it is "subtract a common threshold, then clip". A natural warm start is the unconstrained (or budget-only) answer, projected.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Projection.</span> For a closed convex set \(\mathcal S\), \(P_{\mathcal S}(v) = \arg\min_{x\in\mathcal S}\|x - v\|\) (Euclidean, unique).</p>
+  <p><span class="ttl">Projected gradient iteration.</span> \(x_{k+1} = P_{\mathcal S}\big(x_k - t\,\nabla f(x_k)\big)\), with a step \(t &gt; 0\).</p>
+  <p><span class="ttl">Step-size constant.</span> \(L = 2\lambda_{\max}(A^TA)\), the largest curvature of \(f(x) = \|Ax - b\|^2\). Then \(\|\nabla f(x) - \nabla f(y)\|\le L\|x - y\|\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.1 (orthant).</span> \(P_{\{x\ge0\}}(v) = \max(v, 0)\) entrywise.</p>
+  <p><span class="ttl">Theorem 6.2 (simplex).</span> \(P_\Delta(v)_i = \max(v_i - \tau, 0)\), where \(\tau\) is the unique number making the entries sum to 1. To find it, sort \(v\) decreasingly as \(u_1\ge\dots\ge u_n\). Let \(\rho\) be the largest \(k\) with \(u_k - \tfrac1k\big(\sum_{j\le k}u_j - 1\big) &gt; 0\), and set \(\tau = \tfrac1\rho\big(\sum_{j\le\rho}u_j - 1\big)\).</p>
+  <p><span class="ttl">Theorem 6.3 (fixed points are KKT points).</span> For \(\mathcal S\) the orthant or the simplex and any \(t &gt; 0\): \(x = P_{\mathcal S}(x - t\nabla f(x))\) if and only if \(x\) satisfies the KKT conditions (Theorem 3.1 or 5.1).</p>
+  <p><span class="ttl">Theorem 6.4 (convergence, stated).</span> If \(0 &lt; t\le1/L\), then \(f(x_k)\) never increases and converges to the optimal value. The speed depends on the condition number \(\lambda_{\max}/\lambda_{\min}\) of \(A^TA\). Steps much larger than \(1/L\) can make the iteration diverge.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P6-1">
+  <div class="proof-claim"><p><span class="proof-id">P6.1</span> (Theorem 6.1.) The nearest point of \(\{x\ge0\}\) to \(v\) is \(\max(v, 0)\).</p></div>
+  <div class="proof-strategy">Euclidean distance and the orthant both split coordinate by coordinate: the case \(A = I\) of P4.2.</div>
+  <ol class="proof-steps">
+    <li>\(\|x - v\|^2 = \sum_i(x_i - v_i)^2\), and \(x\ge0\) is one condition per coordinate. So minimize each \((x_i - v_i)^2\) over \(x_i\ge0\) separately. <div class="why">Separable objective over a product set.</div></li>
+    <li>For one coordinate: if \(v_i\ge0\), take \(x_i = v_i\) (distance 0). If \(v_i &lt; 0\), the parabola increases on \([0,\infty)\), so \(x_i = 0\). <div class="why">That is \(x_i = \max(v_i, 0)\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Squared distance is a sum over coordinates, and the orthant constraint is one per coordinate, so each coordinate is its own problem: get as close as possible to \(v_i\) while staying nonnegative. Keep \(v_i\) if it's nonnegative, otherwise use zero. That's clipping. It's exact here because the metric is the identity, unlike NNLS with correlated columns."</p></details>
+</div>
+
+<div class="proof" id="P6-2">
+  <div class="proof-claim"><p><span class="proof-id">P6.2</span> (Theorem 6.2.) The projection of \(v\) onto the simplex is \(w_i = \max(v_i - \tau, 0)\), with \(\tau\) chosen so that \(\sum_iw_i = 1\).</p></div>
+  <div class="proof-strategy">Projection onto the simplex <em>is</em> a §5 problem: \(F = I\), \(g = v\). Read the answer off Theorem 5.1.</div>
+  <ol class="proof-steps">
+    <li>Minimize \(\|w - v\|^2\) over the simplex. The gradient is \(\gamma = 2(w - v)\). <div class="why">\(F = I\), \(g = v\) in Theorem 5.1.</div></li>
+    <li>On the support, \(2(w_i - v_i) = -\nu\), so \(w_i = v_i - \tau\) with \(\tau = \nu/2\); and \(w_i &gt; 0\) means \(v_i &gt; \tau\). <div class="why">Held gradients equal \(-\nu\).</div></li>
+    <li>Off the support, \(w_i = 0\) and \(2(0 - v_i)\ge-\nu\), i.e. \(v_i\le\tau\). <div class="why">Unheld gradients are \(\ge-\nu\).</div></li>
+    <li>Both cases say \(w_i = \max(v_i - \tau, 0)\). The function \(s(\tau) = \sum_i\max(v_i - \tau, 0)\) is continuous and strictly decreasing wherever it is positive, so exactly one \(\tau\) gives \(s(\tau) = 1\). Since the problem is strictly convex, this KKT point is the projection (P5.2). <div class="why">The sorting rule finds the number \(\rho\) of entries above \(\tau\), and then \(\tau\) from \(\sum_{j\le\rho}(u_j - \tau) = 1\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Projecting onto the simplex is a blend problem with \(F = I\). Its KKT conditions say every held coordinate has the same gradient \(2(w_i - v_i)\), so all held coordinates are shifted down by the same amount \(\tau\), and every dropped coordinate had \(v_i\) at most \(\tau\). So the answer is 'subtract \(\tau\) and clip at zero', with \(\tau\) set so the result sums to one. Sorting \(v\) tells you how many entries survive, and then \(\tau\) is an average."</p></details>
+</div>
+
+<div class="proof" id="P6-3">
+  <div class="proof-claim"><p><span class="proof-id">P6.3</span> (Theorem 6.3, orthant case; the simplex case is the same with \(\tau\).) \(x = \max(x - t\nabla f(x), 0)\) for some \(t &gt; 0\) if and only if \(x\ge0\), \(\nabla f(x)\ge0\) and \(x_i\,\partial_if(x) = 0\) for all \(i\).</p></div>
+  <div class="proof-strategy">Compare the two sides coordinate by coordinate, splitting on \(x_i &gt; 0\) versus \(x_i = 0\).</div>
+  <ol class="proof-steps">
+    <li>If \(x_i &gt; 0\): the fixed-point equation forces the max to be its first argument, \(x_i = x_i - t\,\partial_if\), so \(\partial_if = 0\). Conversely, \(\partial_if = 0\) gives \(\max(x_i, 0) = x_i\). <div class="why">A positive value can only come from the first argument.</div></li>
+    <li>If \(x_i = 0\): we need \(0 = \max(-t\,\partial_if,\,0)\), i.e. \(-t\,\partial_if\le0\), i.e. \(\partial_if\ge0\). <div class="why">\(t &gt; 0\).</div></li>
+    <li>These are exactly Theorem 3.1's conditions. For the simplex, P6.2 gives \(x_i = \max(x_i - t\gamma_i - \tau, 0)\): held \(i\) have \(\gamma_i = -\tau/t\), unheld \(i\) have \(\gamma_i\ge-\tau/t\). That is Theorem 5.1 with \(\nu = \tau/t\). <div class="why">So the iteration can only stop at an optimal point, and since the conditions are sufficient (P3.2, P5.2), any fixed point is a minimizer.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Projected gradient stops moving exactly when the projected step returns the same point. Coordinate by coordinate for the orthant: a positive coordinate survives the clip only if its partial derivative is zero; a zero coordinate stays at zero only if the step would push it negative or nowhere, i.e. its partial derivative is nonnegative. That's the NNLS KKT list. For the simplex the same reasoning with the threshold \(\tau\) gives 'equal gradients on the support, no smaller off it'. So a fixed point is a KKT point, hence optimal."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E6-1">
+  <h4><span class="tag">E6.1</span> Projecting onto the simplex by hand</h4>
+  <p>Project \(v = (0.9,\,0.5,\,-0.2,\,0.4)\). Sorted: \(u = (0.9,\,0.5,\,0.4,\,-0.2)\).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>\(k\)</th><th>\(\sum_{j\le k}u_j\)</th><th>\(t_k = (\sum - 1)/k\)</th><th>\(u_k - t_k &gt; 0\)?</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>0.9</td><td>\(-0.1\)</td><td>yes</td></tr>
+      <tr><td>2</td><td>1.4</td><td>\(0.2\)</td><td>yes</td></tr>
+      <tr><td>3</td><td>1.8</td><td>\(0.2667\)</td><td>yes</td></tr>
+      <tr><td>4</td><td>1.6</td><td>\(0.15\)</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+  <p>So \(\rho = 3\), \(\tau = 0.2667\), and \(w = (0.6333,\,0.2333,\,0,\,0.1333)\), which sums to 1 ✓. Note that entry 4 stayed positive but shrank: the projection is not "clip, then rescale".</p>
+</div>
+<div class="example" id="E6-2">
+  <h4><span class="tag">E6.2</span> Projected gradient for the unmixing problem (E3.2)</h4>
+  <p>\(L = 2\lambda_{\max}(A^TA) = 7.0097\), \(t = 1/L = 0.1427\). Start from the clipped least-squares answer.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>\(k\)</th><th>\(x_k\)</th><th>\(f(x_k)\)</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>\((2.1601,\,0,\,1.5962)\)</td><td>\(0.1072\)</td></tr>
+      <tr><td>1</td><td>\((2.0851,\,0,\,1.5253)\)</td><td>\(0.0543\)</td></tr>
+      <tr><td>2</td><td>\((2.0470,\,0,\,1.5031)\)</td><td>\(0.0442\)</td></tr>
+      <tr><td>5</td><td>\((2.0071,\,0,\,1.4984)\)</td><td>\(0.04066\)</td></tr>
+      <tr><td>10</td><td>\((1.9964,\,0,\,1.5017)\)</td><td>\(0.040467\)</td></tr>
+      <tr><td>20</td><td>\((1.9952,\,0,\,1.5023)\)</td><td>\(0.040464\)</td></tr>
+    </tbody>
+  </table></div>
+  <p>The iterates reach the NNLS solution of E3.2 quickly: \(f\) decreases at every step and \(x_2\) stays clipped at 0. This matrix is well conditioned: \(A^TA\) has condition number about 10.</p>
+</div>
+<div class="example" id="E6-3">
+  <h4><span class="tag">E6.3</span> Projected gradient for the blend (E5.1): slow but sure</h4>
+  <p>Here \(F^TF\) has eigenvalues \((0.2559,\,24.50,\,96.07)\), a condition number of \(375.4\), and \(L = 192.15\). Start from the budget-only answer projected onto the simplex, \(w_0 = (0.7081,\,0.2919,\,0)\).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>\(k\)</th><th>\(w_k\)</th><th>misfit \(f(w_k)\)</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>\((0.7081,\,0.2919,\,0)\)</td><td>\(0.3257\)</td></tr>
+      <tr><td>1</td><td>\((0.6918,\,0.3082,\,0)\)</td><td>\(0.2338\)</td></tr>
+      <tr><td>10</td><td>\((0.6374,\,0.3626,\,0)\)</td><td>\(0.0824\)</td></tr>
+      <tr><td>100</td><td>\((0.6299,\,0.3701,\,0)\)</td><td>\(0.0801\)</td></tr>
+    </tbody>
+  </table></div>
+  <p>It converges to E5.1's \(w^\star\), but needs many more steps: the safe step \(1/L\) is set by the steepest direction, so progress along the flattest one is slow. The warm start is good but not the answer (§5 mistakes).</p>
+</div>
+<div class="example" id="E6-4">
+  <h4><span class="tag">E6.4</span> When the step is too large</h4>
+  <p>Repeat E6.2 with \(t = 4/L\). The misfit goes 0.1072, 0.1573, 0.6788, 1.745, 12.54, 12.28, 97.40: it increases overall and the iteration diverges. Projection cannot rescue an unstable gradient step. Use \(t\le1/L\), or a backtracking rule that shrinks \(t\) until \(f\) decreases.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-simplex" data-mode="pgd"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 6 · ★ Projected gradient">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>The Euclidean projection onto \(\{x\ge0\}\) is…</p>
+    <ol class="opts"><li>\(|v|\) entrywise</li><li>\(\max(v, 0)\) entrywise</li><li>\(v/\|v\|\)</li><li>\(v - \min(v)\)</li></ol>
+    <div class="explain">P6.1: the problem separates by coordinate.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.55" data-tol="0.001">
+    <p>Project \(v = (0.7, 0.6)\) onto the simplex \(\{w\ge0,\ w_1 + w_2 = 1\}\). What is \(w_1\)?</p>
+    <div class="explain">Both entries survive: \(\tau = (1.3 - 1)/2 = 0.15\), \(w = (0.55, 0.45)\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.2667" data-tol="0.001">
+    <p>In E6.1, what is the threshold \(\tau\)?</p>
+    <div class="explain">\(\rho = 3\), \(\tau = (0.9 + 0.5 + 0.4 - 1)/3 = 0.2667\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.125" data-tol="0.001">
+    <p>\(A^TA\) has eigenvalues 1 and 4. What is the largest step \(t = 1/L\) covered by Theorem 6.4?</p>
+    <div class="explain">\(L = 2\cdot4 = 8\), so \(t = 0.125\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>For NNLS, \(x_0 = (1, 0)\), \(\nabla f(x_0) = (-2, 3)\), \(t = 0.5\). What is the first entry of \(x_1\)?</p>
+    <div class="explain">\(x_0 - t\nabla f = (2, -1.5)\), and clipping gives \(x_1 = (2, 0)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Projected gradient stops changing (\(x_{k+1} = x_k\)). Then \(x_k\)…</p>
+    <ol class="opts"><li>is only a local minimizer</li><li>has \(\nabla f(x_k) = 0\)</li><li>may be infeasible</li><li>satisfies the KKT conditions, so it is optimal</li></ol>
+    <div class="explain">P6.3, plus sufficiency of KKT (P3.2/P5.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In E6.4 the iteration diverged because…</p>
+    <ol class="opts"><li>the step \(4/L\) is too large for the curvature of \(f\)</li><li>the projection is wrong</li><li>the problem has no solution</li><li>the start point was infeasible</li></ol>
+    <div class="explain">Theorem 6.4 needs \(t\le1/L\). Steps much larger overshoot along the steep directions.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Why does E6.3 need far more iterations than E6.2?</p>
+    <ol class="opts"><li>It has more variables</li><li>The start is infeasible</li><li>\(F^TF\) is badly conditioned (\(\approx375\)), so the safe step is tiny relative to the flat direction</li><li>The simplex projection is slow</li></ol>
+    <div class="explain">The step is limited by \(\lambda_{\max}\); progress along \(\lambda_{\min}\) is slow.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Is the projection of the budget-only answer onto the simplex the constrained optimum?</p>
+    <ol class="opts"><li>Yes, always</li><li>Not in general: in E6.3 it has misfit \(0.3257\) vs the optimum \(0.0801\)</li><li>Yes, whenever the budget-only answer has a negative entry</li><li>Only if \(n = 2\)</li></ol>
+    <div class="explain">It is a good starting point, not the answer (unless \(F^TF\) is a multiple of \(I\)).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.4" data-tol="0.001">
+    <p>Project \(v = (1.5,\,1.3,\,-0.4)\) onto the simplex. What is the second entry of the result?</p>
+    <div class="explain">Sorting rule: \(k = 2\) gives \(t_2 = (2.8 - 1)/2 = 0.9 &lt; 1.3\) ✓, while \(k = 3\) gives \(t_3 = 0.4667 &gt; -0.4\). So \(\tau = 0.9\) and \(w = (0.6,\,0.4,\,0)\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Describe projected gradient and why it needs a cheap projection.</summary>
+    <p class="outline">Outline</p><ul><li>Take a gradient step, then project back to the feasible set.</li><li>Each iteration costs one gradient plus one projection.</li><li>The orthant (clip) and the simplex (threshold + clip) have closed-form projections.</li></ul></details></li>
+  <li><details><summary>Derive the simplex projection formula from the KKT conditions.</summary>
+    <p class="outline">Outline</p><ul><li>It is a §5 problem with \(F = I\).</li><li>Equal gradients \(2(w_i - v_i)\) on the support give a common shift \(\tau\).</li><li>Off the support \(v_i\le\tau\).</li><li>So \(w = \max(v - \tau, 0)\), with \(\tau\) set by the sum.</li></ul></details></li>
+  <li><details><summary>Prove that a fixed point of projected gradient satisfies the KKT conditions.</summary>
+    <p class="outline">Outline</p><ul><li>Coordinate-wise: a positive coordinate survives only if \(\partial_if = 0\).</li><li>A zero coordinate stays only if \(\partial_if\ge0\).</li><li>For the simplex, the same reasoning with \(\nu = \tau/t\).</li></ul></details></li>
+  <li><details><summary>How do you choose the step size, and what goes wrong otherwise?</summary>
+    <p class="outline">Outline</p><ul><li>\(t\le1/L\) with \(L = 2\lambda_{\max}(A^TA)\) guarantees decrease.</li><li>Much larger steps overshoot and can diverge (E6.4).</li><li>Backtracking adapts \(t\) automatically.</li></ul></details></li>
+  <li><details><summary>Why is convergence slow for ill-conditioned problems (E6.3)?</summary>
+    <p class="outline">Outline</p><ul><li>The step is capped by the steepest curvature.</li><li>Progress along the flattest direction is about \(\lambda_{\min}/\lambda_{\max}\) per step.</li><li>Condition number 375 means hundreds of iterations.</li></ul></details></li>
+  <li><details><summary>Compare projected gradient with active-set methods and enumeration.</summary>
+    <p class="outline">Outline</p><ul><li>Projected gradient: simple and cheap per step, scales to large \(n\), but converges approximately and can be slow.</li><li>Active set: finite and exact, with one least-squares solve per step.</li><li>Enumeration: exact but needs \(2^n\) solves.</li><li>Use KKT to check any answer.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Projecting onto the simplex by clipping negatives and dividing by the sum. <span class="fix-l">Fix:</span> For E6.1 that gives \((0.5,\,0.2778,\,0,\,0.2222)\), not the true projection \((0.6333,\,0.2333,\,0,\,0.1333)\). Subtract the common threshold \(\tau\), then clip.</li>
+  <li><span class="wrong-l">Wrong:</span> Using \(L = \lambda_{\max}(A^TA)\) for \(f = \|Ax - b\|^2\). <span class="fix-l">Fix:</span> The gradient is \(2A^T(Ax - b)\), so \(L = 2\lambda_{\max}(A^TA)\). Forgetting the 2 doubles the step.</li>
+  <li><span class="wrong-l">Wrong:</span> Choosing a large step "to go faster". <span class="fix-l">Fix:</span> Beyond the stable range the iteration diverges (E6.4). Use \(1/L\) or backtracking.</li>
+  <li><span class="wrong-l">Wrong:</span> Stopping because \(f\) changes little between steps. <span class="fix-l">Fix:</span> Slow progress is not convergence (E6.3). Stop when the KKT conditions hold to a tolerance.</li>
+  <li><span class="wrong-l">Wrong:</span> Projecting the gradient instead of the point, i.e. \(x - tP(\nabla f)\). <span class="fix-l">Fix:</span> Project the <em>updated point</em>: \(P(x - t\nabla f)\).</li>
+</ul>
+
+<!-- ===================================================================== Review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+<p>Do this after all six sections. The mixed quiz interleaves topics on purpose. The drill lists the proofs you should be able to give aloud from memory.</p>
+
+<h3>Mixed quiz</h3>
+<div class="quiz" data-title="Module 8 review · mixed quiz">
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>Find the point of the line \(x_1 + x_2 = 4\) closest to \(b = (1, 1)\). What is \(\hat x_1\)?</p>
+    <div class="explain">\(\hat x = b - \frac{a^Tb - d}{a^Ta}a = (1,1) + (1,1) = (2, 2)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>The (2,2) block of the KKT matrix for \(\min\|Ax-b\|^2\) s.t. \(Cx = d\) is…</p>
+    <ol class="opts"><li>\(I\)</li><li>\(0\)</li><li>\(CC^T\)</li><li>\(-C^TC\)</li></ol>
+    <div class="explain">The second block row is just \(Cx = d\): no \(z\) term.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="9" data-tol="0.001">
+    <p>What is the smallest possible \(\|x\|^2\) for \(x\in\mathbb R^3\) with \(2x_1 + x_2 + 2x_3 = 9\)?</p>
+    <div class="explain">\(\hat x = c\,d/(c^Tc) = (2,1,2)\cdot9/9 = (2,1,2)\), so \(\|\hat x\|^2 = 9\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>\(A\) has a nonzero null vector \(v\). The equality-constrained problem still has a unique solution if…</p>
+    <ol class="opts"><li>\(d = 0\)</li><li>\(m &gt; n\)</li><li>\(C\) has independent rows and \(Cv\ne0\) for every such \(v\ne0\)</li><li>never</li></ol>
+    <div class="explain">Theorem 2.1: \(\mathcal N(A)\cap\mathcal N(C) = \{0\}\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>\(\min_{x\ge0}\|ax - b\|^2\) with \(a = (1, 1)\), \(b = (-2, 1)\). What is the multiplier \(\mu\) at the solution?</p>
+    <div class="explain">\(a^Tb = -1 &lt; 0\), so \(\hat x = 0\) and \(\mu = -2a^Tb = 2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Complementary slackness in NNLS says…</p>
+    <ol class="opts"><li>for each \(i\), \(x_i = 0\) or \(\partial_if = 0\)</li><li>\(x = 0\) or \(\nabla f = 0\)</li><li>\(\sum x_i = 1\)</li><li>\(\nabla f\le0\)</li></ol>
+    <div class="explain">Coordinate-wise, \(\mu_ix_i = 0\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Clipping \(x_{\rm ls}\) gives the NNLS answer when…</p>
+    <ol class="opts"><li>\(A\) is tall</li><li>\(x_{\rm ls}\) has exactly one negative entry</li><li>\(A\) has independent columns</li><li>\(A\) has orthogonal columns</li></ol>
+    <div class="explain">Theorem 4.2.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="16" data-tol="0.5">
+    <p>How many supports would full enumeration check for \(n = 4\)?</p>
+    <div class="explain">\(2^4 = 16\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>At a simplex-constrained optimum, the gradient entries are…</p>
+    <ol class="opts"><li>zero on the support</li><li>equal on the support, and no smaller off it</li><li>all equal</li><li>negative everywhere</li></ol>
+    <div class="explain">Theorem 5.1.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.4" data-tol="0.001">
+    <p>Project \(v = (0.8, 0.6)\) onto the simplex. What is \(w_2\)?</p>
+    <div class="explain">\(\tau = (1.4 - 1)/2 = 0.2\), so \(w = (0.6, 0.4)\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.1" data-tol="0.001">
+    <p>\(A^TA = \operatorname{diag}(5, 2)\). What is the step \(t = 1/L\)?</p>
+    <div class="explain">\(L = 2\cdot5 = 10\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>A fixed point of projected gradient on the orthant is…</p>
+    <ol class="opts"><li>always the origin</li><li>a point with \(\nabla f = 0\)</li><li>a KKT point, hence an NNLS solution</li><li>possibly infeasible</li></ol>
+    <div class="explain">Theorem 6.3.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>\(\|Rw - \rho\mathbf 1\|^2\) equals \(T\) times the portfolio variance provided…</p>
+    <ol class="opts"><li>the mean return \(\bar\mu^Tw\) equals \(\rho\)</li><li>\(w\ge0\)</li><li>\(\mathbf 1^Tw = 1\)</li><li>\(T &gt; n\)</li></ol>
+    <div class="explain">P5.3.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Two assets have correlation 0.99. A budget-only minimum-variance portfolio will likely…</p>
+    <ol class="opts"><li>hold both equally</li><li>hold neither</li><li>be infeasible</li><li>take a large long position in one and a short position in the other</li></ol>
+    <div class="explain">The near-cancelling pair looks almost riskless (E5.2, demo preset).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-0.3" data-tol="0.001">
+    <p>An equality-constrained problem has multiplier \(\hat z = 3\) (convention of Theorem 1.1). Estimate the change in the optimal value when \(d\) increases by 0.1.</p>
+    <div class="explain">\(-\hat z\,\delta = -0.3\).</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> KKT conditions for equality-constrained least squares</summary>
+    <ul><li>Feasible directions are \(\mathcal N(C)\).</li><li>The slope along each must be zero, so \(\nabla f\perp\mathcal N(C)\).</li><li>\(\mathcal N(C)^\perp = \mathcal C(C^T)\), so \(2A^T(Ax - b) + C^Tz = 0\); stack with \(Cx = d\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> KKT is sufficient</summary>
+    <ul><li>Exact expansion around \(\hat x\).</li><li>The cross term becomes \(-\hat z^TC(x - \hat x) = 0\).</li><li>So \(f(x) = f(\hat x) + \|A(x - \hat x)\|^2\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> When the KKT matrix is invertible</summary>
+    <ul><li>From \(Kv = 0\): \(v^T\)(top block) gives \(\|Av\|^2 = 0\).</li><li>A common null vector of \(A\) and \(C\) must be zero.</li><li>Then \(C^Tw = 0\) forces \(w = 0\) (independent rows). Converse by explicit null vectors.</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> Least-norm formula</summary>
+    <ul><li>KKT with \(A = I\), \(b = 0\): \(x = -C^Tz/2\).</li><li>\(CC^T\) is invertible.</li><li>\(x = C^T(CC^T)^{-1}d\), in the row space, hence shortest.</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> NNLS KKT are necessary</summary>
+    <ul><li>Move along \(e_i\).</li><li>Support: two-sided moves, so \(\partial_if = 0\).</li><li>Active set: one-sided moves, so \(\partial_if\ge0\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> NNLS KKT are sufficient</summary>
+    <ul><li>\(f(x) = f(\hat x) + \mu^T(x - \hat x) + \|A(x - \hat x)\|^2\).</li><li>\(\mu^T\hat x = 0\) and \(\mu^Tx\ge0\).</li><li>Uniqueness with independent columns.</li></ul></details></li>
+  <li><details><summary><a href="#P4-1">P4.1</a> Constrained LS as an \(A\)-metric projection</summary>
+    <ul><li>\(Ax - b = A(x - x_{\rm ls}) + r\) with \(A^Tr = 0\).</li><li>So \(f(x) = f(x_{\rm ls}) + \|A(x - x_{\rm ls})\|^2\).</li><li>Clipping is exact when \(A^TA\) is diagonal.</li></ul></details></li>
+  <li><details><summary><a href="#P5-1">P5.1</a> Simplex KKT by exchange</summary>
+    <ul><li>Move \(t\) from a held \(j\) to \(k\).</li><li>The change is \(t(\gamma_k - \gamma_j)\ge0\).</li><li>Held gradients are equal (\(-\nu\)); the others are \(\ge-\nu\).</li></ul></details></li>
+  <li><details><summary><a href="#P6-2">P6.2</a> Simplex projection formula</summary>
+    <ul><li>The §5 problem with \(F = I\).</li><li>Equal shift \(\tau\) on the support, \(v_i\le\tau\) off it.</li><li>\(w = \max(v - \tau, 0)\), with \(\tau\) from the sum.</li></ul></details></li>
+  <li><details><summary><a href="#P6-3">P6.3</a> Fixed points are KKT points</summary>
+    <ul><li>\(x_i &gt; 0\) survives the clip only if \(\partial_if = 0\).</li><li>\(x_i = 0\) stays only if \(\partial_if\ge0\).</li><li>The simplex version has \(\nu = \tau/t\).</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== Practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one on paper before opening the hint. Answers that aren't exact are rounded to 4 decimal places.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Closest point on a line through the origin</h4>
+  <p>Find the point of the line \(x_1 - 2x_2 = 0\) in \(\mathbb R^2\) closest to \((4, 1)\), the multiplier \(\hat z\) (convention of Theorem 1.1) and the optimal value.</p>
+  <details><summary>Hint</summary><p>\(A = I\), \(C = a^T\) with \(a = (1, -2)\), \(d = 0\). Use \(\hat x = b - \tfrac{\hat z}{2}a\) and the constraint.</p></details>
+  <details><summary>Answer</summary><p>\(a^Tb = 2\), so \(\hat z = 2\cdot2/5 = 0.8\), \(\hat x = (4,1) - 0.4(1,-2) = (3.6,\,1.8)\), and \(f^\star = 0.4^2\cdot5 = 0.8\).</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> A parabola with a prescribed vertex location</h4>
+  <p>Fit \(y\approx c_0 + c_1t + c_2t^2\) to \(t = (-1, 0, 1, 2, 3)\), \(y = (4.1,\,1.2,\,0.1,\,0.9,\,4.2)\), subject to the vertex being at \(t = 1\). Compare with the unconstrained fit.</p>
+  <details><summary>Hint</summary><p>The vertex is at \(-c_1/(2c_2)\), so "vertex at 1" is the linear constraint \(c_1 + 2c_2 = 0\). Set up the \(4\times4\) KKT system, or eliminate \(c_1 = -2c_2\).</p></details>
+  <details><summary>Answer</summary><p>Constrained: \(c = (1.0786,\,-2.0429,\,1.0214)\), \(\hat z = -0.2\), SSE \(=0.0536\). Unconstrained: \(c = (1.0886,\,-2.0529,\,1.0214)\), vertex at \(1.0049\), SSE \(=0.0526\). The data nearly agree with the constraint, so it costs little.</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Proof: Pythagoras for least norm</h4>
+  <p>Let \(C\) have independent rows and \(\hat x = C^T(CC^T)^{-1}d\). Prove that every solution \(x\) of \(Cx = d\) satisfies \(\|x\|^2 = \|\hat x\|^2 + \|x - \hat x\|^2\).</p>
+  <details><summary>Hint</summary><p>\(x - \hat x\in\mathcal N(C)\) and \(\hat x\in\mathcal C(C^T)\). Compute \(\hat x^T(x - \hat x)\).</p></details>
+  <details><summary>Answer</summary><p>\(\hat x^T(x - \hat x) = d^T(CC^T)^{-1}C(x - \hat x) = 0\). Expand \(\|\hat x + (x - \hat x)\|^2\). Hence \(\hat x\) is the unique shortest solution (compare P2.2).</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Redundant constraints</h4>
+  <p>Constraints \(x_1 + x_2 = 1\) and \(2x_1 + 2x_2 = 2\) are imposed on a problem with \(A = I_3\). Show that the KKT matrix is singular but \(\hat x\) is still unique. What should you do?</p>
+  <details><summary>Hint</summary><p>Find \(w\ne0\) with \(C^Tw = 0\). For \(\hat x\), use Theorem 1.2 with \(\mathcal N(A) = \{0\}\).</p></details>
+  <details><summary>Answer</summary><p>\(w = (2, -1)\) gives \(C^Tw = 0\), so \(\big(0, w\big)\) is in the null space of \(K\). The minimizer is unique because \(f(x) = f(\hat x) + \|x - \hat x\|^2\) on the feasible set, but the multipliers are not. Delete the redundant row.</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> Shortest solution of one equation</h4>
+  <p>Find the shortest \(x\in\mathbb R^3\) with \(x_1 + 2x_2 + 2x_3 = 6\).</p>
+  <details><summary>Hint</summary><p>For a single row \(c^T\), \(\hat x = c\,d/\|c\|^2\).</p></details>
+  <details><summary>Answer</summary><p>\(\hat x = (1,2,2)\cdot6/9 = (0.6667,\,1.3333,\,1.3333)\).</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> NNLS with orthogonal columns</h4>
+  <p>\(A = \begin{bmatrix}3&amp;1\\1&amp;-1\\-1&amp;2\end{bmatrix}\), \(b = (4.8,\,4.4,\,-3.2)\). Find \(x_{\rm ls}\), the NNLS solution, and certify it with the KKT conditions.</p>
+  <details><summary>Hint</summary><p>Check \(A^TA\). If it is diagonal, Theorem 4.2 applies.</p></details>
+  <details><summary>Answer</summary><p>\(A^TA = \operatorname{diag}(11, 6)\), \(A^Tb = (22, -6)\), \(x_{\rm ls} = (2,\,-1)\). NNLS \(=(2,\,0)\). \(\mu = 2(A^TA\hat x - A^Tb) = (0,\,12)\ge0\), with complementary zeros ✓.</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> Proof: a full-support NNLS solution is the LS solution</h4>
+  <p>Suppose \(A\) has independent columns and the NNLS solution has \(\hat x_i &gt; 0\) for every \(i\). Prove that \(\hat x = x_{\rm ls}\). Conversely, show that \(x_{\rm ls}\ge0\) implies \(\hat x = x_{\rm ls}\).</p>
+  <details><summary>Hint</summary><p>Complementary slackness on every coordinate. For the converse, check the three KKT conditions at \(x_{\rm ls}\).</p></details>
+  <details><summary>Answer</summary><p>All \(\hat x_i &gt; 0\) gives \(\mu = \nabla f(\hat x) = 0\), i.e. the normal equations, whose unique solution is \(x_{\rm ls}\). Conversely, at \(x_{\rm ls}\ge0\), \(\nabla f = 0\ge0\) and \(\mu_ix_i = 0\), so it is a KKT point and optimal by P3.2.</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> Simplex projection</h4>
+  <p>Project \(v = (1.2,\,0.3,\,-0.5)\) onto the probability simplex.</p>
+  <details><summary>Hint</summary><p>Sort, then test \(k = 1, 2, 3\) with the rule of Theorem 6.2.</p></details>
+  <details><summary>Answer</summary><p>\(t_1 = 0.2\), \(t_2 = 0.25\) (kept, since \(0.3 &gt; 0.25\)), \(t_3 = 0\) (rejected). So \(\tau = 0.25\) and \(w = (0.95,\,0.05,\,0)\).</p></details>
+</div>
+
+<div class="example" id="PP9">
+  <h4><span class="tag">PP9</span> One projected-gradient step, and the exact answer</h4>
+  <p>An NNLS problem has \(A^TA = \begin{bmatrix}5&amp;2\\2&amp;2\end{bmatrix}\) and \(A^Tb = (3,\,-2)\). Find \(L\), take one projected-gradient step from \(x_0 = 0\) with \(t = 1/L\), then find the exact NNLS solution by trying the support \(\{1\}\).</p>
+  <details><summary>Hint</summary><p>\(\nabla f(x) = 2(A^TAx - A^Tb)\). The eigenvalues of \(A^TA\) are 6 and 1.</p></details>
+  <details><summary>Answer</summary><p>\(L = 12\), \(t = 1/12\). \(\nabla f(0) = (-6, 4)\), so \(x_1 = \max\big((0.5, -0.3333), 0\big) = (0.5,\,0)\). Support \(\{1\}\): \(5x_1 = 3\), so \(\hat x = (0.6,\,0)\), with \(\partial_2f = 2(2\cdot0.6 + 2) = 6.4\ge0\) ✓.</p></details>
+</div>
+
+<div class="example" id="PP10">
+  <h4><span class="tag">PP10</span> Two correlated assets: minimum variance with and without shorting</h4>
+  <p>Two assets have variances \(1\) and \(4\) and covariance \(1.8\) (correlation 0.9). Find the minimum-variance weights with only the budget \(w_1 + w_2 = 1\), then with \(w\ge0\) added. (For any factorization \(\Sigma = LL^T\) of the covariance, \(w^T\Sigma w = \|L^Tw\|^2\), so this is a least-squares objective.)</p>
+  <details><summary>Hint</summary><p>Substitute \(w_2 = 1 - w_1\). The variance is a parabola in \(w_1\); find its vertex, then restrict to \([0, 1]\).</p></details>
+  <details><summary>Answer</summary><p>Vertex \(w_1 = (4 - 1.8)/(1 + 4 - 3.6) = 1.5714\), so \(w = (1.5714,\,-0.5714)\) with variance \(0.5429\): short the riskier asset. With \(w\ge0\), the parabola decreases on \([0,1]\), so \(w = (1, 0)\) with variance \(1\).</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>
