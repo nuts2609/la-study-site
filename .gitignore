@@ -1,0 +1,14 @@
+# Course reference material and private coverage notes — never commit
+reference/
+notes/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

@@ -1,0 +1,111 @@
+/* Shared navigation: header, in-page section TOC, prev/next pager.
+   Single source of truth for the module list. Works from file:// (no fetch).
+   Pages set <body data-root="../" data-module="06"> (index uses data-root="./"). */
+(function () {
+  "use strict";
+
+  var MODULES = [
+    { n: "01", slug: "01-linear-systems", title: "Linear Systems & Matrices", desc: "Gaussian elimination, matrix algebra, invertibility.", ready: false },
+    { n: "02", slug: "02-vector-spaces", title: "Vector Spaces & Subspaces", desc: "The subspace test, and how sets fail it.", ready: false },
+    { n: "03", slug: "03-basis-dimension", title: "Basis & Dimension", desc: "Span, independence, sums, intersections, direct sums, Grassmann.", ready: false },
+    { n: "04", slug: "04-linear-maps-determinants", title: "Linear Maps & Determinants", desc: "Kernel, range, rank–nullity, determinant recurrences.", ready: false },
+    { n: "05", slug: "05-orthogonality-projections", title: "Orthogonality & Projections", desc: "Inner products, projections, Gram–Schmidt, QR.", ready: false },
+    { n: "06", slug: "06-least-squares", title: "Least Squares", desc: "Normal equations, data fitting, model selection, ridge, multi-objective LS.", ready: true },
+    { n: "07", slug: "07-ls-classification", title: "Least-Squares Classification", desc: "Binary and one-vs-all classifiers; comparison with logistic regression and SVMs.", ready: false },
+    { n: "08", slug: "08-constrained-ls", title: "Constrained Least Squares", desc: "Equality constraints and KKT systems, nonnegativity, portfolios.", ready: false },
+    { n: "09", slug: "09-svd", title: "Singular Value Decomposition", desc: "Computing the SVD, augmented matrices, Eckart–Young.", ready: false },
+    { n: "10", slug: "10-svd-applications", title: "SVD Applications", desc: "Rank-one models, latent semantic indexing, Procrustes alignment.", ready: false }
+  ];
+  window.SITE_MODULES = MODULES;
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var body = document.body;
+    var root = body.getAttribute("data-root") || "./";
+    var cur = body.getAttribute("data-module");
+    var idx = -1;
+    for (var i = 0; i < MODULES.length; i++) if (MODULES[i].n === cur) idx = i;
+
+    // ---- header
+    var header = el("header", { class: "site-header" });
+    var inner = el("div", { class: "inner" });
+    inner.appendChild(el("a", { class: "brand", href: root + "index.html" }, "Linear Algebra Study"));
+    if (idx >= 0) inner.appendChild(el("span", { class: "crumb" }, "Module " + MODULES[idx].n + " · " + MODULES[idx].title));
+    inner.appendChild(el("span", { class: "spacer" }));
+    inner.appendChild(el("a", { class: "hdr-link", href: root + "index.html#modules" }, "All modules"));
+    header.appendChild(inner);
+    body.insertBefore(header, body.firstChild);
+
+    // ---- section TOC (from h2[id] inside main)
+    var toc = document.getElementById("toc");
+    var main = document.querySelector("main");
+    if (toc && main) {
+      var heads = main.querySelectorAll("h2[id]");
+      var det = el("details");
+      det.open = window.matchMedia("(min-width: 861px)").matches;
+      det.appendChild(el("summary", null, "On this page"));
+      var ol = el("ol");
+      var links = [];
+      heads.forEach(function (h) {
+        var li = el("li");
+        var a = el("a", { href: "#" + h.id }, h.getAttribute("data-toc") || h.textContent);
+        li.appendChild(a);
+        ol.appendChild(li);
+        links.push({ a: a, h: h });
+      });
+      det.appendChild(ol);
+      toc.appendChild(det);
+
+      // highlight the current section while scrolling
+      // (scroll listener rather than IntersectionObserver: a jump into the middle of a
+      // section crosses no heading, so an observer would never fire)
+      if (links.length) {
+        var ticking = false;
+        var update = function () {
+          ticking = false;
+          var active = links[0];
+          links.forEach(function (l) { if (l.h.getBoundingClientRect().top <= 120) active = l; });
+          links.forEach(function (l) { l.a.classList.toggle("active", l === active); });
+        };
+        window.addEventListener("scroll", function () {
+          if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+        }, { passive: true });
+        window.addEventListener("hashchange", update);
+        update();
+      }
+    }
+
+    // ---- prev / next
+    var pager = document.getElementById("pager");
+    if (pager && idx >= 0) {
+      function side(j, label) {
+        if (j < 0 || j >= MODULES.length) return el("span");
+        var m = MODULES[j];
+        var text = label + " Module " + m.n + ": " + m.title;
+        if (m.ready) return el("a", { href: root + "modules/" + m.slug + ".html" }, text);
+        return el("span", { class: "dis" }, text + " (coming soon)");
+      }
+      pager.appendChild(side(idx - 1, "←"));
+      pager.appendChild(side(idx + 1, "→"));
+    }
+
+    // ---- module cards on the index page
+    var list = document.getElementById("module-list");
+    if (list) {
+      MODULES.forEach(function (m) {
+        var card = el(m.ready ? "a" : "div", m.ready ? { class: "card", href: "modules/" + m.slug + ".html" } : { class: "card soon" });
+        card.appendChild(el("div", { class: "num" }, "Module " + m.n));
+        card.appendChild(el("div", { class: "ttl" }, m.title));
+        card.appendChild(el("p", { class: "desc" }, m.desc));
+        card.appendChild(el("div", { class: "status" + (m.ready ? " ready" : "") }, m.ready ? "Available" : "Coming soon"));
+        list.appendChild(card);
+      });
+    }
+  });
+})();

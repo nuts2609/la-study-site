@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 06 · Least Squares — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/ls-fit.js"></script>
+<script defer src="../assets/js/demos/ridge-path.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="06">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 06</p>
+<h1>Least Squares</h1>
+<p class="lead">When a linear system has more equations than unknowns, it usually has no exact solution. Least squares finds the \(x\) that makes \(Ax\) as close to \(b\) as possible, which also makes it the main tool for fitting models to data.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are eight topics. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. Topics marked <span class="tier extra">★ extra depth</span> have more examples, longer quizzes and interactive demos.</p>
+  <p>Prerequisites: matrix multiplication, column space, linear independence, the dot product. Notation: vectors \(x, b\); matrices \(A\); transpose \(A^T\); column space \(\mathcal C(A)\); Euclidean norm \(\|x\|_2\), written \(\|x\|\).</p>
+  <p>Later modules build on this one: <a href="07-ls-classification.html">07 Classification</a> uses LS with ±1 targets, <a href="08-constrained-ls.html">08 Constrained LS</a> adds equality and sign constraints, and <a href="09-svd.html">09 SVD</a> explains ridge regression through singular values. (Those modules are coming soon.)</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · Setup & geometry">1 · Setup &amp; geometry <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Write the system as \(Ax = b\), where \(A\) is \(m\times n\) with \(m &gt; n\) (more equations than unknowns). The vector \(Ax\) is always a combination of the columns of \(A\), so it lives in the column space \(\mathcal C(A)\), which is an \(n\)-dimensional "flat sheet" inside \(\mathbb R^m\). Data are noisy, so \(b\) almost never lies exactly on that sheet.</p>
+<p>The best we can do is pick the point \(\hat b\) of the sheet that is <em>closest</em> to \(b\). The closest point is found by dropping a perpendicular from \(b\) onto the sheet. Everything else in this module comes from that one picture.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 420 270" role="img" aria-label="b above the plane C(A), its projection p in the plane, and the residual r perpendicular to the plane">
+  <defs>
+    <marker id="ah-fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--fg)"/></marker>
+    <marker id="ah-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+    <marker id="ah-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-2)"/></marker>
+  </defs>
+  <polygon class="svg-plane" points="30,240 300,240 395,150 125,150" stroke-width="1.5"/>
+  <text class="svg-txt" x="320" y="232">𝒞(A)</text>
+  <circle cx="95" cy="222" r="3" style="fill:var(--fg)"/>
+  <text class="svg-txt" x="74" y="236">0</text>
+  <line class="svg-b" x1="95" y1="222" x2="272" y2="52" stroke-width="2.5" marker-end="url(#ah-fg)"/>
+  <text class="svg-txt" x="250" y="44">b</text>
+  <line class="svg-p" x1="95" y1="222" x2="272" y2="196" stroke-width="2.5" marker-end="url(#ah-p)"/>
+  <text class="svg-txt p" x="200" y="224">b̂ = Ax̂</text>
+  <line class="svg-r" x1="276" y1="192" x2="276" y2="58" stroke-width="2.5" marker-end="url(#ah-r)"/>
+  <text class="svg-txt r" x="284" y="130">r = b − Ax̂</text>
+  <polyline class="svg-fg" points="276,180 288,178 288,190" stroke-width="1.2"/>
+</svg>
+<figcaption>The residual \(r = b - A\hat x\) is perpendicular to the whole column space.</figcaption>
+</figure>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition (least-squares problem).</span> Given \(A\in\mathbb R^{m\times n}\) and \(b\in\mathbb R^m\), a <em>least-squares solution</em> is any \(\hat x\in\mathbb R^n\) that minimizes
+  $$ f(x) = \|Ax - b\|^2 = \sum_{i=1}^m \big((Ax)_i - b_i\big)^2 . $$
+  The <em>residual</em> is \(r = b - A\hat x\). Its squared norm \(\|r\|^2\) is the sum of squared errors (SSE).</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Column space.</span> \(\mathcal C(A) = \{Ax : x\in\mathbb R^n\}\), the span of the columns of \(A\). The system \(Ax=b\) is <em>consistent</em> exactly when \(b\in\mathcal C(A)\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1.</span> \(\min_x \|Ax-b\| = 0\) if and only if \(Ax = b\) has a solution. When it does, the least-squares solutions are exactly the ordinary solutions.</p>
+</div>
+<p>Minimizing \(\|Ax-b\|\) and minimizing \(\|Ax-b\|^2\) give the same \(\hat x\), because squaring is increasing on \([0,\infty)\). We use the square because it is a smooth quadratic with no square root, which makes it easy to differentiate.</p>
+
+<h3>Guided proof</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> \(\min_x\|Ax-b\| = 0 \iff b\in\mathcal C(A)\). In that case \(\hat x\) is a least-squares solution exactly when \(A\hat x = b\).</p></div>
+  <div class="proof-strategy">Norms are zero only for the zero vector. Translate "distance zero" into "exact solution".</div>
+  <ol class="proof-steps">
+    <li>(⇐) If \(b\in\mathcal C(A)\), then \(b = Ax_0\) for some \(x_0\), so \(\|Ax_0 - b\| = 0\). <div class="why">That is the definition of the column space: every element is \(Ax\) for some \(x\).</div></li>
+    <li>Norms are never negative, so 0 is the smallest possible value and \(x_0\) is a minimizer. <div class="why">\(\|v\|\ge 0\) for every \(v\).</div></li>
+    <li>(⇒) If the minimum value is 0 and is attained at \(\hat x\), then \(\|A\hat x - b\| = 0\), which forces \(A\hat x = b\). Hence \(b\in\mathcal C(A)\). <div class="why">\(\|v\| = 0\) only when \(v = 0\) (positive definiteness of the norm).</div></li>
+    <li>When the minimum is 0, "minimizer" and "exact solution" mean the same thing: both say \(\|A\hat x - b\| = 0\). <div class="why">Both conditions reduce to \(A\hat x - b = 0\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The distance from \(Ax\) to \(b\) is never negative, so zero is the best possible. You can reach zero exactly when some \(Ax\) equals \(b\), which means \(b\) is in the column space. So least squares only does something new when the system is inconsistent. When it is consistent, the least-squares solutions are just the ordinary solutions."</p>
+  </details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> Solving geometrically with a normal vector</h4>
+  <p>Take \(A = \begin{bmatrix}1&0\\0&1\\1&1\end{bmatrix}\) and \(b = (2,1,6)\). The column space is the plane of vectors \((u,v,u+v)\), i.e. \(z = x + y\). Its normal vector is \(n = (1,1,-1)\).</p>
+  <ol>
+    <li>Is \(b\) on the plane? \(n\cdot b = 2 + 1 - 6 = -3 \ne 0\), so no. The system is inconsistent.</li>
+    <li>Remove the normal component: \(\hat b = b - \dfrac{n\cdot b}{n\cdot n}\,n = (2,1,6) - \dfrac{-3}{3}(1,1,-1) = (3,2,5)\).</li>
+    <li>Read off \(\hat x\) from \(\hat b = (u, v, u+v)\): \(\hat x = (3,2)\).</li>
+    <li>The residual is \(r = b - \hat b = (-1,-1,1)\), with \(\|r\|^2 = 3\). Check: \(r\) is a multiple of \(n\), so it is perpendicular to the plane. Both columns give \((1,0,1)\cdot r = 0\) and \((0,1,1)\cdot r = 0\).</li>
+  </ol>
+</div>
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> Projecting onto a single column</h4>
+  <p>Use only the first column \(a = (1,0,1)\), so the model is \(b \approx c\,a\). The closest multiple of \(a\) is
+  $$ \hat c = \frac{a\cdot b}{a\cdot a} = \frac{2+6}{2} = 4,\qquad r = b - 4a = (-2, 1, 2),\qquad \|r\|^2 = 9. $$
+  Check: \(a\cdot r = -2 + 2 = 0\). Allowing both columns in E1.1 reduced the SSE from 9 to 3. A larger column space can only bring \(\hat b\) closer to \(b\).</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · Setup & geometry">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>\(A\) is \(5\times 2\) with linearly independent columns. What is \(\mathcal C(A)\)?</p>
+    <ol class="opts"><li>All of \(\mathbb R^5\)</li><li>A 2-dimensional subspace of \(\mathbb R^5\)</li><li>A 5-dimensional subspace of \(\mathbb R^2\)</li><li>A line in \(\mathbb R^2\)</li></ol>
+    <div class="explain">The column space is spanned by 2 independent vectors in \(\mathbb R^5\), so it is a plane through the origin inside \(\mathbb R^5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Project \(b = (2,4)\) onto the line spanned by \((1,1)\). The projection is \((c,c)\). What is \(c\)?</p>
+    <div class="explain">\(c = \frac{(1,1)\cdot(2,4)}{(1,1)\cdot(1,1)} = 6/2 = 3\). The residual \((-1,1)\) is perpendicular to \((1,1)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In E1.1 the residual \((-1,-1,1)\) is orthogonal to…</p>
+    <ol class="opts"><li>every column of \(A\), hence every vector in \(\mathcal C(A)\)</li><li>every row of \(A\)</li><li>\(b\)</li><li>the vector \(\hat x\)</li></ol>
+    <div class="explain">At the optimum, \(r\) is perpendicular to the column space. Rows of \(A\) live in \(\mathbb R^2\), so they can't even be dotted with \(r\in\mathbb R^3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>How do the minimizers of \(\|Ax-b\|\) and \(\|Ax-b\|^2\) compare?</p>
+    <ol class="opts"><li>They differ; squaring weights large errors more</li><li>Only the squared version has a minimizer</li><li>They are the same, because \(s\mapsto s^2\) is increasing for \(s\ge 0\)</li><li>They agree only when \(A\) is square</li></ol>
+    <div class="explain">An increasing function preserves where the minimum occurs. (Squaring does change how much each <em>data point</em> matters compared with, say, absolute errors, but that is a different comparison.)</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Fitting \(b=(2,1,6)\) with only the first column of E1.1's \(A\) gave SSE 9. What is the SSE when both columns are used?</p>
+    <div class="explain">E1.1: \(\|r\|^2 = 1+1+1 = 3\). A larger column space can only lower (or keep) the minimum.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Suppose \(b\in\mathcal C(A)\). What is the least-squares residual?</p>
+    <ol class="opts"><li>Orthogonal to \(b\)</li><li>Equal to \(b\)</li><li>Nonzero but small</li><li>The zero vector</li></ol>
+    <div class="explain">By Theorem 1.1, the system is consistent, so the minimum distance is 0 and \(r = 0\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why does an overdetermined system usually have no exact solution?</summary>
+    <p class="outline">Outline</p><ul><li>\(Ax\) can only reach \(\mathcal C(A)\), which has dimension at most \(n &lt; m\).</li><li>A "random" \(b\in\mathbb R^m\) is off that lower-dimensional sheet.</li><li>Noise in data pushes \(b\) off the sheet.</li></ul></details></li>
+  <li><details><summary>Describe the least-squares solution as a picture, without formulas.</summary>
+    <p class="outline">Outline</p><ul><li>The sheet is \(\mathcal C(A)\) and \(b\) sits above it.</li><li>Drop a perpendicular; its foot is \(\hat b = A\hat x\).</li><li>The perpendicular itself is the residual.</li><li>\(\hat x\) gives the coordinates of the foot in terms of the columns.</li></ul></details></li>
+  <li><details><summary>Why can adding a column to \(A\) never increase the minimum SSE?</summary>
+    <p class="outline">Outline</p><ul><li>The new column space contains the old one.</li><li>Minimizing over a bigger set can't give a bigger minimum.</li><li>Concretely: set the new coefficient to 0 to recover the old fit.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "The least-squares \(\hat x\) satisfies \(A\hat x = b\)." <span class="fix-l">Fix:</span> It satisfies \(A\hat x = \hat b\), the projection of \(b\). Equality with \(b\) holds only when the system is consistent.</li>
+  <li><span class="wrong-l">Wrong:</span> Projecting onto the row space or checking \(r\) against rows. <span class="fix-l">Fix:</span> \(A\hat x\) is a combination of <em>columns</em>, so the geometry lives in \(\mathcal C(A)\subseteq\mathbb R^m\).</li>
+  <li><span class="wrong-l">Wrong:</span> "Squaring the norm changes the answer." <span class="fix-l">Fix:</span> \(\|r\|\) and \(\|r\|^2\) have the same minimizer. We square only for convenience.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · Normal equations & projections">2 · Normal equations &amp; projection matrices <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>The picture in §1 says the residual must be perpendicular to every column of \(A\). Writing "perpendicular to every column" as one matrix equation gives \(A^T(b - A\hat x) = 0\), the <strong>normal equations</strong> ("normal" means perpendicular). The map \(b\mapsto \hat b\) is linear, so it is given by a matrix \(P\), the <strong>projection matrix</strong>.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (normal equations).</span> \(\hat x\) minimizes \(\|Ax-b\|^2\) if and only if
+  $$ A^TA\,\hat x = A^Tb \qquad\Longleftrightarrow\qquad A^T(b - A\hat x) = 0 . $$
+  The normal equations always have at least one solution.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (uniqueness).</span> \(A^TA\) is invertible \(\iff\) the columns of \(A\) are linearly independent (full column rank). In that case \(\hat x = (A^TA)^{-1}A^Tb\) is the unique minimizer.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (projection).</span> \(\hat b = A\hat x\) is the unique closest point of \(\mathcal C(A)\) to \(b\), even when \(\hat x\) is not unique. With full column rank,
+  $$ P = A(A^TA)^{-1}A^T \quad\text{satisfies}\quad P^2 = P,\;\; P^T = P,\;\; \operatorname{range}(P) = \mathcal C(A),\;\; Pb = \hat b, $$
+  and \(I - P\) is the orthogonal projection onto \(\mathcal C(A)^\perp = \mathcal N(A^T)\), with \((I-P)b = r\).</p>
+</div>
+<p>A matrix with \(P^2=P\) is a <em>projection</em>. If it is also symmetric it is an <em>orthogonal</em> projection: it moves each vector straight down onto its range.</p>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Calculus route.) Every minimizer of \(f(x) = \|Ax-b\|^2\) satisfies \(A^TA x = A^T b\), and every solution of the normal equations is a minimizer.</p></div>
+  <div class="proof-strategy">Expand \(f\) into a quadratic in \(x\), take its gradient, set it to zero, then use convexity to go from "stationary" to "global minimum".</div>
+  <ol class="proof-steps">
+    <li>Expand: \(f(x) = (Ax-b)^T(Ax-b) = x^TA^TAx - 2\,b^TAx + b^Tb\). <div class="why">\((Ax)^Tb\) and \(b^T(Ax)\) are the same scalar, so the two cross terms combine to \(-2b^TAx\).</div></li>
+    <li>Differentiate: \(\nabla f(x) = 2A^TAx - 2A^Tb\). <div class="why">For symmetric \(M\), \(\nabla(x^TMx) = 2Mx\). Also \(\nabla(c^Tx) = c\), here with \(c = A^Tb\).</div></li>
+    <li>At an interior minimum of a differentiable function the gradient is zero, so \(A^TA\hat x = A^Tb\). <div class="why">This is the first-order necessary condition. \(\mathbb R^n\) has no boundary, so every minimizer is interior.</div></li>
+    <li>The Hessian is \(2A^TA\), and \(v^T(2A^TA)v = 2\|Av\|^2 \ge 0\) for every \(v\). So \(f\) is convex, and any stationary point is a global minimizer. <div class="why">A convex function lies above its tangent planes. Where the tangent plane is flat, nothing lies lower.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Expand the squared norm and you get a quadratic in \(x\). Its gradient is \(2A^TAx - 2A^Tb\), and setting that to zero gives the normal equations. The Hessian \(2A^TA\) is positive semidefinite because \(v^TA^TAv\) is \(\|Av\|^2\). So the function is convex, and any flat point is the global minimum."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Orthogonality route.) \(\hat x\) solves the normal equations \(\iff\) the residual \(r = b - A\hat x\) is orthogonal to every column of \(A\). In that case, for <em>every</em> \(x\),
+  $$ \|Ax - b\|^2 = \|A(x-\hat x)\|^2 + \|r\|^2 , $$
+  so \(\hat x\) is a minimizer.</p></div>
+  <div class="proof-strategy">Rewrite the normal equations as \(A^Tr = 0\). Then split \(Ax - b\) into a piece inside \(\mathcal C(A)\) and the residual, and use Pythagoras.</div>
+  <ol class="proof-steps">
+    <li>\(A^TA\hat x = A^Tb \iff A^T(b - A\hat x) = 0 \iff A^T r = 0\). <div class="why">Move everything to one side and factor out \(A^T\).</div></li>
+    <li>Row \(j\) of \(A^Tr\) is \(a_j\cdot r\), where \(a_j\) is column \(j\) of \(A\). So \(A^Tr = 0\) says exactly \(a_j \perp r\) for every \(j\). <div class="why">The rows of \(A^T\) are the columns of \(A\).</div></li>
+    <li>If \(r\) is perpendicular to every column, it is perpendicular to every combination \(Av\). <div class="why">\((Av)\cdot r = v^T(A^Tr) = 0\). Orthogonality to a spanning set gives orthogonality to the whole span.</div></li>
+    <li>For any \(x\): \(Ax - b = A(x - \hat x) - r\). <div class="why">Add and subtract \(A\hat x\): \(Ax - b = (Ax - A\hat x) + (A\hat x - b)\), and \(A\hat x - b = -r\).</div></li>
+    <li>The two pieces are perpendicular (step 3 with \(v = x - \hat x\)), so Pythagoras gives \(\|Ax-b\|^2 = \|A(x-\hat x)\|^2 + \|r\|^2 \ge \|r\|^2\). <div class="why">For \(u\perp w\): \(\|u - w\|^2 = \|u\|^2 - 2u\cdot w + \|w\|^2 = \|u\|^2 + \|w\|^2\).</div></li>
+    <li>Equality holds exactly when \(A(x - \hat x) = 0\). So \(\hat x\) minimizes, and so does every \(x\) with \(Ax = A\hat x\). <div class="why">The extra term \(\|A(x-\hat x)\|^2\) vanishes exactly then.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The normal equations say \(A^T\) times the residual is zero, so the residual is perpendicular to each column and therefore to the whole column space. For any other \(x\), the error \(Ax - b\) splits into a vector in the column space plus minus the residual. Those two are perpendicular, so by Pythagoras the squared error is \(\|r\|^2\) plus something nonnegative. You can't beat \(\|r\|^2\), so \(\hat x\) is optimal."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> \(A^TA\) is invertible \(\iff\) the columns of \(A\) are linearly independent.</p></div>
+  <div class="proof-strategy">Compare null spaces: show \(\mathcal N(A^TA) = \mathcal N(A)\) using the identity \(x^TA^TAx = \|Ax\|^2\). A square matrix is invertible exactly when its null space is \(\{0\}\).</div>
+  <ol class="proof-steps">
+    <li>If \(Ax = 0\) then \(A^TAx = A^T0 = 0\). So \(\mathcal N(A)\subseteq\mathcal N(A^TA)\). <div class="why">Multiply both sides by \(A^T\).</div></li>
+    <li>If \(A^TAx = 0\), multiply on the left by \(x^T\): \(0 = x^TA^TAx = (Ax)^T(Ax) = \|Ax\|^2\). <div class="why">\(x^TA^T = (Ax)^T\).</div></li>
+    <li>\(\|Ax\|^2 = 0\) forces \(Ax = 0\), so \(\mathcal N(A^TA)\subseteq\mathcal N(A)\). Together with step 1, \(\mathcal N(A^TA) = \mathcal N(A)\). <div class="why">A norm is zero only for the zero vector.</div></li>
+    <li>The columns of \(A\) are independent \(\iff \mathcal N(A) = \{0\} \iff \mathcal N(A^TA) = \{0\} \iff\) the \(n\times n\) matrix \(A^TA\) is invertible. <div class="why">Independence means only the trivial combination gives 0. A square matrix with trivial null space is invertible.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"\(A^TA\) and \(A\) have the same null space. One direction is trivial. For the other, if \(A^TAx = 0\), dot with \(x\) to get \(\|Ax\|^2 = 0\), so \(Ax = 0\). Independent columns mean \(A\) has trivial null space, so \(A^TA\) does too. A square matrix with trivial null space is invertible."</p></details>
+</div>
+
+<div class="proof" id="P2-4">
+  <div class="proof-claim"><p><span class="proof-id">P2.4</span> \(\hat b = A\hat x\) is the <em>unique</em> point of \(\mathcal C(A)\) closest to \(b\), whichever solution \(\hat x\) of the normal equations is used. If the columns are independent, \(\hat x\) itself is unique.</p></div>
+  <div class="proof-strategy">Compare \(\hat b\) with an arbitrary point \(q\) of the column space using the Pythagoras split from P2.2.</div>
+  <ol class="proof-steps">
+    <li>Let \(q\in\mathcal C(A)\). Then \(b - q = (b - \hat b) + (\hat b - q) = r + (\hat b - q)\). <div class="why">Add and subtract \(\hat b\).</div></li>
+    <li>\(\hat b - q\in\mathcal C(A)\) and \(r\perp\mathcal C(A)\), so \(\|b - q\|^2 = \|r\|^2 + \|\hat b - q\|^2\). <div class="why">A subspace is closed under subtraction. Then apply Pythagoras with P2.2, step 3.</div></li>
+    <li>Hence \(\|b - q\| \ge \|b - \hat b\|\), with equality only if \(q = \hat b\). The closest point is unique. <div class="why">\(\|\hat b - q\|^2 &gt; 0\) whenever \(q\neq\hat b\).</div></li>
+    <li>If \(\hat x_1, \hat x_2\) both solve the normal equations, both \(A\hat x_1\) and \(A\hat x_2\) are closest points, so \(A\hat x_1 = A\hat x_2\). With independent columns, \(A(\hat x_1 - \hat x_2) = 0\) forces \(\hat x_1 = \hat x_2\). <div class="why">Uniqueness of the closest point (step 3), then independence (or P2.3).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take any other point \(q\) in the column space. The vector from \(b\) to \(q\) is the residual plus a vector inside the column space. Those are perpendicular, so the squared distance is \(\|r\|^2\) plus a positive amount unless \(q\) is \(\hat b\). So the closest point is unique. The coefficients \(\hat x\) are unique too when the columns are independent, because then only one combination of columns produces \(\hat b\)."</p></details>
+</div>
+
+<div class="proof" id="P2-5">
+  <div class="proof-claim"><p><span class="proof-id">P2.5</span> If \(A\) has independent columns, \(P = A(A^TA)^{-1}A^T\) satisfies \(P^2 = P\), \(P^T = P\), \(Pb = \hat b\), and \(\operatorname{range}(P) = \mathcal C(A)\).</p></div>
+  <div class="proof-strategy">Use \((A^TA)^{-1}A^TA = I\) to collapse \(P^2\). Use \((M^{-1})^T = (M^T)^{-1}\) with \(M = A^TA\) symmetric for the transpose.</div>
+  <ol class="proof-steps">
+    <li>\(Pb = A\big[(A^TA)^{-1}A^Tb\big] = A\hat x = \hat b\). <div class="why">The bracket is the unique solution of the normal equations (Theorem 2.2).</div></li>
+    <li>\(P^2 = A(A^TA)^{-1}\underbrace{A^TA(A^TA)^{-1}}_{=I}A^T = A(A^TA)^{-1}A^T = P\). <div class="why">Matrix multiplication is associative, so group the middle factors.</div></li>
+    <li>\(P^T = (A^T)^T\big((A^TA)^{-1}\big)^TA^T = A\,(A^TA)^{-1}A^T = P\). <div class="why">\((XYZ)^T = Z^TY^TX^T\). Also \((M^{-1})^T = (M^T)^{-1}\), and \(M = A^TA\) is symmetric.</div></li>
+    <li>Range: every \(Pb = A(\cdots)\) lies in \(\mathcal C(A)\). Conversely, for \(v = Ac\in\mathcal C(A)\), \(Pv = A(A^TA)^{-1}A^TAc = Ac = v\). So \(\operatorname{range}(P) = \mathcal C(A)\), and \(P\) fixes every vector already in the column space. <div class="why">Projecting something already on the sheet leaves it where it is, which is the geometric meaning of \(P^2 = P\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"\(P\) takes \(b\) to \(A\) times the least-squares coefficients, which is the projection. Squaring \(P\), the middle \(A^TA\) cancels its inverse, so \(P^2 = P\): projecting twice is the same as projecting once. Transposing reverses the order and \(A^TA\) is symmetric, so \(P^T = P\), which is what makes the projection orthogonal rather than slanted. Its outputs all have the form \(A\) times something, and it fixes anything already of that form, so its range is the column space."</p></details>
+</div>
+
+<div class="proof" id="P2-6">
+  <div class="proof-claim"><p><span class="proof-id">P2.6</span> \(Q = I - P\) is the orthogonal projection onto \(\mathcal C(A)^\perp = \mathcal N(A^T)\), and \(b = Pb + Qb\) with \(Pb\perp Qb\).</p></div>
+  <div class="proof-strategy">Check the two projection identities for \(Q\) directly. Then find its range using \(A^TQ = 0\).</div>
+  <ol class="proof-steps">
+    <li>\(Q^2 = I - 2P + P^2 = I - P = Q\) and \(Q^T = I - P^T = Q\). <div class="why">Expand and use \(P^2 = P\), \(P^T = P\) from P2.5.</div></li>
+    <li>\(A^TQ = A^T - A^TA(A^TA)^{-1}A^T = 0\), so every \(Qb\) lies in \(\mathcal N(A^T)\). <div class="why">\(A^T(Qb) = 0\) means \(Qb\) is perpendicular to every column of \(A\).</div></li>
+    <li>If \(w\in\mathcal N(A^T)\), then \(Pw = A(A^TA)^{-1}(A^Tw) = 0\), so \(Qw = w\). Hence \(\operatorname{range}(Q) = \mathcal N(A^T) = \mathcal C(A)^\perp\). <div class="why">\(Q\) fixes every vector of \(\mathcal N(A^T)\), and step 2 shows it maps into that space.</div></li>
+    <li>\(b = Pb + (I-P)b\), and \((Pb)^T(Qb) = b^TP(I-P)b = b^T(P - P^2)b = 0\). <div class="why">Use \(P^T = P\) and \(P^2 = P\). Note \(Qb = b - \hat b = r\), the residual.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"\(I - P\) inherits both projection properties from \(P\). Its outputs satisfy \(A^T\) times them equals zero, so they are perpendicular to the column space. In fact \((I-P)b\) is exactly the residual. So every \(b\) splits uniquely into a column-space part \(Pb\) and a perpendicular part \((I-P)b\)."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> A non-polynomial design: constant plus cosine</h4>
+  <p>Fit \(y \approx x_1 + x_2\cos t\) at \(t = 0, \tfrac{\pi}{2}, \pi, \tfrac{3\pi}{2}\), with measurements \(y = (5,2,1,4)\).</p>
+  <p>$$ A = \begin{bmatrix}1&1\\1&0\\1&-1\\1&0\end{bmatrix},\quad A^TA = \begin{bmatrix}4&0\\0&2\end{bmatrix},\quad A^Ty = \begin{bmatrix}12\\4\end{bmatrix} \;\Rightarrow\; \hat x = \begin{bmatrix}3\\2\end{bmatrix}. $$
+  Fitted values: \(3 + 2\cos t = (5,3,1,3)\). Residual \(r = (0,-1,0,1)\), SSE \(=2\). Check \(A^Tr = (0+(-1)+0+1,\;0+0+0+0) = (0,0)\). ✓</p>
+  <p class="muted">The columns are orthogonal, so \(A^TA\) is diagonal and each coefficient is computed separately. Orthogonal designs are the easy case.</p>
+</div>
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> An explicit projection matrix</h4>
+  <p>For the single column \(a = (1,2,2)\): \(a^Ta = 9\) and \(P = \dfrac{aa^T}{a^Ta} = \dfrac19\begin{bmatrix}1&2&2\\2&4&4\\2&4&4\end{bmatrix}\).</p>
+  <ul>
+    <li>Idempotent: \(P^2 = \dfrac{a(a^Ta)a^T}{81} = \dfrac{9\,aa^T}{81} = P\). Symmetric by inspection. \(\operatorname{trace}P = 9/9 = 1 = \operatorname{rank}P\).</li>
+    <li>For \(b = (3,0,3)\): \(Pb = \frac{a\cdot b}{9}a = \frac{9}{9}a = (1,2,2)\), and \((I-P)b = (2,-2,1)\). Check \(a\cdot(2,-2,1) = 2 - 4 + 2 = 0\). ✓</li>
+  </ul>
+</div>
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> Rank-deficient \(A\): many solutions, one projection</h4>
+  <p>\(A = \begin{bmatrix}1&2\\2&4\\1&2\end{bmatrix}\), \(b = (1,1,4)\). The second column is twice the first, so \(A^TA = \begin{bmatrix}6&12\\12&24\end{bmatrix}\) has determinant 0.</p>
+  <ul>
+    <li>\(\mathcal C(A) = \operatorname{span}\{a\}\) with \(a = (1,2,1)\). Projection: \(\hat b = \frac{a\cdot b}{a\cdot a}a = \frac{7}{6}(1,2,1) \approx (1.1667,\,2.3333,\,1.1667)\).</li>
+    <li>Every \(x\) with \(x_1 + 2x_2 = \tfrac76\) gives \(Ax = \hat b\). That is a whole line of least-squares solutions.</li>
+    <li>The shortest one (what an SVD-based least-squares solver returns) is \(\hat x \approx (0.2333,\,0.4667) = \tfrac{7}{30}(1,2)\).</li>
+  </ul>
+  <p>This is P2.4 in action: \(\hat b\) is unique even though \(\hat x\) is not.</p>
+</div>
+
+<p class="muted">In practice, never form \(P\) for large problems: it is \(m\times m\). Solve with QR instead (§8). \(P\) is a tool for proofs and for small hand examples like E2.2.</p>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · Normal equations & projections">
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>What is the gradient of \(f(x) = \|Ax - b\|^2\)?</p>
+    <ol class="opts"><li>\(2A^T(Ax - b)\)</li><li>\(2A(Ax - b)\)</li><li>\(2(Ax-b)\)</li><li>\(A^TA - A^Tb\)</li></ol>
+    <div class="explain">From \(f = x^TA^TAx - 2b^TAx + b^Tb\): \(\nabla f = 2A^TAx - 2A^Tb\). The gradient lives in \(\mathbb R^n\), so it needs \(A^T\) in front.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(A\) is the single column \((1,1,1)\) and \(b = (1,2,6)\). Find \(\hat x\).</p>
+    <div class="explain">\(A^TA = 3\) and \(A^Tb = 9\), so \(\hat x = 3\). Fitting a constant gives the mean of the data.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>When is \(A^TA\) invertible?</p>
+    <ol class="opts"><li>Exactly when \(A\) is square</li><li>Exactly when the rows of \(A\) are independent</li><li>Exactly when the columns of \(A\) are independent</li><li>Exactly when \(b\in\mathcal C(A)\)</li></ol>
+    <div class="explain">P2.3: \(\mathcal N(A^TA) = \mathcal N(A)\). \(b\) has nothing to do with it.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(A\) is \(7\times 3\) with independent columns. What is \(\operatorname{trace}\big(A(A^TA)^{-1}A^T\big)\)?</p>
+    <div class="explain">\(\operatorname{trace}(A(A^TA)^{-1}A^T) = \operatorname{trace}((A^TA)^{-1}A^TA) = \operatorname{trace}(I_3) = 3\), using the cyclic property of the trace. The trace of an orthogonal projection equals its rank.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>\(A\) is \(m\times n\) with \(m&gt;n\) and independent columns, and \(P = A(A^TA)^{-1}A^T\). Which statement is <strong>false</strong>?</p>
+    <ol class="opts"><li>\(P^2 = P\)</li><li>\(P^T = P\)</li><li>\(PA = A\)</li><li>\(P = I\)</li></ol>
+    <div class="explain">\(P\) has rank \(n &lt; m\), so it can't be the identity. (\(P = A A^{-1}(A^T)^{-1}A^T = I\) would need \(A\) square and invertible.)</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>If the columns of \(A\) are dependent, what can you say about the least-squares problem?</p>
+    <ol class="opts"><li>It has no solution</li><li>It has infinitely many solutions \(\hat x\), but \(A\hat x\) is the same for all of them</li><li>It has a unique solution, found with \((A^TA)^{-1}\)</li><li>The residual must be zero</li></ol>
+    <div class="explain">The normal equations are always consistent (Theorem 2.1). With a nontrivial null space, \(\hat x + z\) works for any \(z\in\mathcal N(A)\). The projection \(\hat b\) is unique (P2.4).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="7/6" data-tol="0.001">
+    <p>In E2.3, every least-squares solution satisfies \(x_1 + 2x_2 = c\). Find \(c\). (A fraction is fine.)</p>
+    <div class="explain">\(\hat b = \frac{7}{6}(1,2,1)\), and \(Ax = (x_1 + 2x_2)(1,2,1)\), so \(c = 7/6\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>The vector \((I - P)b\) is…</p>
+    <ol class="opts"><li>the residual \(r\), which lies in \(\mathcal N(A^T)\)</li><li>\(\hat b\)</li><li>always zero</li><li>a vector in \(\mathcal C(A)\)</li></ol>
+    <div class="explain">\((I-P)b = b - \hat b = r\), and P2.6 shows it lies in \(\mathcal C(A)^\perp = \mathcal N(A^T)\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why is the optimal residual orthogonal to every column of \(A\)?</summary>
+    <p class="outline">Outline</p><ul><li>Nudge \(\hat x\) to \(\hat x + tv\). The error becomes \(\|r - tAv\|^2 = \|r\|^2 - 2t(Av)\cdot r + t^2\|Av\|^2\).</li><li>If \((Av)\cdot r \neq 0\), a small \(t\) of the right sign lowers the error, which contradicts optimality.</li><li>So \((Av)\cdot r = 0\) for all \(v\), i.e. \(A^Tr = 0\).</li></ul></details></li>
+  <li><details><summary>What does full column rank buy you, and why?</summary>
+    <p class="outline">Outline</p><ul><li>\(\mathcal N(A^TA) = \mathcal N(A)\), via \(x^TA^TAx = \|Ax\|^2\).</li><li>Independent columns give a trivial null space, so \(A^TA\) is invertible.</li><li>Hence there is exactly one \(\hat x\), with formula \((A^TA)^{-1}A^Tb\).</li></ul></details></li>
+  <li><details><summary>Explain \(P^2 = P\) and \(P^T = P\): the algebra and the geometry.</summary>
+    <p class="outline">Outline</p><ul><li>Algebra: the middle \(A^TA\) cancels its inverse. The transpose reverses the order of the factors, and \(A^TA\) is symmetric.</li><li>Geometry: projecting twice changes nothing. Symmetry means the drop is perpendicular, not slanted.</li></ul></details></li>
+  <li><details><summary>Why is \(A\hat x\) the unique closest point, even when \(\hat x\) isn't unique?</summary>
+    <p class="outline">Outline</p><ul><li>For \(q\) in the column space, \(\|b-q\|^2 = \|r\|^2 + \|\hat b - q\|^2\) by Pythagoras.</li><li>So the minimum is reached only at \(q = \hat b\).</li><li>Different \(\hat x\)'s differ by null-space vectors, which \(A\) sends to 0.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> \((A^TA)^{-1} = A^{-1}(A^T)^{-1}\), so \(\hat x = A^{-1}b\). <span class="fix-l">Fix:</span> A non-square \(A\) has no inverse. The rule \((XY)^{-1} = Y^{-1}X^{-1}\) needs each factor to be invertible.</li>
+  <li><span class="wrong-l">Wrong:</span> Using \((A^TA)^{-1}\) without checking independence. <span class="fix-l">Fix:</span> First confirm the columns are independent. If they aren't, describe the whole solution set or take the minimum-norm solution (E2.3).</li>
+  <li><span class="wrong-l">Wrong:</span> "Every idempotent matrix is an orthogonal projection." <span class="fix-l">Fix:</span> It also has to be symmetric. \(\begin{bmatrix}1&amp;1\\0&amp;0\end{bmatrix}\) is idempotent but projects at a slant.</li>
+  <li><span class="wrong-l">Wrong:</span> Mixing up \(P\) and \(I-P\). <span class="fix-l">Fix:</span> \(Pb\) is the fitted vector in \(\mathcal C(A)\). \((I-P)b\) is the residual, perpendicular to \(\mathcal C(A)\).</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · ★ Line fitting & influence">3 · Line fitting &amp; influence <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Fitting a straight line \(y \approx c_0 + c_1 t\) to points \((t_i, y_i)\) is least squares with two columns: a column of ones (for the intercept) and the column of \(t_i\) values. The fitted line balances the vertical errors. Points far from the centre of the \(t\)-values act like long levers: moving one of them up or down tilts the line much more than moving a point near the middle.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Setup.</span> \(A = \begin{bmatrix}1 &amp; t_1\\ \vdots &amp; \vdots\\ 1 &amp; t_n\end{bmatrix}\), \(c = (c_0, c_1)\). Write \(\bar t,\bar y\) for the means, \(S_{tt} = \sum (t_i-\bar t)^2\) and \(S_{ty} = \sum (t_i - \bar t)(y_i - \bar y)\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (line fit).</span> The normal equations are
+  $$ \begin{bmatrix} n &amp; \sum t_i \\ \sum t_i &amp; \sum t_i^2\end{bmatrix}\begin{bmatrix}c_0\\c_1\end{bmatrix} = \begin{bmatrix}\sum y_i\\ \sum t_iy_i\end{bmatrix}. $$
+  If the \(t_i\) are not all equal, the unique solution is
+  $$ \hat c_1 = \frac{S_{ty}}{S_{tt}},\qquad \hat c_0 = \bar y - \hat c_1\bar t . $$</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (influence and leverage).</span> The slope is a fixed linear combination of the data:
+  $$ \hat c_1 = \sum_k \frac{t_k - \bar t}{S_{tt}}\,y_k ,\qquad\text{so}\qquad \frac{\partial \hat c_1}{\partial y_k} = \frac{t_k - \bar t}{S_{tt}} . $$
+  The <em>leverage</em> of point \(k\) is the diagonal entry \(h_k = P_{kk}\) of the projection matrix. For a line it equals
+  $$ h_k = \frac1n + \frac{(t_k - \bar t)^2}{S_{tt}} . $$
+  Leverages lie in \([0,1]\) and add up to \(\operatorname{trace}P = 2\), the number of parameters.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Centred form.</span> With the columns \(1\) and \(t - \bar t\), the two columns are orthogonal, so \(A^TA = \operatorname{diag}(n, S_{tt})\). The fitted line is the same, but the intercept becomes \(\bar y\), the fitted value at the centre of the data.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> If the model has an intercept column, the least-squares residuals sum to zero, and the fitted line passes through \((\bar t, \bar y)\). Also \(\hat c_1 = S_{ty}/S_{tt}\).</p></div>
+  <div class="proof-strategy">Read the first normal equation as a statement about the residual. Then substitute \(c_0 = \bar y - c_1\bar t\) into the second.</div>
+  <ol class="proof-steps">
+    <li>The normal equations say \(A^Tr = 0\). The first row of \(A^T\) is all ones, so \(\sum_i r_i = 0\). <div class="why">P2.2: the residual is orthogonal to every column, including the column of ones.</div></li>
+    <li>\(\sum r_i = \sum (y_i - c_0 - c_1t_i) = n\bar y - n c_0 - n c_1\bar t = 0\), so \(\bar y = c_0 + c_1\bar t\). <div class="why">Divide by \(n\). This says the line evaluated at \(\bar t\) equals \(\bar y\).</div></li>
+    <li>The second row gives \(\sum t_i r_i = 0\). Subtract \(\bar t\sum r_i = 0\) to get \(\sum (t_i - \bar t)r_i = 0\). <div class="why">Subtracting a multiple of a zero sum changes nothing.</div></li>
+    <li>Substitute \(r_i = (y_i - \bar y) - c_1(t_i - \bar t)\) (from step 2): \(\sum (t_i-\bar t)(y_i - \bar y) - c_1\sum (t_i - \bar t)^2 = 0\), so \(c_1 = S_{ty}/S_{tt}\). <div class="why">\(y_i - c_0 - c_1t_i = y_i - (\bar y - c_1\bar t) - c_1 t_i\). \(S_{tt} &gt; 0\) as long as the \(t_i\) are not all equal.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The residual is perpendicular to the column of ones, which literally says the residuals add to zero. Dividing by \(n\), the line at \(\bar t\) equals \(\bar y\), so it goes through the point of means. Orthogonality to the \(t\)-column, after subtracting the means, gives the slope as the covariance of \(t\) and \(y\) over the variance of \(t\)."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> The slope can be written as a weighted average of the pairwise slopes \(s_{ij} = \frac{y_j - y_i}{t_j - t_i}\), with weights \(w_{ij} = (t_j - t_i)^2\):
+  $$ \hat c_1 = \frac{\sum_{i&lt;j} w_{ij}\,s_{ij}}{\sum_{i&lt;j} w_{ij}} . $$
+  Consequently, pairs whose \(t\)-values are far apart dominate, and \(\partial\hat c_1/\partial y_k = (t_k - \bar t)/S_{tt}\).</p></div>
+  <div class="proof-strategy">Prove the two identities \(\sum_{i&lt;j}(t_j - t_i)(y_j - y_i) = n S_{ty}\) and \(\sum_{i&lt;j}(t_j - t_i)^2 = n S_{tt}\). Then divide.</div>
+  <ol class="proof-steps">
+    <li>Sum over <em>all</em> ordered pairs: \(\sum_{i,j}(t_j - t_i)(y_j - y_i) = 2n\sum_k t_ky_k - 2\big(\sum t_k\big)\big(\sum y_k\big)\). <div class="why">Expand: \(\sum_{i,j}(t_jy_j + t_iy_i - t_jy_i - t_iy_j)\). The first two terms give \(n\sum t_ky_k\) each, and the last two give \(\sum t\sum y\) each.</div></li>
+    <li>The right side equals \(2n\big(\sum t_ky_k - n\bar t\bar y\big) = 2n S_{ty}\). <div class="why">The standard identity \(\sum (t_k-\bar t)(y_k-\bar y) = \sum t_k y_k - n\bar t\bar y\).</div></li>
+    <li>Each unordered pair appears twice and the \(i=j\) terms are 0, so \(\sum_{i&lt;j}(t_j - t_i)(y_j-y_i) = nS_{ty}\). Setting \(y = t\) gives \(\sum_{i&lt;j}(t_j - t_i)^2 = nS_{tt}\). <div class="why">Swapping \(i\) and \(j\) leaves the product unchanged.</div></li>
+    <li>Write \((t_j - t_i)(y_j-y_i) = w_{ij}s_{ij}\) and divide: \(\hat c_1 = S_{ty}/S_{tt} = \sum w_{ij}s_{ij}/\sum w_{ij}\). <div class="why">\(w_{ij}s_{ij} = (t_j-t_i)^2\cdot\frac{y_j-y_i}{t_j-t_i}\). Pairs with equal \(t\) have weight 0 and drop out.</div></li>
+    <li>Sensitivity: \(\hat c_1 = \frac{1}{S_{tt}}\sum_k (t_k - \bar t)(y_k - \bar y) = \frac{1}{S_{tt}}\sum_k (t_k - \bar t) y_k\), so changing \(y_k\) by \(\delta\) changes the slope by \(\delta(t_k - \bar t)/S_{tt}\). <div class="why">\(\sum_k (t_k - \bar t)\bar y = \bar y\cdot 0 = 0\), so the \(\bar y\) term drops.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The least-squares slope is an average of the slopes between every pair of points, weighted by the squared horizontal distance between the pair. A point far from the others forms long-baseline pairs with everyone, so it gets huge weight. Equivalently, the slope's sensitivity to a point's \(y\)-value is its distance from \(\bar t\) divided by \(S_{tt}\). A point at the centre has zero effect on the slope; it only shifts the line up or down."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> Symmetric design: the normal equations decouple</h4>
+  <p>Data \(t = (-2,-1,0,1,2)\), \(y = (0.8,\,2.1,\,2.9,\,4.2,\,5.0)\). Since \(\sum t_i = 0\):
+  $$ A^TA = \begin{bmatrix}5 &amp; 0\\0 &amp; 10\end{bmatrix},\quad A^Ty = \begin{bmatrix}15\\10.5\end{bmatrix}\;\Rightarrow\; \hat c_0 = 3,\;\hat c_1 = 1.05 . $$
+  Fitted: \((0.9, 1.95, 3, 4.05, 5.1)\). Residuals \(r = (-0.1,\,0.15,\,-0.1,\,0.15,\,-0.1)\), SSE \(= 0.075\).</p>
+  <p><strong>Check:</strong> \(\sum r_i = -0.3 + 0.3 = 0\) ✓, and \(\sum t_ir_i = 0.2 - 0.15 + 0 + 0.15 - 0.2 = 0\) ✓. The residual is orthogonal to both columns.</p>
+</div>
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> One far-away point changes everything</h4>
+  <p>Add a sixth point \((8,\,6.0)\). The trend of the first five would predict about \(3 + 1.05\cdot 8 = 11.4\) there, so this point is far <em>below</em> the trend, and it sits far to the right.</p>
+  <div class="table-wrap"><table>
+    <tr><th class="l"></th><th>intercept</th><th>slope</th></tr>
+    <tr><td class="l">5 points</td><td>3.0000</td><td>1.0500</td></tr>
+    <tr><td class="l">with \((8, 6.0)\)</td><td>2.8579</td><td>0.4816</td></tr>
+  </table></div>
+  <p>The slope more than halves. Leverages with \(\bar t = 4/3\) and \(S_{tt} = 190/3 \approx 63.33\):</p>
+  <div class="table-wrap"><table>
+    <tr><th class="l">\(t_k\)</th><td>−2</td><td>−1</td><td>0</td><td>1</td><td>2</td><td>8</td></tr>
+    <tr><th class="l">\(h_k\)</th><td>0.342</td><td>0.253</td><td>0.195</td><td>0.168</td><td>0.174</td><td><strong>0.868</strong></td></tr>
+  </table></div>
+  <p>The new point alone carries \(0.868\) of the total leverage \(2\). With \(h_k\) close to 1, the line is forced to pass near that point.</p>
+</div>
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> Same perturbation, different place</h4>
+  <p>Back to the five points of E3.1 (\(\bar t = 0\), \(S_{tt} = 10\)). Add \(+1\) to a single \(y\)-value:</p>
+  <div class="table-wrap"><table>
+    <tr><th class="l">perturbed point</th><th>new intercept</th><th>new slope</th><th>predicted slope change \(\frac{t_k-\bar t}{S_{tt}}\)</th></tr>
+    <tr><td class="l">\(t = 0\) (centre)</td><td>3.2</td><td>1.05</td><td>0</td></tr>
+    <tr><td class="l">\(t = 2\) (end)</td><td>3.2</td><td>1.25</td><td>0.2</td></tr>
+  </table></div>
+  <p>Both perturbations raise the intercept by \(1/n = 0.2\). Only the one at the end tilts the line.</p>
+</div>
+<div class="example" id="E3-4">
+  <h4><span class="tag">E3.4</span> Centred vs uncentred: same line, different coefficients</h4>
+  <p>Suppose the E3.1 data were recorded in calendar years \(t = 2021,\dots,2025\) instead of \(-2,\dots,2\).</p>
+  <ul>
+    <li>Uncentred fit: \(y \approx -2121.15 + 1.05\,t\). The slope is unchanged, but the intercept is a meaningless "prediction for year 0".</li>
+    <li>Centred fit: \(y \approx 3 + 1.05\,(t - 2023)\). The intercept is the fitted value in the middle year.</li>
+    <li>Conditioning: \(\operatorname{cond}(A^TA)\) is \(2\) for the centred design and about \(8.4\times10^{12}\) for raw years. The two raw columns \((1,\dots,1)\) and \((2021,\dots,2025)\) point in almost the same direction.</li>
+  </ul>
+</div>
+
+<p class="muted">Computing leverages without forming \(P\): with a reduced QR factorization \(A = QR\), the projection is \(P = QQ^T\), so \(h_k = P_{kk} = \|Q_{k,:}\|^2\), the squared length of row \(k\) of \(Q\).</p>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-ls" data-preset="line"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · ★ Line fitting & influence">
+  <div class="q" data-type="num" data-answer="2.5" data-tol="0.001">
+    <p>Fit \(y\approx c_0 + c_1t\) to \((-1,1), (0,2), (1,6)\). What is the slope \(\hat c_1\)?</p>
+    <div class="explain">\(\bar t = 0\), \(S_{tt} = 2\), \(S_{ty} = (-1)(1) + 0 + (1)(6) = 5\) (using \(\sum t_iy_i\) since \(\bar t = 0\)). Slope \(= 5/2 = 2.5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Same data. What is the intercept \(\hat c_0\)?</p>
+    <div class="explain">\(\hat c_0 = \bar y - \hat c_1\bar t = 9/3 - 0 = 3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>For a least-squares fit that includes an intercept column, the residuals always…</p>
+    <ol class="opts"><li>are all equal</li><li>sum to zero</li><li>sum to the SSE</li><li>are positive</li></ol>
+    <div class="explain">The residual is orthogonal to the column of ones: \(\mathbf 1^Tr = \sum r_i = 0\) (P3.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>The least-squares line always passes through…</p>
+    <ol class="opts"><li>the origin</li><li>the first data point</li><li>\((\bar t, \bar y)\)</li><li>\((0, \bar y)\)</li></ol>
+    <div class="explain">From \(\sum r_i = 0\): \(\bar y = \hat c_0 + \hat c_1\bar t\). (It passes through \((0,\bar y)\) only when \(\bar t = 0\).)</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.8286" data-tol="0.002">
+    <p>Line fit with \(t = (-1, 0, 1, 3)\). What is the leverage of the point at \(t = 3\)? (3–4 decimals.)</p>
+    <div class="explain">\(\bar t = 0.75\), \(S_{tt} = 1.75^2 + 0.75^2 + 0.25^2 + 2.25^2 = 8.75\). \(h = \frac14 + \frac{2.25^2}{8.75} = 0.25 + 0.5786 = 0.8286\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>You may change one \(y\)-value by \(+1\). To change the slope the most, which point do you pick?</p>
+    <ol class="opts"><li>The point whose \(t\) is farthest from \(\bar t\)</li><li>The point with the largest residual</li><li>The point with the largest \(y\)</li><li>It makes no difference; least squares treats all points equally</li></ol>
+    <div class="explain">\(\partial\hat c_1/\partial y_k = (t_k - \bar t)/S_{tt}\), so the size of the effect grows with \(|t_k - \bar t|\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-0.1" data-tol="0.0005">
+    <p>Using the E3.1 data, \(y\) at \(t = -2\) increases by \(0.5\). By how much does the slope change? (Include the sign.)</p>
+    <div class="explain">\(\Delta\hat c_1 = 0.5\cdot(-2 - 0)/10 = -0.1\). Raising the left end flattens the line.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>To verify by hand that \((\hat c_0,\hat c_1)\) is the least-squares line, check that…</p>
+    <ol class="opts"><li>every residual is zero</li><li>\(\sum r_i^2\) is smaller than 1</li><li>\(\sum r_i = 0\) only</li><li>\(\sum r_i = 0\) and \(\sum t_ir_i = 0\)</li></ol>
+    <div class="explain">These are the two normal equations, \(A^Tr = 0\), one per column. \(\sum r_i = 0\) alone holds for many lines through \((\bar t, \bar y)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In a straight-line fit to \(n\) points (with distinct \(t\)-values), the leverages add up to…</p>
+    <ol class="opts"><li>\(n\)</li><li>2</li><li>1</li><li>\(n - 2\)</li></ol>
+    <div class="explain">\(\sum h_k = \operatorname{trace}P = \operatorname{rank}A = 2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>For the E3.4 year data fitted in centred form \(y\approx\beta_0 + \beta_1(t - 2023)\), what is \(\beta_0\)?</p>
+    <div class="explain">In centred form the columns are orthogonal and \(\beta_0 = \bar y = 15/5 = 3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Why is the raw-years design \([\mathbf 1,\; t]\) with \(t\approx 2023\) numerically poor?</p>
+    <ol class="opts"><li>The slope changes when you shift \(t\)</li><li>Least squares needs \(t\) to be integers</li><li>The two columns are nearly parallel, so \(A^TA\) is badly conditioned</li><li>The residuals no longer sum to zero</li></ol>
+    <div class="explain">\((1,\dots,1)\) and \((2021,\dots,2025)\) point in almost the same direction, giving \(\operatorname{cond}(A^TA)\approx 8\times10^{12}\). Centring makes them orthogonal.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Compare a large \(y\)-error at a point near \(\bar t\) with the same error at an extreme \(t\). Which statement is right?</p>
+    <ol class="opts"><li>Near \(\bar t\) it mostly shifts the intercept; at an extreme \(t\) it also tilts the slope</li><li>Both change only the slope</li><li>The one near \(\bar t\) changes the slope more</li><li>Neither affects the fit, because least squares averages errors out</li></ol>
+    <div class="explain">E3.3: intercept change \(= \delta/n\) in both cases; slope change \(= \delta(t_k - \bar t)/S_{tt}\), which is 0 at the centre.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why does the least-squares line pass through the point of means?</summary>
+    <p class="outline">Outline</p><ul><li>The intercept column is all ones, and the residual is orthogonal to it.</li><li>So the residuals sum to zero.</li><li>Divide by \(n\): \(\bar y = \hat c_0 + \hat c_1\bar t\).</li></ul></details></li>
+  <li><details><summary>Explain, from a formula, why a point far from \(\bar t\) controls the slope.</summary>
+    <p class="outline">Outline</p><ul><li>\(\hat c_1 = \sum_k \frac{t_k-\bar t}{S_{tt}}y_k\), so each \(y_k\) has weight proportional to \(t_k - \bar t\).</li><li>Equivalently, the slope is a weighted average of pairwise slopes with weights \((t_j - t_i)^2\).</li><li>A far point forms long-baseline pairs with every other point.</li></ul></details></li>
+  <li><details><summary>What is leverage, and why do the leverages sum to the number of parameters?</summary>
+    <p class="outline">Outline</p><ul><li>\(h_k = P_{kk}\) measures how much \(y_k\) pulls its own fitted value: \(\partial\hat y_k/\partial y_k = h_k\).</li><li>The sum is \(\operatorname{trace}P\), which equals the rank of \(A\) (= \(p\)).</li><li>For a line: \(h_k = 1/n + (t_k-\bar t)^2/S_{tt}\).</li></ul></details></li>
+  <li><details><summary>Distinguish an outlier in \(y\) from a high-leverage point.</summary>
+    <p class="outline">Outline</p><ul><li>An outlier has an unusual \(y\) given its \(t\), i.e. a large residual.</li><li>A high-leverage point has an unusual \(t\), far from \(\bar t\).</li><li>The dangerous combination is both: it drags the line toward itself, which can even hide its own residual.</li></ul></details></li>
+  <li><details><summary>Why does centring \(t\) leave the fitted line unchanged but change the coefficients?</summary>
+    <p class="outline">Outline</p><ul><li>The columns \(\{1, t\}\) and \(\{1, t - \bar t\}\) span the same column space, so the projection is the same.</li><li>Only the coordinates change: the intercept becomes \(\bar y\).</li><li>Bonus: the centred columns are orthogonal, so the problem is better conditioned.</li></ul></details></li>
+  <li><details><summary>How would you check by hand that a proposed line is the least-squares line?</summary>
+    <p class="outline">Outline</p><ul><li>Compute the residuals.</li><li>Verify \(\sum r_i = 0\) and \(\sum t_ir_i = 0\) (that is, \(A^Tr = 0\)).</li><li>Both conditions are needed. Together they are the normal equations, and by P2.2 they guarantee optimality.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Leaving out the column of ones, so the line is forced through the origin. <span class="fix-l">Fix:</span> Include the intercept column unless theory says \(y = 0\) at \(t = 0\).</li>
+  <li><span class="wrong-l">Wrong:</span> Checking orthogonality of \(r\) against the <em>rows</em> \((1, t_i)\). <span class="fix-l">Fix:</span> Check against the columns: \(\sum r_i = 0\) and \(\sum t_i r_i = 0\).</li>
+  <li><span class="wrong-l">Wrong:</span> "A point with a small residual can't be influential." <span class="fix-l">Fix:</span> A high-leverage point pulls the line onto itself, so its residual is small <em>because</em> it is influential. Look at \(h_k\) too.</li>
+  <li><span class="wrong-l">Wrong:</span> Rounding \(\hat c_1\) early and then computing \(\hat c_0 = \bar y - \hat c_1\bar t\) with a large \(\bar t\). <span class="fix-l">Fix:</span> Keep full precision, or centre \(t\) first. Rounding errors get multiplied by \(\bar t\).</li>
+  <li><span class="wrong-l">Wrong:</span> Interpreting an intercept far outside the data range (such as "year 0"). <span class="fix-l">Fix:</span> Report the fitted value at a meaningful \(t\), usually \(\bar t\).</li>
+</ul>
+
+<!-- ===================================================================== §4 -->
+<h2 id="s4" data-toc="4 · ★ Features & piecewise-linear fits">4 · Feature design &amp; piecewise-linear fits <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>"Linear" least squares means linear in the <em>unknown coefficients</em>, not linear in \(t\). Any functions \(\varphi_1(t),\dots,\varphi_p(t)\) can serve as columns of \(A\): powers, sines, logs, or kinks. A <strong>hinge</strong> feature \((t-\kappa)_+ = \max(t - \kappa, 0)\) is zero up to the knot \(\kappa\) and then rises with slope 1. Adding \(\gamma(t-\kappa)_+\) to a line bends it by \(\gamma\) at \(\kappa\) without breaking it. That one trick fits trends that speed up, level off or reverse.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Basis-function model.</span> \(f(t) = \theta_1\varphi_1(t) + \dots + \theta_p\varphi_p(t)\). The design matrix has entries \(A_{ij} = \varphi_j(t_i)\), and fitting is ordinary least squares in \(\theta\).</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Hinge (piecewise-linear) model.</span> With knots \(\kappa_1 &lt; \dots &lt; \kappa_K\):
+  $$ f(t) = \alpha + \beta t + \sum_{k=1}^K \gamma_k (t - \kappa_k)_+ ,\qquad A = \big[\,\mathbf 1,\; t,\; (t-\kappa_1)_+,\;\dots,\;(t-\kappa_K)_+\big]. $$
+  It has \(p = K + 2\) parameters. The slope is \(\beta\) before \(\kappa_1\) and increases by \(\gamma_k\) at each knot.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1.</span> For a fixed knot \(\kappa\), the continuous functions that are linear on \((-\infty,\kappa]\) and on \([\kappa,\infty)\) form a 3-dimensional space with basis \(\{1,\,t,\,(t-\kappa)_+\}\). The "two lines with a continuity constraint" description of the same space reads
+  $$ f(t) = \begin{cases}\alpha_1 + \beta_1 t, &amp; t\le\kappa\\ \alpha_2 + \beta_2 t, &amp; t\ge\kappa\end{cases},\qquad \alpha_1 + \beta_1\kappa = \alpha_2 + \beta_2\kappa , $$
+  and the two descriptions are linked by \(\alpha = \alpha_1\), \(\beta = \beta_1\), \(\gamma = \beta_2 - \beta_1\).</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Unknown knots.</span> The model is linear in \((\alpha,\beta,\gamma)\) but <em>not</em> in \(\kappa\). Practical approach: for each candidate \(\kappa\) on a grid, solve the ordinary least-squares problem, record the SSE, and keep the best. With several unknown knots, search over combinations (or add knots greedily one at a time). Choose the <em>number</em> of knots with validation data (§5): training SSE always drops when you add knots.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P4-1">
+  <div class="proof-claim"><p><span class="proof-id">P4.1</span> \(f(t) = \alpha + \beta t + \gamma(t-\kappa)_+\) is continuous everywhere, has slope \(\beta\) for \(t &lt; \kappa\) and slope \(\beta+\gamma\) for \(t &gt; \kappa\).</p></div>
+  <div class="proof-strategy">Look at each side of the knot separately, then check that the two formulas agree at \(\kappa\).</div>
+  <ol class="proof-steps">
+    <li>For \(t \le \kappa\): \((t-\kappa)_+ = 0\), so \(f(t) = \alpha + \beta t\), a line with slope \(\beta\). <div class="why">\(t - \kappa \le 0\), and \(\max(\text{nonpositive}, 0) = 0\).</div></li>
+    <li>For \(t \ge \kappa\): \((t-\kappa)_+ = t - \kappa\), so \(f(t) = (\alpha - \gamma\kappa) + (\beta + \gamma)t\), a line with slope \(\beta+\gamma\). <div class="why">Expand and collect the terms in \(t\).</div></li>
+    <li>At \(t = \kappa\) both formulas give \(\alpha + \beta\kappa\), so the pieces meet and \(f\) is continuous. <div class="why">Step 2 at \(t=\kappa\): \(\alpha - \gamma\kappa + \beta\kappa + \gamma\kappa = \alpha + \beta\kappa\). (Alternatively: sums of continuous functions are continuous, and \(\max(\cdot,0)\) is continuous.)</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Left of the knot the hinge term is zero, so it's just a line with slope \(\beta\). Right of the knot the hinge is \(t - \kappa\), which adds \(\gamma\) to the slope. At the knot itself the hinge is zero, so both sides give the same value: no jump. \(\gamma\) is exactly the change in slope."</p></details>
+</div>
+
+<div class="proof" id="P4-2">
+  <div class="proof-claim"><p><span class="proof-id">P4.2</span> (Theorem 4.1.) The space \(V\) of continuous functions that are linear on each side of \(\kappa\) equals \(\operatorname{span}\{1, t, (t-\kappa)_+\}\), and these three functions are independent.</p></div>
+  <div class="proof-strategy">Show inclusion both ways: P4.1 gives one direction, and the continuity constraint lets you rewrite any two-piece function in hinge form. Then check independence.</div>
+  <ol class="proof-steps">
+    <li>\(\operatorname{span}\{1,t,(t-\kappa)_+\}\subseteq V\). <div class="why">P4.1: every such combination is continuous and linear on each side.</div></li>
+    <li>Take \(f\in V\) with pieces \(\alpha_1+\beta_1t\) and \(\alpha_2+\beta_2t\). Continuity at \(\kappa\) gives \(\alpha_2 = \alpha_1 + (\beta_1 - \beta_2)\kappa\). <div class="why">Set the two pieces equal at \(t = \kappa\) and solve for \(\alpha_2\). This eliminates one of the four parameters.</div></li>
+    <li>Let \(g(t) = \alpha_1 + \beta_1 t + (\beta_2 - \beta_1)(t-\kappa)_+\). For \(t\le\kappa\), \(g = \alpha_1+\beta_1t = f\). For \(t\ge\kappa\), \(g = \alpha_1 - (\beta_2-\beta_1)\kappa + \beta_2 t = \alpha_2 + \beta_2 t = f\). So \(f = g\in\) span. <div class="why">Use the formula for \(\alpha_2\) from step 2.</div></li>
+    <li>Independence: if \(a + bt + c(t-\kappa)_+ = 0\) for all \(t\), then for \(t&lt;\kappa\) we get \(a + bt = 0\), so \(a = b = 0\). Then \(c(t-\kappa) = 0\) for \(t&gt;\kappa\) gives \(c = 0\). So \(\dim V = 3\). <div class="why">A linear function that vanishes on an interval has zero coefficients.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Two separate lines have four parameters. Requiring them to meet at the knot is one linear equation, which leaves three. The hinge basis also has three functions and builds the continuity in automatically. Given any continuous broken line, take the left line and add \(\gamma\) times the hinge with \(\gamma\) equal to the slope change. That reproduces the right piece. So it's the same space with a nicer basis, and fitting is plain least squares with no constraint."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E4-1">
+  <h4><span class="tag">E4.1</span> One knot: a rise that turns into a slow decline</h4>
+  <p>Data at \(t = 0, 0.5, \dots, 4\): \(y = (1.1,\allowbreak\,1.9,\allowbreak\,3.05,\allowbreak\,4.0,\allowbreak\,3.7,\allowbreak\,3.6,\allowbreak\,3.15,\allowbreak\,3.05,\allowbreak\,2.75)\). Knot at \(\kappa = 1.5\). The columns are \(\mathbf 1\), \(t\) and \((t-1.5)_+ = (0,0,0,0,0.5,1,1.5,2,2.5)\). Least squares gives</p>
+  <p>$$ \hat\alpha = 1.0356,\quad \hat\beta = 1.9683,\quad \hat\gamma = -2.4600,\qquad\text{slope after the knot} = \hat\beta+\hat\gamma = -0.4917,\qquad \text{SSE} = 0.0455 . $$</p>
+  <p><strong>Contrast:</strong> fitting two separate lines (left on \(t\le1.5\), right on \(t\ge1.5\)) gives \(1.035 + 1.97t\) and \(4.72 - 0.49t\), which disagree at \(t=1.5\) by \(-0.005\). The gap is tiny here because the data are clean. Nothing in the separate fits forces it to be zero, and they spend 4 parameters instead of 3.</p>
+</div>
+<div class="example" id="E4-2">
+  <h4><span class="tag">E4.2</span> Two knots: rise, plateau, decline</h4>
+  <p>\(t = 0,1,\dots,10\) with \(y = (2.2,\allowbreak\,3.4,\allowbreak\,5.1,\allowbreak\,6.3,\allowbreak\,7.35,\allowbreak\,7.25,\allowbreak\,7.15,\allowbreak\,7.45,\allowbreak\,6.15,\allowbreak\,5.35,\allowbreak\,4.15)\). Knots at \(3.5\) and \(7\), so \(A = [\mathbf 1,\, t,\, (t-3.5)_+,\, (t-7)_+]\) has 4 columns.</p>
+  <div class="table-wrap"><table>
+    <tr><th class="l"></th><th>\(\alpha\)</th><th>\(\beta\)</th><th>\(\gamma_1\)</th><th>\(\gamma_2\)</th><th>SSE</th></tr>
+    <tr><td class="l">two-knot fit</td><td>2.1121</td><td>1.4433</td><td>−1.3950</td><td>−1.0982</td><td>0.1531</td></tr>
+    <tr><td class="l">single line</td><td colspan="4" class="l">—</td><td>26.4860</td></tr>
+  </table></div>
+  <p>Segment slopes: \(1.4433 \to 1.4433 - 1.3950 = 0.0484 \to 0.0484 - 1.0982 = -1.0499\), i.e. rising, nearly flat, falling. The single line misses all of that structure.</p>
+</div>
+<div class="example" id="E4-3">
+  <h4><span class="tag">E4.3</span> Finding an unknown knot by scanning</h4>
+  <p>Using the E4.1 data, refit for each candidate knot and record the SSE:</p>
+  <div class="table-wrap"><table>
+    <tr><th class="l">\(\kappa\)</th><td>0.5</td><td>1.0</td><td>1.5</td><td>2.0</td><td>2.5</td><td>3.0</td><td>3.5</td></tr>
+    <tr><th class="l">SSE</th><td>2.9052</td><td>0.9619</td><td><strong>0.0455</strong></td><td>0.7718</td><td>1.7884</td><td>3.0261</td><td>3.9843</td></tr>
+  </table></div>
+  <p>The SSE curve has a clear minimum at \(\kappa = 1.5\). For a finer answer, refine the grid near the minimum. Each grid point costs one small least-squares solve.</p>
+</div>
+<div class="example" id="E4-4">
+  <h4><span class="tag">E4.4</span> A nonlinear model made linear: exponential growth</h4>
+  <p>Cell counts at hours \(0,\dots,5\): \(y = (12,\allowbreak\,19,\allowbreak\,33,\allowbreak\,52,\allowbreak\,90,\allowbreak\,148)\). The model \(y = c\,e^{kt}\) is nonlinear in \(c\), but \(\ln y = \ln c + k t\) is linear in \((\ln c, k)\). A line fit to \((t, \ln y)\) gives</p>
+  <p>$$ \ln\hat c = 2.4660,\;\; \hat c = 11.775,\qquad \hat k = 0.5052\ \text{per hour},\qquad \text{doubling time} = \frac{\ln 2}{\hat k} = 1.372\ \text{h}. $$
+  The prediction at \(t = 6\) is \(\hat c e^{6\hat k}\approx 244\).</p>
+  <p class="muted">Caveat: this minimizes squared errors in \(\ln y\), which are roughly <em>relative</em> errors. That is a different objective from squared errors in \(y\) (see Common mistakes).</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-ls" data-preset="hinge"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 4 · ★ Features & piecewise-linear fits">
+  <div class="q" data-type="num" data-answer="4.5" data-tol="0.001">
+    <p>Let \(f(t) = 1 + 2t - 3(t - 2.5)_+\). Compute \(f(4)\).</p>
+    <div class="explain">\(1 + 8 - 3(1.5) = 9 - 4.5 = 4.5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-1" data-tol="0.001">
+    <p>Same \(f\). What is its slope for \(t &gt; 2.5\)?</p>
+    <div class="explain">\(\beta + \gamma = 2 + (-3) = -1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>A continuous piecewise-linear model has 3 fixed knots. How many coefficients does the hinge parameterization have?</p>
+    <div class="explain">\(1,\ t\), and one hinge per knot: \(2 + 3 = 5\). (Four separate lines would have 8 parameters minus 3 continuity constraints, also 5.)</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Why does the hinge model need no explicit continuity constraint?</p>
+    <ol class="opts"><li>Least squares always produces continuous fits</li><li>Every basis function \(1, t, (t-\kappa)_+\) is continuous, so every combination is too</li><li>The knot is always placed at a data point</li><li>The constraint is added automatically by the solver</li></ol>
+    <div class="explain">Continuity is built into the basis (P4.1). Any coefficients give a continuous function.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>What happens if you fit two lines <em>independently</em>, one on each side of \(\kappa\)?</p>
+    <ol class="opts"><li>You get the same answer as the hinge model</li><li>You get a 3-parameter continuous fit</li><li>You use 4 parameters, and the two lines can disagree at \(\kappa\)</li><li>The fit fails because the system is underdetermined</li></ol>
+    <div class="explain">Without the continuity equation nothing ties the pieces together (E4.1 shows a small jump of −0.005).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="6" data-tol="0.001">
+    <p>Two pieces \(\alpha_1 + \beta_1t\) and \(\alpha_2 + \beta_2 t\) meet continuously at \(\kappa = 2\). Given \(\alpha_1 = 1\), \(\beta_1 = 2\), \(\beta_2 = -0.5\), find \(\alpha_2\).</p>
+    <div class="explain">\(\alpha_2 = \alpha_1 + (\beta_1-\beta_2)\kappa = 1 + 2.5\cdot 2 = 6\). Check: both pieces give 5 at \(t = 2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Is fitting \(\alpha + \beta t + \gamma(t-\kappa)_+\) a linear least-squares problem when \(\kappa\) is also unknown?</p>
+    <ol class="opts"><li>No: it is linear in \(\alpha,\beta,\gamma\) for fixed \(\kappa\) but not in \(\kappa\). Scan \(\kappa\) and solve least squares for each candidate</li><li>Yes, just add \(\kappa\) as a fourth column</li><li>Yes, because the model is piecewise linear</li><li>No, and least squares cannot be used at all</li></ol>
+    <div class="explain">\(\kappa\) sits inside \(\max(\cdot,0)\). The standard approach is an outer search over \(\kappa\) with an inner least-squares solve (E4.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In E4.3, which knot candidate gives the smallest SSE?</p>
+    <ol class="opts"><li>1.0</li><li>2.0</li><li>1.5</li><li>0.5</li></ol>
+    <div class="explain">SSE 0.0455 at \(\kappa = 1.5\), far below its neighbours (0.96 and 0.77).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>You add one more hinge column to a model and refit on the same data. The training SSE…</p>
+    <ol class="opts"><li>always increases</li><li>can go either way</li><li>stays the same</li><li>cannot increase</li></ol>
+    <div class="explain">The new column space contains the old one, so the minimum over the larger space is no bigger (proof P5.2). This is why the number of knots must be chosen on validation data.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.372" data-tol="0.002">
+    <p>For \(y = c e^{kt}\) with \(k = 0.5052\) per hour, what is the doubling time in hours?</p>
+    <div class="explain">\(e^{kT} = 2 \Rightarrow T = \ln2/k = 0.6931/0.5052 \approx 1.372\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Fitting a line to \(\ln y\) minimizes…</p>
+    <ol class="opts"><li>exactly the same objective as least squares on \(y\)</li><li>squared errors in \(\ln y\), i.e. roughly squared relative errors in \(y\)</li><li>absolute errors in \(y\)</li><li>squared errors in \(e^y\)</li></ol>
+    <div class="explain">\(\ln y_i - \ln\hat y_i = \ln(y_i/\hat y_i)\approx (y_i - \hat y_i)/\hat y_i\). Large counts no longer dominate.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>With knots at 0.5 and 2.5 and basis \([1,\,t,\,(t-0.5)_+,\,(t-2.5)_+]\), what is the design-matrix row for \(t = 3.5\)?</p>
+    <ol class="opts"><li>\([1,\;3.5,\;3,\;1]\)</li><li>\([1,\;3.5,\;0,\;0]\)</li><li>\([1,\;3.5,\;3.5,\;3.5]\)</li><li>\([1,\;3.5,\;-3,\;-1]\)</li></ol>
+    <div class="explain">\((3.5-0.5)_+ = 3\) and \((3.5-2.5)_+ = 1\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>How can a model that is "linear" capture a change in slope?</summary>
+    <p class="outline">Outline</p><ul><li>"Linear" refers to the coefficients, not to \(t\).</li><li>The hinge feature \((t-\kappa)_+\) is a nonlinear function of \(t\) used as a column.</li><li>Its coefficient \(\gamma\) is the slope change at \(\kappa\).</li></ul></details></li>
+  <li><details><summary>Explain why \(\alpha+\beta t+\gamma(t-\kappa)_+\) is continuous and what each coefficient means.</summary>
+    <p class="outline">Outline</p><ul><li>Left of \(\kappa\): a line with intercept \(\alpha\) and slope \(\beta\).</li><li>Right of \(\kappa\): the slope becomes \(\beta+\gamma\).</li><li>At \(\kappa\) the hinge is 0, so both sides agree.</li></ul></details></li>
+  <li><details><summary>Show that "two lines + continuity" and the hinge basis describe the same models.</summary>
+    <p class="outline">Outline</p><ul><li>Four parameters minus one linear constraint leaves three.</li><li>Map: \(\alpha=\alpha_1\), \(\beta=\beta_1\), \(\gamma=\beta_2-\beta_1\).</li><li>The continuity equation gives \(\alpha_2\), so both describe the same 3-dimensional space.</li><li>The hinge form avoids constrained optimization (compare Module 8).</li></ul></details></li>
+  <li><details><summary>How would you fit a piecewise-linear model when the knot locations are unknown? What about several knots?</summary>
+    <p class="outline">Outline</p><ul><li>Grid-search \(\kappa\) with a least-squares solve per candidate, and keep the minimum SSE.</li><li>Refine the grid near the best value.</li><li>Several knots: search over combinations, or add knots greedily.</li><li>Choose the number of knots by validation error, not training SSE.</li></ul></details></li>
+  <li><details><summary>Why does adding knots always reduce training error, and why is that a trap?</summary>
+    <p class="outline">Outline</p><ul><li>The column spaces are nested, so the minimum can only drop.</li><li>Enough knots will chase the noise.</li><li>Training error stops being an honest guide; use held-out data (§5).</li></ul></details></li>
+  <li><details><summary>What changes when you fit \(\ln y\) instead of \(y\)?</summary>
+    <p class="outline">Outline</p><ul><li>The model becomes linear in \((\ln c, k)\), which is the reason to do it.</li><li>The errors are now measured on a log scale, roughly relative errors.</li><li>Small values gain influence and large ones lose it.</li><li>The answer is not the same as least squares on \(y\) itself.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Fitting separate lines on each side and calling the result "piecewise linear". <span class="fix-l">Fix:</span> Use hinge features (or impose \(\alpha_1+\beta_1\kappa = \alpha_2+\beta_2\kappa\)). Otherwise the fit can jump at the knot.</li>
+  <li><span class="wrong-l">Wrong:</span> Double-counting the intercept, for example with columns \(\mathbf 1\), \(\mathbf 1_{t&lt;\kappa}\) and \(\mathbf 1_{t\ge\kappa}\) (the two indicators add up to \(\mathbf 1\), so the columns are dependent and the fit can jump). <span class="fix-l">Fix:</span> Use exactly \(\mathbf 1, t\), and one hinge per knot. Check that the column count is \(K+2\).</li>
+  <li><span class="wrong-l">Wrong:</span> Placing a knot outside the data range or between two consecutive data points with nothing beyond it. <span class="fix-l">Fix:</span> The hinge column becomes all zeros or nearly collinear, making \(A\) rank-deficient. Keep at least two data points on each side of every knot.</li>
+  <li><span class="wrong-l">Wrong:</span> Adding knots until the training SSE is tiny. <span class="fix-l">Fix:</span> Select the number of knots by validation error (§5).</li>
+  <li><span class="wrong-l">Wrong:</span> Treating the log-linear fit as the least-squares fit of \(y\). <span class="fix-l">Fix:</span> State which errors you are minimizing. If you need least squares in \(y\) itself, use the log fit only as a starting point for a nonlinear solver.</li>
+</ul>
+
+<!-- ===================================================================== §5 -->
+<h2 id="s5" data-toc="5 · ★ Over/underfitting & validation">5 · Model selection: over/underfitting &amp; validation <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>A richer model (higher degree, more knots) always fits the <em>training</em> data at least as well. With enough parameters it passes through every point. But the data contain noise, and a model flexible enough to chase the noise predicts new data badly. To judge a model honestly, test it on data it has not seen. Training error measures memorization; validation error measures generalization.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Polynomial model and Vandermonde matrix.</span> A degree-\(d\) polynomial \(p(t) = c_0 + c_1t + \dots + c_dt^d\) has \(d+1\) coefficients. Its design matrix is \(V = [t_i^{\,j}]_{i,\,j=0..d}\), the Vandermonde matrix.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Training and validation error.</span> Split the data into a training set \(\mathcal T\) and a validation set \(\mathcal V\). Fit on \(\mathcal T\) only. Then
+  $$ \text{MSE}_{\text{train}} = \frac{1}{|\mathcal T|}\sum_{i\in\mathcal T}(y_i - \hat p(t_i))^2,\qquad \text{MSE}_{\text{val}} = \frac{1}{|\mathcal V|}\sum_{i\in\mathcal V}(y_i - \hat p(t_i))^2 . $$
+  <em>Underfitting</em>: both errors are high (the model is too simple). <em>Overfitting</em>: training error is low but validation error is high (the model is too flexible).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 5.1 (interpolation).</span> If \(t_1,\dots,t_n\) are distinct, the \(n\times n\) Vandermonde matrix is invertible. Hence for any \(y\) there is a unique polynomial of degree \(\le n-1\) through all \(n\) points, and for every \(d\ge n-1\) the least-squares training error is zero.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 5.2 (nested models).</span> If \(\mathcal C(A_1)\subseteq\mathcal C(A_2)\), for example because \(A_2\) is \(A_1\) with extra columns, then \(\min\|A_2x - y\|\le\min\|A_1x - y\|\). Training error never increases with the degree.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Procedures.</span> <strong>Hold-out:</strong> fit each candidate on \(\mathcal T\), pick the one with the smallest \(\text{MSE}_{\text{val}}\), then refit the chosen model on all the data. <strong>\(k\)-fold cross-validation:</strong> split into \(k\) parts, use each part once as the validation set, and average the \(k\) validation errors. This is more reliable when data are scarce. If you need an unbiased final number, keep a separate <em>test</em> set untouched until the very end.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P5-1">
+  <div class="proof-claim"><p><span class="proof-id">P5.1</span> (Theorem 5.1.) For distinct nodes \(t_1,\dots,t_n\), the square Vandermonde matrix \(V\in\mathbb R^{n\times n}\) is invertible, so an interpolating polynomial of degree \(\le n-1\) exists and is unique.</p></div>
+  <div class="proof-strategy">Show that \(\mathcal N(V) = \{0\}\). A vector in the null space is a list of polynomial coefficients whose polynomial vanishes at every node. Count roots.</div>
+  <ol class="proof-steps">
+    <li>Suppose \(Vc = 0\). Row \(i\) says \(c_0 + c_1t_i + \dots + c_{n-1}t_i^{n-1} = 0\), i.e. \(p(t_i) = 0\) for \(p(t) = \sum_j c_jt^j\). <div class="why">Row \(i\) of \(V\) is \((1, t_i, \dots, t_i^{n-1})\), so row \(i\) of \(Vc\) is \(p(t_i)\).</div></li>
+    <li>So \(p\) has degree \(\le n-1\) and at least \(n\) distinct roots \(t_1,\dots,t_n\). <div class="why">The nodes are distinct by assumption.</div></li>
+    <li>A nonzero polynomial of degree \(\le n-1\) has at most \(n-1\) roots, so \(p\) is the zero polynomial and \(c = 0\). <div class="why">Each root \(r\) gives a factor \((t - r)\). \(n\) distinct linear factors would force degree \(\ge n\).</div></li>
+    <li>\(\mathcal N(V) = \{0\}\) and \(V\) is square, so \(V\) is invertible. Then \(c = V^{-1}y\) is the unique interpolant. <div class="why">A square matrix with trivial null space is invertible.</div></li>
+    <li>For \(d &gt; n-1\), pad \(c\) with zeros: this degree-\(\le d\) polynomial still passes through every point. So the minimum training SSE is 0. <div class="why">A polynomial of degree \(\le n-1\) is also a polynomial of degree \(\le d\). SSE \(\ge 0\) is attained.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If the Vandermonde matrix times \(c\) is zero, the polynomial with coefficients \(c\) vanishes at all \(n\) distinct nodes. A nonzero polynomial of degree at most \(n-1\) can't have \(n\) roots, so \(c\) is zero. The null space is trivial and the square matrix is invertible, so there is exactly one interpolating polynomial. Any higher degree contains that polynomial, so it also reaches zero training error."</p></details>
+</div>
+
+<div class="proof" id="P5-2">
+  <div class="proof-claim"><p><span class="proof-id">P5.2</span> (Theorem 5.2.) Adding columns to \(A\) can never increase the minimum training SSE.</p></div>
+  <div class="proof-strategy">Any fit available to the smaller model is also available to the larger one.</div>
+  <ol class="proof-steps">
+    <li>Let \(A_2 = [A_1\;\; B]\) and let \(\hat x_1\) be optimal for \(A_1\). <div class="why">Extra columns \(B\): higher powers, more hinges, any new features.</div></li>
+    <li>The vector \((\hat x_1, 0)\) is a candidate for the larger problem, with \(A_2(\hat x_1,0) = A_1\hat x_1\). <div class="why">Zero coefficients switch the new features off.</div></li>
+    <li>So \(\min_x\|A_2x - y\|^2 \le \|A_1\hat x_1 - y\|^2 = \min_x\|A_1x - y\|^2\). <div class="why">The minimum over a set is at most the value at any member of the set.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The bigger model can imitate the smaller one by setting its extra coefficients to zero. So its best training error is at most the smaller model's best. This is why training error can't pick the model size: it always votes for the biggest model."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E5-1">
+  <h4><span class="tag">E5.1</span> Degree sweep with a hold-out set</h4>
+  <p>Fifteen noisy measurements of a smooth curve at \(t = 0, 0.1, \dots, 1.4\):</p>
+  <p>\(y = (0.08,\allowbreak\,0.31,\allowbreak\,0.76,\allowbreak\,0.84,\allowbreak\,1.04,\allowbreak\,0.87,\allowbreak\,0.54,\allowbreak\,0.38,\allowbreak\,-0.13,\allowbreak\,-0.37,\allowbreak\,-0.84,\allowbreak\,-0.89,\allowbreak\,-0.98,\allowbreak\,-0.93,\allowbreak\,-0.55)\).</p>
+  <p>The validation set is every third point, \(t\in\{0.1, 0.4, 0.7, 1.0, 1.3\}\) (5 points). The other 10 points are for training.</p>
+  <div class="table-wrap"><table>
+    <tr><th>degree \(d\)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>
+    <tr><th class="l">MSE train</th><td>0.45440</td><td>0.17160</td><td>0.14118</td><td>0.00450</td><td>0.00188</td><td>0.00152</td><td>0.00142</td><td>0.00108</td><td>0.00001</td><td>0.00000</td></tr>
+    <tr><th class="l">MSE val</th><td>0.57908</td><td>0.20869</td><td>0.15247</td><td>0.02689</td><td>0.01863</td><td>0.01481</td><td><strong>0.01284</strong></td><td>0.02284</td><td>0.10281</td><td>0.11765</td></tr>
+  </table></div>
+  <ul>
+    <li>\(d\le 2\): both errors are large. The model <strong>underfits</strong>.</li>
+    <li>\(d = 3\): a big drop in both errors. The model now has enough shape.</li>
+    <li>\(d = 7\) to \(9\): training error goes to 0, but validation error rises sharply. The model <strong>overfits</strong>.</li>
+  </ul>
+</div>
+<div class="example" id="E5-2">
+  <h4><span class="tag">E5.2</span> High-degree interpolation oscillates (Runge's example)</h4>
+  <p>Interpolate the smooth bump \(f(t) = \dfrac{1}{1+25t^2}\) at 11 equally spaced nodes in \([-1,1]\) with a degree-10 polynomial. The polynomial matches \(f\) exactly at all 11 nodes, yet:</p>
+  <p>$$ \max_{t\in[-1,1]}|p(t) - f(t)| \approx 1.9156 \ \text{(near } t = \pm0.94), \qquad p(0.95)\approx 1.924\ \text{ while } f(0.95)\approx 0.042 . $$
+  Zero error at the data says nothing about the error <em>between</em> the data points, especially near the ends of the interval.</p>
+</div>
+<div class="example" id="E5-3">
+  <h4><span class="tag">E5.3</span> Choosing the degree and reporting the final model</h4>
+  <ol>
+    <li>The smallest validation error in E5.1 is at \(d = 6\) (0.01284).</li>
+    <li>Note how flat the curve is: degrees 4–6 are all within about 0.006 of each other, and only 5 points are held out, so those differences are partly noise. A common, more conservative rule is to take the <em>simplest</em> model whose validation error is close to the minimum (here \(d = 4\) or \(5\)). With so little data, \(k\)-fold cross-validation would give a steadier estimate.</li>
+    <li>After choosing, refit the chosen degree on <em>all</em> 15 points. For \(d = 6\) the refit coefficients (in powers of \(t\)) are approximately \((0.072,\allowbreak\,1.668,\allowbreak\,16.474,\allowbreak\,-59.914,\allowbreak\,69.483,\allowbreak\,-35.762,\allowbreak\,7.247)\). Large coefficients with alternating signs are typical of high-degree fits and another hint to prefer the simpler model.</li>
+  </ol>
+</div>
+<div class="example" id="E5-4">
+  <h4><span class="tag">E5.4</span> Zero training error, worst validation error</h4>
+  <p>With 10 training points, degree \(9\) has 10 coefficients. By Theorem 5.1 it interpolates exactly: \(\text{MSE}_{\text{train}} = 0\). Its validation error, \(0.11765\), is about 9 times worse than at \(d = 6\). The \(10\times10\) Vandermonde system is also badly conditioned (\(\operatorname{cond}\approx 2.1\times10^7\)), so the coefficients are very sensitive to the noise. Zero training error here is a warning sign, not a success.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-ls" data-preset="validation"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 5 · ★ Over/underfitting & validation">
+  <div class="q" data-type="num" data-answer="7" data-tol="0.001">
+    <p>You have 8 points with distinct \(t\)-values. What is the smallest polynomial degree that guarantees zero training error?</p>
+    <div class="explain">Theorem 5.1: degree \(n - 1 = 7\) (8 coefficients, square invertible Vandermonde matrix).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Why can such an interpolating polynomial predict poorly?</p>
+    <ol class="opts"><li>It doesn't actually pass through the data</li><li>It fits the noise too, and can oscillate wildly between and beyond the data points</li><li>Polynomials can't approximate smooth functions</li><li>Least squares is biased</li></ol>
+    <div class="explain">E5.2 and E5.4: zero error at the nodes, large errors elsewhere.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>As the degree \(d\) increases, the typical behaviour is:</p>
+    <ol class="opts"><li>both errors decrease</li><li>both errors increase</li><li>training error decreases; validation error decreases at first, then increases</li><li>training error increases; validation error decreases</li></ol>
+    <div class="explain">Training error is non-increasing (P5.2). Validation error is U-shaped: underfitting on the left, overfitting on the right.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Training MSE and validation MSE are both large and similar. This suggests…</p>
+    <ol class="opts"><li>underfitting: try a more flexible model</li><li>overfitting: try a simpler model</li><li>a perfect model</li><li>a bug in the validation split</li></ol>
+    <div class="explain">When the model can't even fit the training data, it is too simple.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="6" data-tol="0.001">
+    <p>In E5.1, which degree has the smallest validation MSE?</p>
+    <div class="explain">\(d = 6\), with 0.01284. (Degrees 4 and 5 are close behind.)</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Once a degree is chosen on the validation set, the usual final step is…</p>
+    <ol class="opts"><li>report the validation MSE as the expected future error and stop</li><li>pick the degree with the smallest training error instead</li><li>add the validation points as extra features</li><li>refit that degree on all available (training + validation) data</li></ol>
+    <div class="explain">More data gives better coefficients. The validation MSE of the chosen model is slightly optimistic because it was used for selection; that is what a separate test set is for.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Why can't you choose the degree by minimizing training error?</p>
+    <ol class="opts"><li>Training error is too expensive to compute</li><li>It never increases with the degree, so it always picks the largest model</li><li>Training error is always zero</li><li>It picks the smallest model</li></ol>
+    <div class="explain">Nested models (P5.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>The proof that a square Vandermonde matrix with distinct nodes is invertible rests on…</p>
+    <ol class="opts"><li>the determinant being positive</li><li>Gram–Schmidt</li><li>a nonzero polynomial of degree \(\le n-1\) having at most \(n-1\) roots</li><li>the columns being orthogonal</li></ol>
+    <div class="explain">A null vector gives a polynomial with \(n\) roots, so it must be zero (P5.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="7" data-tol="0.001">
+    <p>How many coefficients does a degree-6 polynomial model have (including the constant)?</p>
+    <div class="explain">\(c_0,\dots,c_6\): 7.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>When you interpolate a smooth function with high-degree polynomials at equally spaced nodes, the error is typically largest…</p>
+    <ol class="opts"><li>near the ends of the interval</li><li>at the nodes</li><li>at the centre</li><li>nowhere; it is uniform</li></ol>
+    <div class="explain">E5.2: the maximum error is near \(t = \pm 0.94\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>If you split the data randomly, why fix the random seed (or use a fixed, documented split rule)?</p>
+    <ol class="opts"><li>It makes the split more random</li><li>It improves accuracy</li><li>The fitting method requires it</li><li>So that the split, and every reported number, can be reproduced</li></ol>
+    <div class="explain">Without a seed, each run produces a different split and different "best" degrees.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In \(k\)-fold cross-validation…</p>
+    <ol class="opts"><li>the model is trained \(k\) times on the same data</li><li>each point is used for validation exactly once, and the \(k\) validation errors are averaged</li><li>\(k\) is the polynomial degree</li><li>the validation set is never used</li></ol>
+    <div class="explain">Rotating the held-out part uses all the data for both fitting and checking, which reduces the noise of a single small hold-out set.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove that \(n\) points with distinct \(t\)-values can be fit exactly by a polynomial of degree \(\le n-1\).</summary>
+    <p class="outline">Outline</p><ul><li>Fitting means solving \(Vc = y\) with a square Vandermonde \(V\).</li><li>A null vector corresponds to a polynomial with \(n\) roots, so it must be zero.</li><li>\(V\) is invertible, so a unique interpolant exists.</li></ul></details></li>
+  <li><details><summary>Why is zero training error not good news by itself?</summary>
+    <p class="outline">Outline</p><ul><li>Noise has been fitted too.</li><li>Between the nodes the curve can swing wildly (Runge's example).</li><li>The coefficients are huge and unstable because of ill-conditioning.</li><li>Only held-out error tells you about prediction.</li></ul></details></li>
+  <li><details><summary>Sketch the training and validation error curves against model complexity and explain their shapes.</summary>
+    <p class="outline">Outline</p><ul><li>Training error is monotone decreasing (nested models).</li><li>Validation error is U-shaped: on the left, bias dominates (too simple); on the right, variance dominates (fitting noise).</li><li>The best model sits near the bottom of the U.</li></ul></details></li>
+  <li><details><summary>Give a step-by-step procedure for choosing a polynomial degree.</summary>
+    <p class="outline">Outline</p><ul><li>Split the data (seeded, or by a fixed rule), or set up \(k\) folds.</li><li>For each \(d\), fit on the training part and compute the validation MSE.</li><li>Pick the minimum, or the simplest model near the minimum.</li><li>Refit on all the data. Use a test set if you need an unbiased error estimate.</li></ul></details></li>
+  <li><details><summary>Why must validation points never be used for fitting? What is a test set for?</summary>
+    <p class="outline">Outline</p><ul><li>If the model sees the validation data, the validation error becomes another training error and is optimistic.</li><li>Selecting a model on validation data also uses it up slightly.</li><li>A test set, used once at the end, gives an honest final estimate.</li></ul></details></li>
+  <li><details><summary>Why does training error never go up as you add polynomial degrees or knots?</summary>
+    <p class="outline">Outline</p><ul><li>Each larger model contains the smaller one (set the new coefficients to 0).</li><li>The minimum over a larger set is no larger.</li><li>Geometrically, the column spaces are nested, so the projection gets closer to \(y\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Choosing the degree with the smallest training error. <span class="fix-l">Fix:</span> That always picks the biggest model. Use validation or cross-validation error.</li>
+  <li><span class="wrong-l">Wrong:</span> Tuning on the validation set many times and then reporting its error as "the" accuracy. <span class="fix-l">Fix:</span> The selection makes it optimistic. Hold back a test set for the final number.</li>
+  <li><span class="wrong-l">Wrong:</span> An unseeded random split, so results change every run. <span class="fix-l">Fix:</span> Fix the random seed, or use a fixed, documented split rule.</li>
+  <li><span class="wrong-l">Wrong:</span> Using a high-degree fit to predict outside the data range. <span class="fix-l">Fix:</span> Polynomials diverge quickly past the data. Extrapolate only with models whose behaviour you trust (often low degree).</li>
+  <li><span class="wrong-l">Wrong:</span> Building high-degree Vandermonde matrices on raw, uncentred \(t\) and trusting the coefficients. <span class="fix-l">Fix:</span> Rescale \(t\) to \([-1,1]\) and solve with QR or the SVD (§8). Read the condition number.</li>
+</ul>
+
+<!-- ===================================================================== §6 -->
+<h2 id="s6" data-toc="6 · ★ Ridge regularization">6 · Ridge (Tikhonov) regularization <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>When two features carry almost the same information, the data can't tell their coefficients apart. Least squares then picks wild, offsetting values, and tiny changes in the data swing them around. Ridge regression adds a penalty \(\lambda\|x\|^2\) that charges for large coefficients. Among fits of nearly equal quality it prefers the one with the smallest coefficients. The price is a little extra training error; the gain is stability.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Ridge problem.</span> For \(\lambda &gt; 0\):
+  $$ \min_x \; \|Ax - y\|^2 + \lambda\|x\|^2 . $$
+  At \(\lambda = 0\) this is ordinary least squares. In practice the intercept is usually <em>not</em> penalized and the features are scaled to comparable units first.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.1 (closed form).</span> For every \(\lambda&gt;0\) and every \(A\) (any shape, any rank), \(A^TA + \lambda I\) is symmetric positive definite, and the unique minimizer is
+  $$ \hat x(\lambda) = (A^TA + \lambda I)^{-1}A^Ty . $$
+  Equivalently, \(\hat x(\lambda)\) is the ordinary least-squares solution of the stacked system
+  $$ \begin{bmatrix} A\\ \sqrt{\lambda}\,I\end{bmatrix} x \approx \begin{bmatrix} y\\ 0\end{bmatrix}. $$</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.2 (trade-off).</span> As \(\lambda\) increases, \(\|\hat x(\lambda)\|\) never increases and the training error \(\|A\hat x(\lambda) - y\|^2\) never decreases. As \(\lambda\to\infty\), \(\hat x(\lambda)\to 0\).</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Conditioning.</span> If \(A^TA\) has eigenvalues \(\mu_1\ge\dots\ge\mu_n\ge 0\), then \(A^TA+\lambda I\) has eigenvalues \(\mu_i + \lambda\). Its condition number \((\mu_1+\lambda)/(\mu_n+\lambda)\) drops sharply once \(\lambda\) exceeds the tiny eigenvalue \(\mu_n\). <a href="09-svd.html">Module 9</a> revisits this through singular values.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P6-1">
+  <div class="proof-claim"><p><span class="proof-id">P6.1</span> The minimizer of \(J(x) = \|Ax-y\|^2 + \lambda\|x\|^2\) satisfies \((A^TA + \lambda I)x = A^Ty\), and the stacked formulation gives the same objective.</p></div>
+  <div class="proof-strategy">Differentiate as in P2.1, adding the gradient of \(\lambda x^Tx\). For the stacked form, expand the norm of a stacked vector.</div>
+  <ol class="proof-steps">
+    <li>\(J(x) = x^TA^TAx - 2y^TAx + y^Ty + \lambda x^Tx\). <div class="why">Expand \(\|Ax - y\|^2\) as in P2.1 and write \(\|x\|^2 = x^Tx\).</div></li>
+    <li>\(\nabla J(x) = 2A^TAx - 2A^Ty + 2\lambda x = 2\big[(A^TA + \lambda I)x - A^Ty\big]\). <div class="why">\(\nabla(\lambda x^Tx) = 2\lambda x\). Factor out \(x\) using \(\lambda x = \lambda I x\).</div></li>
+    <li>Setting \(\nabla J = 0\) gives \((A^TA + \lambda I)\hat x = A^Ty\). The Hessian \(2(A^TA + \lambda I)\) is positive definite (P6.2), so \(J\) is strictly convex and this stationary point is the unique global minimizer. <div class="why">A strictly convex function has at most one minimizer, and any stationary point is one.</div></li>
+    <li>Stacked form: \(\left\|\begin{bmatrix}A\\\sqrt\lambda I\end{bmatrix}x - \begin{bmatrix}y\\0\end{bmatrix}\right\|^2 = \|Ax - y\|^2 + \|\sqrt\lambda x\|^2 = J(x)\). <div class="why">The squared norm of a stacked vector is the sum of the squared norms of its blocks.</div></li>
+    <li>Its normal equations are \(\big[A^T\;\sqrt\lambda I\big]\begin{bmatrix}A\\\sqrt\lambda I\end{bmatrix}x = \big[A^T\;\sqrt\lambda I\big]\begin{bmatrix}y\\0\end{bmatrix}\), i.e. \((A^TA + \lambda I)x = A^Ty\), the same equations. <div class="why">Block multiplication: \(A^TA + (\sqrt\lambda)^2 I\) on the left and \(A^Ty + 0\) on the right.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The ridge objective is the least-squares objective plus \(\lambda x^Tx\). Its gradient picks up an extra \(2\lambda x\), so setting it to zero gives \(A^TA\) plus \(\lambda I\) times \(x\) equals \(A^Ty\). You can see the same thing by stacking \(\sqrt\lambda\) times the identity under \(A\) and zeros under \(y\). The squared norm of the stacked residual is exactly the ridge objective, and its normal equations are the ridge equations. So ridge is ordinary least squares on an augmented system."</p></details>
+</div>
+
+<div class="proof" id="P6-2">
+  <div class="proof-claim"><p><span class="proof-id">P6.2</span> For \(\lambda &gt; 0\), \(A^TA + \lambda I\) is symmetric positive definite, hence invertible, for <em>every</em> \(A\).</p></div>
+  <div class="proof-strategy">Evaluate the quadratic form \(v^T(A^TA + \lambda I)v\) and show it is positive for \(v\ne 0\).</div>
+  <ol class="proof-steps">
+    <li>Symmetric: \((A^TA + \lambda I)^T = A^TA + \lambda I\). <div class="why">\((A^TA)^T = A^TA\) and \(I^T = I\).</div></li>
+    <li>For any \(v\): \(v^T(A^TA + \lambda I)v = \|Av\|^2 + \lambda\|v\|^2\). <div class="why">\(v^TA^TAv = (Av)^T(Av)\) and \(v^T\lambda Iv = \lambda v^Tv\).</div></li>
+    <li>If \(v\ne 0\), then \(\lambda\|v\|^2 &gt; 0\) and \(\|Av\|^2\ge 0\), so the form is strictly positive. <div class="why">This works even when \(Av = 0\) (rank-deficient \(A\)), because the \(\lambda\) term alone is positive.</div></li>
+    <li>A positive definite matrix has trivial null space (\(Mv = 0\Rightarrow v^TMv = 0\Rightarrow v = 0\)), so it is invertible. <div class="why">Square matrix with trivial null space.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"\(v^T(A^TA + \lambda I)v\) equals \(\|Av\|^2\) plus \(\lambda\|v\|^2\). The first term is never negative, and the second is strictly positive for any nonzero \(v\). So the matrix is positive definite, nothing nonzero is sent to zero, and it is invertible. That's why ridge always has a unique answer, even with duplicate columns or more unknowns than equations."</p></details>
+</div>
+
+<div class="proof" id="P6-3">
+  <div class="proof-claim"><p><span class="proof-id">P6.3</span> (Theorem 6.2.) If \(0 \le \lambda_1 &lt; \lambda_2\) with minimizers \(x_1, x_2\), then \(\|x_2\|\le\|x_1\|\) and \(\|Ax_2 - y\|^2\ge\|Ax_1 - y\|^2\). Moreover \(\|\hat x(\lambda)\|^2\le\|y\|^2/\lambda\to 0\).</p></div>
+  <div class="proof-strategy">Exchange argument: each minimizer is at least as good as the other one <em>for its own</em> \(\lambda\). Write both inequalities and add them.</div>
+  <ol class="proof-steps">
+    <li>Let \(f(x) = \|Ax-y\|^2\) and \(g(x) = \|x\|^2\). Optimality of \(x_1\) at \(\lambda_1\): \(f(x_1) + \lambda_1g(x_1)\le f(x_2) + \lambda_1g(x_2)\). <div class="why">\(x_1\) minimizes \(f + \lambda_1 g\), so it beats every other point, including \(x_2\).</div></li>
+    <li>Optimality of \(x_2\) at \(\lambda_2\): \(f(x_2) + \lambda_2g(x_2)\le f(x_1) + \lambda_2g(x_1)\). <div class="why">Same reasoning with the roles swapped.</div></li>
+    <li>Add the two and cancel the \(f\)'s: \((\lambda_2 - \lambda_1)\big(g(x_2) - g(x_1)\big)\le 0\). Since \(\lambda_2 &gt; \lambda_1\), \(g(x_2)\le g(x_1)\). <div class="why">\(f(x_1)+f(x_2)\) appears on both sides.</div></li>
+    <li>From step 1: \(f(x_1) - f(x_2)\le\lambda_1\big(g(x_2) - g(x_1)\big)\le 0\), so \(f(x_2)\ge f(x_1)\). <div class="why">Use step 3 and \(\lambda_1\ge 0\).</div></li>
+    <li>Compare with \(x = 0\): \(\lambda\|\hat x\|^2\le f(\hat x) + \lambda g(\hat x)\le f(0) + 0 = \|y\|^2\), so \(\|\hat x(\lambda)\|^2\le\|y\|^2/\lambda\to 0\). <div class="why">\(f\ge0\), and the minimizer beats the candidate \(x = 0\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take two penalty levels. Each solution is optimal for its own level, so it beats the other solution there. Add those two inequalities and the fit terms cancel. What's left says the larger penalty gives the smaller norm. Plugging back in, the larger penalty gives a training error at least as big. And comparing with \(x = 0\) shows the norm squared is at most \(\|y\|^2/\lambda\), which goes to zero."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<p>All four examples use the same data: two sensors read almost the same quantity, \(x_2 \approx x_1\), and we model \(y \approx w_1x_1 + w_2x_2\) with no intercept.</p>
+<p>\(x_1 = (1,2,3,4,5,6)\), \(x_2 = (1.01,\allowbreak\,1.98,\allowbreak\,3.01,\allowbreak\,4.02,\allowbreak\,4.99,\allowbreak\,5.99)\), \(y = (2.1,\allowbreak\,3.9,\allowbreak\,6.2,\allowbreak\,7.8,\allowbreak\,10.1,\allowbreak\,11.9)\). The eigenvalues of \(A^TA\) are \(\approx 181.94\) and \(\approx 0.000595\).</p>
+<div class="example" id="E6-1">
+  <h4><span class="tag">E6.1</span> Instability at \(\lambda = 0\)</h4>
+  <div class="table-wrap"><table>
+    <tr><th class="l"></th><th>original \(y\)</th><th>\(y_1\) increased by 0.1</th></tr>
+    <tr><td class="l">\(\lambda = 0\)</td><td>\((1.2664,\;0.7295)\)</td><td>\((0.3998,\;1.5974)\)</td></tr>
+    <tr><td class="l">\(\lambda = 0.1\)</td><td>\((0.9992,\;0.9957)\)</td><td>\((0.9946,\;1.0014)\)</td></tr>
+  </table></div>
+  <p>A change of 0.1 in one reading moves the unregularized coefficients by almost 0.9 each, in opposite directions. Only their sum \(w_1 + w_2\approx 2\) is pinned down by the data. A small ridge penalty resolves the ambiguity: it splits the weight almost evenly and barely reacts to the perturbation.</p>
+</div>
+<div class="example" id="E6-2">
+  <h4><span class="tag">E6.2</span> The coefficient path</h4>
+  <div class="table-wrap"><table>
+    <tr><th>\(\lambda\)</th><th>\(w_1\)</th><th>\(w_2\)</th><th>\(\|w\|\)</th><th>\(\|r\|^2\)</th></tr>
+    <tr><td>0</td><td>1.2664</td><td>0.7295</td><td>1.4615</td><td>0.1176</td></tr>
+    <tr><td>0.001</td><td>1.0982</td><td>0.8977</td><td>1.4184</td><td>0.1176</td></tr>
+    <tr><td>0.01</td><td>1.0131</td><td>0.9827</td><td>1.4114</td><td>0.1177</td></tr>
+    <tr><td>0.1</td><td>0.9992</td><td>0.9957</td><td>1.4106</td><td>0.1178</td></tr>
+    <tr><td>0.5</td><td>0.9957</td><td>0.9948</td><td>1.4075</td><td>0.1204</td></tr>
+    <tr><td>5</td><td>0.9715</td><td>0.9711</td><td>1.3736</td><td>0.3769</td></tr>
+    <tr><td>50</td><td>0.7830</td><td>0.7827</td><td>1.1071</td><td>16.9591</td></tr>
+    <tr><td>500</td><td>0.2663</td><td>0.2662</td><td>0.3765</td><td>194.94</td></tr>
+  </table></div>
+  <p>Exactly as Theorem 6.2 predicts, \(\|w\|\) decreases and \(\|r\|^2\) increases down the table. From \(\lambda = 0\) to \(0.1\) the norm drops while the training error barely moves: that range is nearly free stabilization. Beyond \(\lambda\approx 5\) the penalty starts to cost real fit, and at \(\lambda = 500\) the model is shrunk toward zero.</p>
+</div>
+<div class="example" id="E6-3">
+  <h4><span class="tag">E6.3</span> Conditioning vs \(\lambda\)</h4>
+  <div class="table-wrap"><table>
+    <tr><th>\(\lambda\)</th><td>0</td><td>0.001</td><td>0.01</td><td>0.1</td><td>0.5</td><td>5</td><td>50</td><td>500</td></tr>
+    <tr><th>\(\operatorname{cond}(A^TA+\lambda I)\)</th><td>3.06e5</td><td>1.14e5</td><td>1.72e4</td><td>1810</td><td>364</td><td>37.4</td><td>4.64</td><td>1.36</td></tr>
+  </table></div>
+  <p>Each entry is \((181.94 + \lambda)/(0.000595 + \lambda)\). Once \(\lambda\) is well above the small eigenvalue, the condition number collapses.</p>
+</div>
+<div class="example" id="E6-4">
+  <h4><span class="tag">E6.4</span> Ridge as stacked least squares</h4>
+  <p>For \(\lambda = 0.5\), append the rows \(\sqrt{0.5}\,I_2\) to \(A\) and two zeros to \(y\), then solve with ordinary least squares. The result is \((0.9957,\,0.9948)\), identical to \((A^TA + 0.5I)^{-1}A^Ty\). The two extra rows act like two "fake observations" saying \(w_1\approx0\) and \(w_2\approx0\), each with weight \(\lambda\).</p>
+</div>
+
+<p class="muted">With an intercept, leave it unpenalized: either centre \(y\) and the features first, or put a 0 instead of \(\lambda\) in the intercept's diagonal entry.</p>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-ridge" data-mode="path"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 6 · ★ Ridge regularization">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>What are the normal equations of \(\min_x\|Ax-y\|^2 + \lambda\|x\|^2\)?</p>
+    <ol class="opts"><li>\(A^TAx = A^Ty + \lambda x\)</li><li>\((A^TA + \lambda I)x = A^Ty\)</li><li>\((A^TA - \lambda I)x = A^Ty\)</li><li>\((AA^T + \lambda I)x = Ay\)</li></ol>
+    <div class="explain">\(\nabla = 2A^T(Ax-y) + 2\lambda x = 0\) (P6.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.5" data-tol="0.001">
+    <p>One feature, \(A = (1,1)^T\), \(y = (2,4)\), \(\lambda = 2\). Compute the ridge coefficient.</p>
+    <div class="explain">\(\hat w = \frac{A^Ty}{A^TA + \lambda} = \frac{6}{2 + 2} = 1.5\). (Ordinary least squares would give 3.)</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Why is \(A^TA + \lambda I\) invertible for every \(A\) when \(\lambda &gt; 0\)?</p>
+    <ol class="opts"><li>Because \(A^TA\) is always invertible</li><li>Because \(\lambda I\) is diagonal</li><li>Because \(A\) has more rows than columns</li><li>Because \(v^T(A^TA+\lambda I)v = \|Av\|^2 + \lambda\|v\|^2 &gt; 0\) for \(v\ne0\)</li></ol>
+    <div class="explain">Positive definiteness (P6.2). \(A^TA\) alone can be singular.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>As \(\lambda\) increases, \(\|\hat x(\lambda)\|\)…</p>
+    <ol class="opts"><li>never increases</li><li>never decreases</li><li>stays constant</li><li>can do anything</li></ol>
+    <div class="explain">The exchange argument (P6.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>As \(\lambda\) increases, the training error \(\|A\hat x(\lambda) - y\|^2\)…</p>
+    <ol class="opts"><li>never increases</li><li>is unchanged</li><li>never decreases</li><li>first rises, then falls</li></ol>
+    <div class="explain">P6.3, step 4. Ridge trades training fit for smaller, more stable coefficients.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>As \(\lambda\to\infty\), \(\hat x(\lambda)\) tends to…</p>
+    <ol class="opts"><li>the ordinary least-squares solution</li><li>the zero vector</li><li>\(A^Ty\)</li><li>a vector with every entry equal to \(\bar y\)</li></ol>
+    <div class="explain">\(\|\hat x\|^2\le\|y\|^2/\lambda\to0\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>At \(\lambda = 0\), the ridge problem…</p>
+    <ol class="opts"><li>has no solution</li><li>always has a unique solution</li><li>gives \(\hat x = 0\)</li><li>is ordinary least squares (unique only with full column rank)</li></ol>
+    <div class="explain">The penalty disappears.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which stacked system has the ridge solution as its ordinary least-squares solution?</p>
+    <ol class="opts"><li>\(\begin{bmatrix}A\\\lambda I\end{bmatrix}x\approx\begin{bmatrix}y\\0\end{bmatrix}\)</li><li>\(\begin{bmatrix}A\\\sqrt\lambda I\end{bmatrix}x\approx\begin{bmatrix}y\\ \sqrt\lambda\,\mathbf 1\end{bmatrix}\)</li><li>\(\begin{bmatrix}A\\\sqrt\lambda I\end{bmatrix}x\approx\begin{bmatrix}y\\0\end{bmatrix}\)</li><li>\((A + \lambda I)x\approx y\)</li></ol>
+    <div class="explain">The squared norm of the extra block is \(\|\sqrt\lambda x\|^2 = \lambda\|x\|^2\). Using \(\lambda I\) would give \(\lambda^2\|x\|^2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="364.4" data-tol="1">
+    <p>The eigenvalues of \(A^TA\) are \(181.94\) and \(0.000595\). Compute \(\operatorname{cond}(A^TA + 0.5I)\) to one decimal.</p>
+    <div class="explain">\((181.94 + 0.5)/(0.000595 + 0.5) = 182.44/0.500595\approx 364.4\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In E6.1, why does a 0.1 change in one measurement swing the unregularized \(w_1, w_2\) by almost 0.9?</p>
+    <ol class="opts"><li>The columns are nearly parallel, so the data determine \(w_1+w_2\) well but \(w_1-w_2\) hardly at all</li><li>Least squares is unstable for every data set</li><li>The measurement was an outlier</li><li>There are too few data points to fit 2 coefficients</li></ol>
+    <div class="explain">The direction \((1,-1)\) is almost in the null space of \(A\) (eigenvalue 0.000595), so moving along it barely changes the fit and noise pushes the solution far along it.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Why is the intercept usually left unpenalized?</p>
+    <ol class="opts"><li>It makes \(A^TA + \lambda I\) singular otherwise</li><li>The intercept is always zero</li><li>Shifting every \(y\) by a constant should shift the fit by that constant, not get shrunk toward 0</li><li>It has no effect either way</li></ol>
+    <div class="explain">Penalizing the intercept makes the answer depend on the origin of \(y\), which is usually arbitrary.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Why should features be put on comparable scales before using ridge?</p>
+    <ol class="opts"><li>Least squares requires unit-norm columns</li><li>The penalty treats all coefficients alike, so a feature measured in small units (large coefficient) is penalized more heavily</li><li>Scaling changes the ordinary least-squares fit</li><li>It is required for positive definiteness</li></ol>
+    <div class="explain">Rescaling a feature by \(s\) rescales its coefficient by \(1/s\), which changes how much the penalty bites.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Derive the ridge normal equations.</summary>
+    <p class="outline">Outline</p><ul><li>Expand the objective.</li><li>Gradient: \(2A^T(Ax-y) + 2\lambda x\).</li><li>Set it to zero: \((A^TA+\lambda I)x = A^Ty\).</li><li>The Hessian is positive definite, so this is the global minimum.</li></ul></details></li>
+  <li><details><summary>Why is the ridge solution unique even when the columns of \(A\) are dependent?</summary>
+    <p class="outline">Outline</p><ul><li>\(v^T(A^TA+\lambda I)v = \|Av\|^2 + \lambda\|v\|^2\).</li><li>This is strictly positive for \(v\ne0\), even if \(Av = 0\).</li><li>So the matrix is positive definite and invertible, and the objective is strictly convex.</li></ul></details></li>
+  <li><details><summary>What happens to \(\|x\|\) and to the training error as \(\lambda\) grows, and how do you prove it?</summary>
+    <p class="outline">Outline</p><ul><li>\(\|x\|\) goes down and the error goes up (weakly).</li><li>Exchange argument: write both optimality inequalities and add them.</li><li>As \(\lambda\to\infty\): \(\|x\|^2\le\|y\|^2/\lambda\to0\).</li></ul></details></li>
+  <li><details><summary>Explain ridge as ordinary least squares on a bigger system.</summary>
+    <p class="outline">Outline</p><ul><li>Stack \(\sqrt\lambda I\) under \(A\) and zeros under \(y\).</li><li>The stacked residual's squared norm equals the ridge objective.</li><li>Interpretation: fake observations "each coefficient \(\approx 0\)", each with weight \(\lambda\).</li><li>This lets any least-squares solver compute ridge.</li></ul></details></li>
+  <li><details><summary>Why does ridge stabilize nearly collinear problems?</summary>
+    <p class="outline">Outline</p><ul><li>Collinearity makes the smallest eigenvalue of \(A^TA\) tiny, so the condition number is huge.</li><li>Adding \(\lambda\) lifts every eigenvalue by \(\lambda\).</li><li>The condition number drops, and small data changes no longer cause big coefficient swings.</li></ul></details></li>
+  <li><details><summary>How would you choose \(\lambda\) in practice?</summary>
+    <p class="outline">Outline</p><ul><li>Try a grid on a log scale.</li><li>Fit on training data and measure validation error, exactly as in §5.</li><li>Pick the minimum (or the largest \(\lambda\) whose error is near the minimum).</li><li>Never pick \(\lambda\) by training error, which always prefers \(\lambda = 0\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Penalizing the intercept along with everything else. <span class="fix-l">Fix:</span> Centre the data or exclude the intercept from the penalty (diagonal entry 0).</li>
+  <li><span class="wrong-l">Wrong:</span> Stacking \(\lambda I\) instead of \(\sqrt\lambda\,I\). <span class="fix-l">Fix:</span> The extra block contributes its <em>square</em>: \(\|\sqrt\lambda x\|^2 = \lambda\|x\|^2\).</li>
+  <li><span class="wrong-l">Wrong:</span> Applying ridge to features in wildly different units. <span class="fix-l">Fix:</span> Standardize the features (subtract the mean, divide by the standard deviation) so the penalty is fair.</li>
+  <li><span class="wrong-l">Wrong:</span> "A larger \(\lambda\) is always safer." <span class="fix-l">Fix:</span> Too much shrinkage underfits (E6.2 at \(\lambda = 500\)). Choose \(\lambda\) by validation.</li>
+  <li><span class="wrong-l">Wrong:</span> Computing \((A^TA + \lambda I)^{-1}\) explicitly and multiplying by \(A^Ty\). <span class="fix-l">Fix:</span> Solve the linear system (Cholesky works, since the matrix is positive definite) or solve the stacked least-squares problem with QR. Forming the inverse is slower and less accurate.</li>
+</ul>
+
+<!-- ===================================================================== §7 -->
+<h2 id="s7" data-toc="7 · ★ Multi-objective & weighted LS">7 · Multi-objective &amp; weighted least squares <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Often there are two goals that pull in different directions: match the measurements, <em>and</em> keep the answer smooth, small, or close to a prior guess. Weighting the goals and adding them turns the pair into one least-squares problem. The weight \(\lambda\) is a dial. Turning it sweeps out every best-possible compromise, a curve along which you can't improve one goal without hurting the other. Weighted least squares is the same idea applied to individual measurements: trust precise data more.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Multi-objective (regularized) least squares.</span> With \(J_1(x) = \|A_1x - b_1\|^2\), \(J_2(x) = \|A_2x - b_2\|^2\) and \(\lambda &gt; 0\):
+  $$ \min_x\; J_1(x) + \lambda J_2(x) . $$
+  <span class="ttl">Weighted least squares.</span> With weights \(w_i &gt; 0\) and \(W = \operatorname{diag}(w_i)\):
+  $$ \min_x \sum_i w_i\,(a_i^Tx - b_i)^2 = \|W^{1/2}(Ax - b)\|^2 . $$</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 7.1 (stacking).</span> \(J_1 + \lambda J_2 = \|\hat Ax - \hat b\|^2\) with
+  $$ \hat A = \begin{bmatrix}A_1\\ \sqrt\lambda\,A_2\end{bmatrix},\qquad \hat b = \begin{bmatrix}b_1\\ \sqrt\lambda\,b_2\end{bmatrix}, $$
+  so the minimizers satisfy
+  $$ (A_1^TA_1 + \lambda A_2^TA_2)\,x = A_1^Tb_1 + \lambda A_2^Tb_2 . $$
+  The solution is unique if and only if \(\mathcal N(A_1)\cap\mathcal N(A_2) = \{0\}\). Weighted least squares has normal equations \(A^TWAx = A^TWb\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 7.2 (trade-off and limits).</span> As \(\lambda\) increases, \(J_1(\hat x(\lambda))\) never decreases and \(J_2(\hat x(\lambda))\) never increases. The points \((J_2, J_1)\) trace the <em>trade-off (Pareto) curve</em>.</p>
+  <p>If \(A_1\) and \(A_2\) both have independent columns, with individual minimizers \(x_1^\star\) and \(x_2^\star\), then
+  $$ \hat x(\lambda)\to x_1^\star\ \ (\lambda\to0^+),\qquad \hat x(\lambda)\to x_2^\star\ \ (\lambda\to\infty). $$
+  If an objective has many minimizers, the limit picks the one among them that is best for the <em>other</em> objective.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Choosing weights from noise levels.</span> If measurement \(i\) has independent noise with variance \(\sigma_i^2\), use \(w_i = 1/\sigma_i^2\). After scaling by \(1/\sigma_i\), every residual has the same variance 1, so no measurement is unfairly trusted. For Gaussian noise this is exactly maximum-likelihood estimation. Among linear unbiased estimators it also has the smallest variance (Gauss–Markov). For two groups of measurements, the same rule fixes the relative weight between the two objectives.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P7-1">
+  <div class="proof-claim"><p><span class="proof-id">P7.1</span> \(J_1(x) + \lambda J_2(x) = \|\hat Ax - \hat b\|^2\) for the stacked \(\hat A, \hat b\) of Theorem 7.1.</p></div>
+  <div class="proof-strategy">The squared norm of a stacked vector is the sum of the squared norms of its blocks.</div>
+  <ol class="proof-steps">
+    <li>\(\hat Ax - \hat b = \begin{bmatrix}A_1x - b_1\\ \sqrt\lambda(A_2x - b_2)\end{bmatrix}\). <div class="why">Multiply block-wise and factor \(\sqrt\lambda\) out of the second block.</div></li>
+    <li>\(\left\|\begin{bmatrix}u\\v\end{bmatrix}\right\|^2 = \|u\|^2 + \|v\|^2\). <div class="why">The squared norm is the sum of squared entries, so split the sum into the two blocks.</div></li>
+    <li>So \(\|\hat Ax - \hat b\|^2 = \|A_1x - b_1\|^2 + \lambda\|A_2x - b_2\|^2 = J_1 + \lambda J_2\). <div class="why">\(\|\sqrt\lambda v\|^2 = \lambda\|v\|^2\). This is why the stack uses \(\sqrt\lambda\), not \(\lambda\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Stack the first residual on top of \(\sqrt\lambda\) times the second. The squared length of a stacked vector is the sum of the squared lengths of the pieces, and the \(\sqrt\lambda\) squares to \(\lambda\). So the weighted sum of two objectives is a single least-squares objective, and every tool we have applies to it."</p></details>
+</div>
+
+<div class="proof" id="P7-2">
+  <div class="proof-claim"><p><span class="proof-id">P7.2</span> The minimizers of \(J_1 + \lambda J_2\) are exactly the solutions of \((A_1^TA_1 + \lambda A_2^TA_2)x = A_1^Tb_1 + \lambda A_2^Tb_2\). The solution is unique \(\iff \mathcal N(A_1)\cap\mathcal N(A_2) = \{0\}\).</p></div>
+  <div class="proof-strategy">Apply Theorem 2.1 to the stacked system. For uniqueness, apply P2.3 to \(\hat A\) and compute its null space.</div>
+  <ol class="proof-steps">
+    <li>By P7.1 and Theorem 2.1, the minimizers solve \(\hat A^T\hat Ax = \hat A^T\hat b\). <div class="why">It's an ordinary least-squares problem in disguise.</div></li>
+    <li>Block multiplication: \(\hat A^T\hat A = A_1^TA_1 + \lambda A_2^TA_2\) and \(\hat A^T\hat b = A_1^Tb_1 + \lambda A_2^Tb_2\). <div class="why">\(\hat A^T = [A_1^T\;\;\sqrt\lambda A_2^T]\), and \(\sqrt\lambda\cdot\sqrt\lambda = \lambda\).</div></li>
+    <li>Uniqueness \(\iff \mathcal N(\hat A) = \{0\}\), and \(\hat Av = 0 \iff A_1v = 0\) and \(A_2v = 0\). <div class="why">P2.3 applied to \(\hat A\). A stacked vector is zero exactly when every block is zero, and \(\sqrt\lambda\ne0\).</div></li>
+    <li>So the solution is unique \(\iff \mathcal N(A_1)\cap\mathcal N(A_2) = \{0\}\). In particular it is unique whenever either \(A_1\) or \(A_2\) has independent columns. <div class="why">Ridge is the case \(A_2 = I\): \(\mathcal N(I) = \{0\}\), which recovers P6.2.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Because it's a stacked least-squares problem, the normal equations are the stacked \(A^TA\) times \(x\) equals stacked \(A^Tb\). Multiplying out the blocks gives \(A_1^TA_1\) plus \(\lambda A_2^TA_2\) on the left and \(A_1^Tb_1\) plus \(\lambda A_2^Tb_2\) on the right. The answer is unique when the stacked matrix has no null space, which means no nonzero vector is killed by both \(A_1\) and \(A_2\)."</p></details>
+</div>
+
+<div class="proof" id="P7-3">
+  <div class="proof-claim"><p><span class="proof-id">P7.3</span> If \(A_1, A_2\) both have independent columns, then \(\hat x(\lambda)\to x_1^\star = (A_1^TA_1)^{-1}A_1^Tb_1\) as \(\lambda\to0^+\), and \(\hat x(\lambda)\to x_2^\star = (A_2^TA_2)^{-1}A_2^Tb_2\) as \(\lambda\to\infty\).</p></div>
+  <div class="proof-strategy">Write \(\hat x(\lambda)\) explicitly. For \(\lambda\to\infty\), divide numerator and denominator by \(\lambda\) first. Then use the fact that matrix inversion is continuous at invertible matrices.</div>
+  <ol class="proof-steps">
+    <li>\(\hat x(\lambda) = (A_1^TA_1 + \lambda A_2^TA_2)^{-1}(A_1^Tb_1 + \lambda A_2^Tb_2)\). <div class="why">P7.2. The matrix is invertible because \(A_1\) already has independent columns.</div></li>
+    <li>As \(\lambda\to0^+\): \(A_1^TA_1 + \lambda A_2^TA_2\to A_1^TA_1\), which is invertible, so the inverse converges to \((A_1^TA_1)^{-1}\). The right side converges to \(A_1^Tb_1\). Hence \(\hat x(\lambda)\to x_1^\star\). <div class="why">The entries of \(M^{-1}\) are continuous functions (cofactors over the determinant) wherever \(\det M\ne0\).</div></li>
+    <li>For \(\lambda\to\infty\), divide both factors by \(\lambda\): \(\hat x(\lambda) = \big(\tfrac1\lambda A_1^TA_1 + A_2^TA_2\big)^{-1}\big(\tfrac1\lambda A_1^Tb_1 + A_2^Tb_2\big)\). <div class="why">\((\lambda M)^{-1}(\lambda v) = M^{-1}v\).</div></li>
+    <li>With \(\mu = 1/\lambda\to0^+\), the same continuity argument gives \(\hat x\to(A_2^TA_2)^{-1}A_2^Tb_2 = x_2^\star\). <div class="why">\(A_2^TA_2\) is invertible by assumption.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Write the solution as the inverse of \(A_1^TA_1\) plus \(\lambda A_2^TA_2\), times the matching right-hand side. As \(\lambda\) goes to zero, the second objective's terms vanish and you're left with the first objective's least-squares solution. As \(\lambda\) goes to infinity, divide everything by \(\lambda\) and the first objective's terms vanish instead. Both steps need the limiting matrix to be invertible. If it isn't, the limit picks, among that objective's many minimizers, the one best for the other objective."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E7-1">
+  <h4><span class="tag">E7.1</span> Smoothing a noisy signal</h4>
+  <p>Measurements \(y = (1.0,\allowbreak\,1.6,\allowbreak\,1.1,\allowbreak\,2.0,\allowbreak\,2.4,\allowbreak\,2.1,\allowbreak\,3.0,\allowbreak\,2.7,\allowbreak\,3.4,\allowbreak\,3.2)\). We want \(x\) close to \(y\) (\(J_1 = \|x - y\|^2\)) but smooth (\(J_2 = \|Dx\|^2\), with \(D\) the \(9\times10\) first-difference matrix, \((Dx)_i = x_{i+1} - x_i\)). Here \(A_1 = I\), \(b_1 = y\), \(A_2 = D\), \(b_2 = 0\), so the normal equations are
+  $$ (I + \lambda D^TD)\,x = y . $$
+  For \(\lambda = 2\): \(\hat x\approx(1.317,\allowbreak\,1.476,\allowbreak\,1.572,\allowbreak\,1.904,\allowbreak\,2.189,\allowbreak\,2.368,\allowbreak\,2.681,\allowbreak\,2.834,\allowbreak\,3.055,\allowbreak\,3.103)\), a smooth rising curve through the zig-zag data.</p>
+  <p>Limits: as \(\lambda\to0\), \(\hat x\to y\). As \(\lambda\to\infty\), \(\hat x\) becomes constant, because constants are exactly the vectors with \(Dx = 0\). Among constants, the one closest to \(y\) is the mean, \(2.25\). This is the "many minimizers" case of Theorem 7.2: \(D\) has dependent columns.</p>
+</div>
+<div class="example" id="E7-2">
+  <h4><span class="tag">E7.2</span> The trade-off curve</h4>
+  <div class="table-wrap"><table>
+    <tr><th>\(\lambda\)</th><td>0</td><td>0.5</td><td>2</td><td>5</td><td>50</td><td>\(\infty\)</td></tr>
+    <tr><th>\(J_1 = \|x-y\|^2\)</th><td>0</td><td>0.3055</td><td>0.7124</td><td>1.2732</td><td>4.6399</td><td>6.405</td></tr>
+    <tr><th>\(J_2 = \|Dx\|^2\)</th><td>3.1</td><td>0.8477</td><td>0.4305</td><td>0.2580</td><td>0.0160</td><td>0</td></tr>
+  </table></div>
+  <p>\(J_1\) rises and \(J_2\) falls monotonically (Theorem 7.2). Going from \(\lambda = 0\) to \(0.5\) cuts the roughness by 73% at the cost of a small fit error: the "knee" of the curve is usually where good compromises live.</p>
+</div>
+<div class="example" id="E7-3">
+  <h4><span class="tag">E7.3</span> Two sensors with different precision</h4>
+  <p>A temperature is read three times by sensor 1 (noise \(\sigma_1 = 0.1\)): \(20.1, 19.9, 20.2\). It is read three times by sensor 2 (noise \(\sigma_2 = 0.5\)): \(21.0, 19.0, 20.6\). Estimate it with a single number \(\theta\).</p>
+  <ul>
+    <li>Weights \(w = 1/\sigma^2\): \(100\) for sensor 1 and \(4\) for sensor 2. Each precise reading counts 25 times as much.</li>
+    <li>Weighted LS with \(A = \mathbf 1\): \(\hat\theta = \dfrac{\sum w_iy_i}{\sum w_i} = \dfrac{100(60.2) + 4(60.6)}{300 + 12} = \dfrac{6262.4}{312}\approx 20.0718\).</li>
+    <li>The plain average would give \(20.1333\), pulled toward the noisy sensor's wide spread.</li>
+  </ul>
+  <p>Viewed as two objectives, \(\tfrac{1}{\sigma_1^2}J_1 + \tfrac{1}{\sigma_2^2}J_2\) has the same minimizer as \(J_1 + \lambda J_2\) with \(\lambda = \sigma_1^2/\sigma_2^2 = 0.04\) (divide through by \(1/\sigma_1^2\)).</p>
+</div>
+<div class="example" id="E7-4">
+  <h4><span class="tag">E7.4</span> Watching the limits numerically</h4>
+  <p>\(J_1 = \|A_1x - b_1\|^2\) with \(A_1, b_1\) from E1.1 (own minimizer \(x_1^\star = (3,2)\)), and \(J_2 = \|x - (1,1)\|^2\), a "prior guess" with minimizer \(x_2^\star = (1,1)\).</p>
+  <div class="table-wrap"><table>
+    <tr><th>\(\lambda\)</th><td>0.001</td><td>0.1</td><td>5</td><td>1000</td></tr>
+    <tr><th>\(\hat x(\lambda)\)</th><td>(2.9990, 2.0000)</td><td>(2.9062, 1.9971)</td><td>(1.6458, 1.4792)</td><td>(1.0050, 1.0040)</td></tr>
+  </table></div>
+  <p>The solution moves continuously from \(x_1^\star\) to \(x_2^\star\), as P7.3 predicts.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-ridge" data-mode="smooth"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 7 · ★ Multi-objective & weighted LS">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which stacked pair turns \(\min_x J_1 + \lambda J_2\) into a single least-squares problem?</p>
+    <ol class="opts"><li>\(\begin{bmatrix}A_1\\\lambda A_2\end{bmatrix},\ \begin{bmatrix}b_1\\\lambda b_2\end{bmatrix}\)</li><li>\(\begin{bmatrix}A_1\\\sqrt\lambda A_2\end{bmatrix},\ \begin{bmatrix}b_1\\ b_2\end{bmatrix}\)</li><li>\(\begin{bmatrix}A_1\\\sqrt\lambda A_2\end{bmatrix},\ \begin{bmatrix}b_1\\\sqrt\lambda b_2\end{bmatrix}\)</li><li>\(A_1 + \lambda A_2,\ b_1 + \lambda b_2\)</li></ol>
+    <div class="explain">Both the matrix block and the right-hand-side block get \(\sqrt\lambda\), so the squared residual block is \(\lambda\|A_2x - b_2\|^2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>The normal equations of \(J_1 + \lambda J_2\) are…</p>
+    <ol class="opts"><li>\((A_1^TA_1 + \lambda A_2^TA_2)x = A_1^Tb_1 + \lambda A_2^Tb_2\)</li><li>\((A_1^TA_1 + A_2^TA_2)x = A_1^Tb_1 + \lambda A_2^Tb_2\)</li><li>\((A_1 + \lambda A_2)^T(A_1 + \lambda A_2)x = (A_1+\lambda A_2)^T(b_1+\lambda b_2)\)</li><li>\(A_1^TA_1x = A_1^Tb_1\) and \(A_2^TA_2x = A_2^Tb_2\)</li></ol>
+    <div class="explain">Multiply out \(\hat A^T\hat A\) and \(\hat A^T\hat b\) block by block (P7.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>Scalar \(x\), with \(J_1 = (x - 3)^2\), \(J_2 = x^2\) and \(\lambda = 2\). Find the minimizer of \(J_1 + \lambda J_2\).</p>
+    <div class="explain">\((1 + 2)x = 3\Rightarrow x = 1\). In general \(x = 3/(1+\lambda)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>When does \(J_1 + \lambda J_2\) (\(\lambda&gt;0\)) have a unique minimizer?</p>
+    <ol class="opts"><li>Only when \(A_1\) is square</li><li>Only when both \(A_1\) and \(A_2\) have independent columns</li><li>Always</li><li>Exactly when \(\mathcal N(A_1)\cap\mathcal N(A_2) = \{0\}\)</li></ol>
+    <div class="explain">The stacked matrix kills \(v\) only if both blocks do (P7.2). One full-rank block is enough.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>If both objectives have unique minimizers \(x_1^\star, x_2^\star\), then as \(\lambda\to0^+\)…</p>
+    <ol class="opts"><li>\(\hat x(\lambda)\to x_2^\star\)</li><li>\(\hat x(\lambda)\to x_1^\star\)</li><li>\(\hat x(\lambda)\to 0\)</li><li>\(\hat x(\lambda)\to\tfrac12(x_1^\star + x_2^\star)\)</li></ol>
+    <div class="explain">The second objective's weight vanishes (P7.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In the smoothing problem \((I + \lambda D^TD)x = y\), what is the limit of \(\hat x\) as \(\lambda\to\infty\)?</p>
+    <ol class="opts"><li>The constant vector whose entries equal the mean of \(y\)</li><li>The zero vector</li><li>\(y\) itself</li><li>It has no limit</li></ol>
+    <div class="explain">\(J_2 = 0\) exactly for constant vectors, and among those the one closest to \(y\) is the mean (E7.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>Sensor A has noise standard deviation 0.2 and sensor B has 0.4. How many times larger is A's weight than B's in weighted least squares?</p>
+    <div class="explain">Weights \(1/\sigma^2\): \(1/0.04 = 25\) and \(1/0.16 = 6.25\). The ratio is \(4 = (0.4/0.2)^2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>The normal equations of weighted least squares \(\|W^{1/2}(Ax - b)\|^2\) are…</p>
+    <ol class="opts"><li>\(A^TAx = A^TWb\)</li><li>\(WA^TAx = A^Tb\)</li><li>\(A^TWAx = A^TWb\)</li><li>\(A^TW^{1/2}Ax = A^Tb\)</li></ol>
+    <div class="explain">Apply Theorem 2.1 to \(W^{1/2}A\) and \(W^{1/2}b\): \((W^{1/2}A)^T(W^{1/2}A) = A^TWA\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Moving along the trade-off curve by increasing \(\lambda\)…</p>
+    <ol class="opts"><li>decreases both \(J_1\) and \(J_2\)</li><li>increases (or keeps) \(J_1\) and decreases (or keeps) \(J_2\)</li><li>decreases \(J_1\) and increases \(J_2\)</li><li>leaves both unchanged</li></ol>
+    <div class="explain">The same exchange argument as P6.3. On the curve you can't improve both at once.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="20.0718" data-tol="0.0006">
+    <p>In E7.3, compute the weighted estimate \(\hat\theta\) to 4 decimals.</p>
+    <div class="explain">\((100\cdot60.2 + 4\cdot60.6)/(300+12) = 6262.4/312\approx 20.0718\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Ridge regression is the special case of \(J_1 + \lambda J_2\) with…</p>
+    <ol class="opts"><li>\(A_2 = A_1\), \(b_2 = b_1\)</li><li>\(A_2 = D\), \(b_2 = 0\)</li><li>\(A_2 = 0\), \(b_2 = 0\)</li><li>\(A_2 = I\), \(b_2 = 0\)</li></ol>
+    <div class="explain">\(J_2 = \|x\|^2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Why weight measurements by \(1/\sigma_i^2\)?</p>
+    <ol class="opts"><li>The scaled residuals \((a_i^Tx - b_i)/\sigma_i\) then all have variance 1, so noisy readings count less. For Gaussian noise this is maximum likelihood</li><li>It makes \(A^TWA\) diagonal</li><li>It always reduces the unweighted SSE</li><li>It makes the estimate equal to the plain average</li></ol>
+    <div class="explain">Equalizing the noise level of each term is the principled choice. Weighted least squares does not minimize the <em>unweighted</em> SSE.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Turn a two-objective problem into one least-squares problem and explain each block.</summary>
+    <p class="outline">Outline</p><ul><li>Stack \(A_1\) over \(\sqrt\lambda A_2\), and \(b_1\) over \(\sqrt\lambda b_2\).</li><li>The squared norm of a stack is the sum of the blocks' squared norms.</li><li>Use \(\sqrt\lambda\) so the square is \(\lambda\).</li></ul></details></li>
+  <li><details><summary>Derive the normal equations of \(J_1+\lambda J_2\) and say when the solution is unique.</summary>
+    <p class="outline">Outline</p><ul><li>Compute \(\hat A^T\hat A\) and \(\hat A^T\hat b\) block-wise.</li><li>Result: \((A_1^TA_1+\lambda A_2^TA_2)x = A_1^Tb_1+\lambda A_2^Tb_2\).</li><li>Unique iff no nonzero \(v\) has \(A_1v = 0\) and \(A_2v = 0\).</li></ul></details></li>
+  <li><details><summary>What happens to \(\hat x(\lambda)\) as \(\lambda\to0^+\) and \(\lambda\to\infty\)? Why?</summary>
+    <p class="outline">Outline</p><ul><li>Write the explicit formula; for \(\lambda\to\infty\) divide by \(\lambda\).</li><li>The limits are the individual minimizers (inversion is continuous).</li><li>If a limiting objective has many minimizers, you get the one best for the other objective (e.g. the mean in smoothing).</li></ul></details></li>
+  <li><details><summary>What is the trade-off curve, and why can't any point on it be improved in both objectives?</summary>
+    <p class="outline">Outline</p><ul><li>It is the set of \((J_2, J_1)\) values reached by \(\hat x(\lambda)\) as \(\lambda\) varies.</li><li>If some \(x\) beat \(\hat x(\lambda)\) in both objectives, it would also beat it in \(J_1+\lambda J_2\), contradicting optimality.</li><li>Pick a point near the "knee".</li></ul></details></li>
+  <li><details><summary>How should weights be chosen when measurements have different noise levels, and why?</summary>
+    <p class="outline">Outline</p><ul><li>Use \(w_i = 1/\sigma_i^2\).</li><li>Dividing each residual by \(\sigma_i\) equalizes the noise, so all scaled residuals are equally reliable.</li><li>For Gaussian noise this is maximum likelihood; it is also the minimum-variance linear unbiased estimator.</li><li>For two groups, the relative weight is the ratio of the variances.</li></ul></details></li>
+  <li><details><summary>Show how ridge and weighted least squares are both special cases of this framework.</summary>
+    <p class="outline">Outline</p><ul><li>Ridge: \(A_2 = I\), \(b_2 = 0\).</li><li>Weighted LS: one block per measurement, with weight \(w_i\).</li><li>Smoothing: \(A_2 = D\), \(b_2 = 0\).</li><li>All reduce to stacked ordinary least squares.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Stacking \(\lambda A_2\) and \(\lambda b_2\), which effectively uses weight \(\lambda^2\). <span class="fix-l">Fix:</span> Stack \(\sqrt\lambda A_2\) and \(\sqrt\lambda b_2\).</li>
+  <li><span class="wrong-l">Wrong:</span> Claiming \(\hat x(\lambda)\to x_2^\star\) as \(\lambda\to\infty\) when \(J_2\) has many minimizers. <span class="fix-l">Fix:</span> The limit is the minimizer of \(J_1\) over the set of \(J_2\)-minimizers (the mean in E7.1). The simple statement needs uniqueness.</li>
+  <li><span class="wrong-l">Wrong:</span> Weighting by \(\sigma_i^2\) (variance) instead of \(1/\sigma_i^2\). <span class="fix-l">Fix:</span> Noisy data should count <em>less</em>, so use the inverse variance.</li>
+  <li><span class="wrong-l">Wrong:</span> Stacking blocks with different numbers of columns, or forgetting zeros in \(\hat b\). <span class="fix-l">Fix:</span> Every block of \(\hat A\) must have \(n\) columns, and \(\hat b\) must have one entry per row of \(\hat A\).</li>
+  <li><span class="wrong-l">Wrong:</span> Treating weighted least squares and ridge as the same thing. <span class="fix-l">Fix:</span> Weighted LS reweights the <em>data</em> rows. Ridge adds a penalty on the <em>coefficients</em>. Both fit the stacking framework, but they answer different questions.</li>
+</ul>
+
+<!-- ===================================================================== §8 -->
+<h2 id="s8" data-toc="8 · Numerical practice">8 · Numerical practice: conditioning, QR and the SVD <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>On paper, every route to the least-squares solution gives the same answer. On a computer, each number carries about 16 significant digits, and some routes lose most of them. The <em>condition number</em> measures how much a problem amplifies small errors. Forming \(A^TA\) <em>squares</em> it. That is why software solves least squares with QR or the SVD, and why the normal equations are a tool for thinking, not for computing.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Condition number.</span> For \(A\) with independent columns and singular values \(\sigma_1\ge\dots\ge\sigma_n&gt;0\), \(\operatorname{cond}(A) = \sigma_1/\sigma_n\). This equals \(\max\|Ax\|/\min\|Ax\|\) over unit vectors \(x\): how unevenly \(A\) stretches different directions. Rule of thumb: you can lose about \(\log_{10}\operatorname{cond}\) significant digits out of roughly 16.</p>
+  <p><span class="ttl">Reduced QR.</span> \(A = QR\) with \(Q\in\mathbb R^{m\times n}\) having orthonormal columns (\(Q^TQ = I\)) and \(R\in\mathbb R^{n\times n}\) upper triangular. \(R\) is invertible exactly when \(A\) has independent columns.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 8.1.</span> If \(A = QR\) as above with \(R\) invertible, the least-squares solution is the solution of the triangular system \(R\hat x = Q^Tb\).</p>
+  <p><span class="ttl">Theorem 8.2.</span> \(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2\).</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P8-1">
+  <div class="proof-claim"><p><span class="proof-id">P8.1</span> If \(A = QR\) with \(Q^TQ = I\) and \(R\) invertible, then \(\hat x\) solves the normal equations \(\iff R\hat x = Q^Tb\).</p></div>
+  <div class="proof-strategy">Substitute \(A = QR\) into the normal equations and cancel the invertible factor \(R^T\).</div>
+  <ol class="proof-steps">
+    <li>\(A^TA = R^TQ^TQR = R^TR\) and \(A^Tb = R^TQ^Tb\). <div class="why">\((QR)^T = R^TQ^T\) and \(Q^TQ = I\).</div></li>
+    <li>The normal equations become \(R^TR\hat x = R^TQ^Tb\). <div class="why">Substitute step 1 into \(A^TA\hat x = A^Tb\).</div></li>
+    <li>\(R^T\) is invertible, so multiplying by \((R^T)^{-1}\) gives the equivalent system \(R\hat x = Q^Tb\). <div class="why">Multiplying by an invertible matrix doesn't change the solution set.</div></li>
+    <li>Because \(R\) is upper triangular, back substitution solves it, and \(A^TA\) is never formed. <div class="why">This avoids the squaring of Theorem 8.2. Here \(\operatorname{cond}(R) = \operatorname{cond}(A)\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Plug \(A = QR\) into the normal equations. \(Q^TQ\) is the identity, so \(A^TA\) becomes \(R^TR\) and \(A^Tb\) becomes \(R^TQ^Tb\). Cancel the invertible \(R^T\) from both sides and you get \(R\hat x = Q^Tb\), a triangular system solved by back substitution. You never form \(A^TA\), so you never square the condition number."</p></details>
+</div>
+
+<div class="proof" id="P8-2">
+  <div class="proof-claim"><p><span class="proof-id">P8.2</span> \(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2\) for \(A\) with independent columns.</p></div>
+  <div class="proof-strategy">Use the SVD \(A = U\Sigma V^T\) (proved in Module 9) and read off the singular values of \(A^TA\).</div>
+  <ol class="proof-steps">
+    <li>\(A^TA = V\Sigma^TU^TU\Sigma V^T = V\,\Sigma^T\Sigma\,V^T\), with \(\Sigma^T\Sigma = \operatorname{diag}(\sigma_1^2,\dots,\sigma_n^2)\). <div class="why">\(U^TU = I\).</div></li>
+    <li>This is an SVD (and an eigendecomposition) of \(A^TA\), so its singular values are \(\sigma_i^2\). <div class="why">\(V\) is orthogonal and the diagonal entries are nonnegative and ordered.</div></li>
+    <li>\(\operatorname{cond}(A^TA) = \sigma_1^2/\sigma_n^2 = (\sigma_1/\sigma_n)^2\). <div class="why">Definition of the condition number.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Write \(A\) as \(U\Sigma V^T\). Then \(A^TA\) is \(V\Sigma^2V^T\), so its singular values are the squares of \(A\)'s. The condition number is the ratio of the largest to the smallest, and squaring each one squares the ratio. A condition number of \(10^7\) becomes \(10^{14}\), and you're left with about two good digits."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E8-1">
+  <h4><span class="tag">E8.1</span> Normal equations vs QR on a nearly dependent pair of columns</h4>
+  <p>\(A = \begin{bmatrix}1&amp;1\\ \varepsilon&amp;0\\ 0&amp;\varepsilon\end{bmatrix}\) with \(\varepsilon = 10^{-7}\), and \(b = (1,\;10^{-3},\;-10^{-3})\). Solving exactly in rational arithmetic gives \(\hat x = (10000.5,\;-9999.5)\).</p>
+  <ul>
+    <li>\(\operatorname{cond}(A)\approx1.41\times10^{7}\), so \(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2\approx2.0\times10^{14}\). Computing it in double precision gives \(1.98\times10^{14}\): even the computed \(A^TA\) is already slightly wrong.</li>
+    <li>The reason: \(A^TA = \begin{bmatrix}1+\varepsilon^2&amp;1\\1&amp;1+\varepsilon^2\end{bmatrix}\), and \(\varepsilon^2 = 10^{-14}\) sits close to the rounding level \(\approx10^{-16}\). The information that separates the two columns is mostly rounded away.</li>
+    <li>The normal equations give \((10008.5,\;-10007.5)\), a relative error of \(8\times10^{-4}\).</li>
+    <li>QR and an SVD-based solver give \((10000.5,\;-9999.5)\), a relative error of about \(5\times10^{-16}\).</li>
+  </ul>
+</div>
+<div class="example" id="E8-2">
+  <h4><span class="tag">E8.2</span> A high-degree Vandermonde matrix</h4>
+  <p>Take 20 equally spaced points in \([0,1]\) and the 13 columns \(1, t, \dots, t^{12}\) (a degree-12 fit). Then \(\operatorname{cond}(V)\approx1.08\times10^{9}\) and \(\operatorname{cond}(V^TV) = \operatorname{cond}(V)^2\approx1.16\times10^{18}\). This is larger than \(1/\text{machine-}\varepsilon\approx4.5\times10^{15}\), so in floating point \(V^TV\) is numerically singular and the normal equations can return digits that are pure noise. QR still keeps about 7 digits. In practice you would also rescale \(t\) to \([-1,1]\) or use orthogonal polynomials (compare the centering in E3.4).</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 8 · Numerical practice">
+  <div class="q" data-type="num" data-answer="1e6" data-tol="1">
+    <p>\(\operatorname{cond}(A) = 10^3\). What is \(\operatorname{cond}(A^TA)\)? (You may type 1e6 or 10^6.)</p>
+    <div class="explain">\(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2 = 10^6\) (P8.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.5">
+    <p>With about 16 significant digits and \(\operatorname{cond}(A) = 10^6\), roughly how many correct digits can you expect from the normal equations?</p>
+    <div class="explain">The normal equations work with \(\operatorname{cond}(A^TA) = 10^{12}\), so you lose about 12 digits and keep about \(16 - 12 = 4\). QR would keep about 10.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Given a reduced QR factorization \(A = QR\), the least-squares solution solves…</p>
+    <ol class="opts"><li>\(Q\hat x = Rb\)</li><li>\(R\hat x = Q^Tb\)</li><li>\(R^TR\hat x = b\)</li><li>\(\hat x = Q^TRb\)</li></ol>
+    <div class="explain">P8.1: cancel \(R^T\) from \(R^TR\hat x = R^TQ^Tb\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Why is QR preferred over the normal equations for computing \(\hat x\)?</p>
+    <ol class="opts"><li>QR gives a different, better minimizer</li><li>QR works when the columns are dependent and the normal equations don't</li><li>QR never forms \(A^TA\), so the error is governed by \(\operatorname{cond}(A)\), not \(\operatorname{cond}(A)^2\)</li><li>QR is always faster</li></ol>
+    <div class="explain">In exact arithmetic both give the same \(\hat x\). The difference is how errors are amplified.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>The least-squares routines in standard numerical libraries are usually built on…</p>
+    <ol class="opts"><li>a factorization of \(A\) itself, typically the SVD or a rank-revealing QR, which also handles rank-deficient \(A\) (returning the minimum-norm solution)</li><li>forming \((A^TA)^{-1}\) explicitly</li><li>Gaussian elimination on \(A\) itself</li><li>gradient descent</li></ol>
+    <div class="explain">Factoring \(A\) avoids squaring the condition number (P8.1, P8.2). The SVD route is also how the minimum-norm solution of E2.3 is obtained.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which change typically <em>improves</em> the conditioning of a polynomial design matrix?</p>
+    <ol class="opts"><li>Raising the degree</li><li>Measuring \(t\) in larger units (e.g. years since 0 AD)</li><li>Adding a duplicate column</li><li>Centering and scaling \(t\) to roughly \([-1,1]\)</li></ol>
+    <div class="explain">Compare E3.4: centering took the condition number from about \(8\times10^{12}\) down to 2.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>What does the condition number measure, and how does it relate to lost digits?</summary>
+    <p class="outline">Outline</p><ul><li>It is the ratio of the largest to the smallest stretching, \(\sigma_1/\sigma_n\).</li><li>It bounds how much relative input error is amplified.</li><li>You lose about \(\log_{10}\operatorname{cond}\) digits out of about 16.</li></ul></details></li>
+  <li><details><summary>Show that QR solves least squares without forming \(A^TA\).</summary>
+    <p class="outline">Outline</p><ul><li>Substitute \(A = QR\) and use \(Q^TQ = I\).</li><li>Cancel \(R^T\), leaving \(R\hat x = Q^Tb\).</li><li>Solve by back substitution; \(\operatorname{cond}(R) = \operatorname{cond}(A)\).</li></ul></details></li>
+  <li><details><summary>Why does forming \(A^TA\) square the condition number, and when does that matter?</summary>
+    <p class="outline">Outline</p><ul><li>The singular values of \(A^TA\) are \(\sigma_i^2\).</li><li>It matters when \(\operatorname{cond}(A)\gtrsim10^{5}\), i.e. nearly dependent columns, or raw high-degree polynomials.</li><li>Use QR or the SVD, and rescale features.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Computing \(\hat x = (A^TA)^{-1}A^Tb\) with an explicit inverse. <span class="fix-l">Fix:</span> Use QR or the SVD. If you must use the normal equations, solve the system (Cholesky) rather than inverting.</li>
+  <li><span class="wrong-l">Wrong:</span> Trusting all printed digits of an ill-conditioned fit. <span class="fix-l">Fix:</span> Estimate \(\operatorname{cond}(A)\) (from the SVD) and work out how many digits survive.</li>
+  <li><span class="wrong-l">Wrong:</span> Fitting high-degree polynomials in raw, large-valued \(t\). <span class="fix-l">Fix:</span> Center and scale \(t\) first (or use an orthogonal polynomial basis).</li>
+</ul>
+
+<!-- ===================================================================== Review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+<p>Do this after all eight sections. The mixed quiz interleaves topics on purpose. The drill lists the proofs you should be able to give aloud from memory.</p>
+
+<h3>Mixed quiz</h3>
+<div class="quiz" data-title="Module 6 review · mixed quiz">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>The least-squares residual \(r = b - A\hat x\) is orthogonal to…</p>
+    <ol class="opts"><li>every row of \(A\)</li><li>\(b\)</li><li>every column of \(A\), i.e. all of \(\mathcal C(A)\)</li><li>\(\hat x\)</li></ol>
+    <div class="explain">\(A^Tr = 0\) is the normal equations (P2.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>\(A\) is the single column \((1,2)\) and \(b = (3,1)\). Find \(\hat x\).</p>
+    <div class="explain">\(\hat x = a^Tb/a^Ta = 5/5 = 1\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>The eigenvalues of an orthogonal projection matrix \(P\) are…</p>
+    <ol class="opts"><li>only 0 and 1</li><li>only 1</li><li>any values in \([0,1]\)</li><li>\(\pm1\)</li></ol>
+    <div class="explain">\(P^2 = P\Rightarrow\lambda^2 = \lambda\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(A\) is \(10\times3\) with independent columns. What is \(\operatorname{trace}\big(A(A^TA)^{-1}A^T\big)\)?</p>
+    <div class="explain">The trace of a projection equals its rank, which is 3. (Also: the leverages sum to the number of parameters.)</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In a line fit <em>with</em> an intercept column, the residuals…</p>
+    <ol class="opts"><li>are all zero</li><li>sum to zero</li><li>are all positive</li><li>sum to \(n\)</li></ol>
+    <div class="explain">The intercept column is \(\mathbf 1\) and \(\mathbf 1^Tr = 0\) (P3.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>\(f(t) = 2 + 0.5t + 1.5(t-4)_+\). What is the slope of \(f\) for \(t&gt;4\)?</p>
+    <div class="explain">\(\beta + \gamma = 0.5 + 1.5 = 2\) (P4.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>How many coefficients does a continuous piecewise-linear model with 2 knots have?</p>
+    <div class="explain">Intercept + slope + one hinge per knot = 4.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>You compare polynomial degrees 1–9. Which should decide the degree?</p>
+    <ol class="opts"><li>The smallest training error</li><li>The largest degree that still runs</li><li>Whichever degree makes the training error exactly 0</li><li>The smallest validation error (on data not used to fit)</li></ol>
+    <div class="explain">Training error never increases with degree (P5.2), so it can't choose.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="6" data-tol="0.001">
+    <p>How many data points with distinct \(t\)-values are needed so that exactly one polynomial of degree \(\le 5\) passes through all of them?</p>
+    <div class="explain">Degree 5 has 6 coefficients, so you need a square, invertible \(6\times6\) Vandermonde matrix (P5.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>For \(\lambda&gt;0\), the ridge solution is…</p>
+    <ol class="opts"><li>always unique, for any \(A\)</li><li>unique only when \(A\) has independent columns</li><li>unique only when \(A\) is square</li><li>never unique</li></ol>
+    <div class="explain">\(A^TA+\lambda I\) is positive definite (P6.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.5" data-tol="0.001">
+    <p>Scalar ridge: one coefficient \(w\), feature column \(a = (1,2)\), data \(y = (2,1)\), \(\lambda = 3\). Find \(w\).</p>
+    <div class="explain">\(w = a^Ty/(a^Ta + \lambda) = 4/(5+3) = 0.5\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>To minimize \(J_1 + \lambda J_2\) by stacking, the second block is scaled by…</p>
+    <ol class="opts"><li>\(\lambda\)</li><li>\(\lambda^2\)</li><li>\(\sqrt\lambda\)</li><li>\(1/\lambda\)</li></ol>
+    <div class="explain">The squared norm turns \(\sqrt\lambda\) into \(\lambda\) (P7.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>A measurement has noise standard deviation \(\sigma = 0.5\). What weight does it get in inverse-variance weighted least squares?</p>
+    <div class="explain">\(1/\sigma^2 = 1/0.25 = 4\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1e8" data-tol="1">
+    <p>\(\operatorname{cond}(A) = 10^4\). What is \(\operatorname{cond}(A^TA)\)? (You may type 1e8 or 10^8.)</p>
+    <div class="explain">Squared: \(10^8\) (P8.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which is the best default way to compute a least-squares solution numerically?</p>
+    <ol class="opts"><li>Invert \(A^TA\) and multiply by \(A^Tb\)</li><li>Factor \(A\) (QR, or the SVD) and solve the resulting triangular or diagonal system</li><li>Run Gaussian elimination on \(Ax = b\) as if \(A\) were square</li><li>Compute \(A^Tb\) and stop</li></ol>
+    <div class="explain">Factoring \(A\) keeps the error governed by \(\operatorname{cond}(A)\), not its square (P8.1, P8.2), and the SVD also handles rank deficiency. Gaussian elimination needs a square, consistent system.</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P2-1">P2.1</a> Normal equations by calculus</summary>
+    <ul><li>Expand \(f(x) = x^TA^TAx - 2b^TAx + b^Tb\).</li><li>Gradient \(2A^TAx - 2A^Tb = 0\).</li><li>\(f\) is convex (\(A^TA\succeq0\)), so every stationary point is a global minimizer.</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> Normal equations by orthogonality</summary>
+    <ul><li>\(A^T(b - A\hat x) = 0\iff r\perp\mathcal C(A)\).</li><li>Write \(b - Ax = r + A(\hat x - x)\), which are orthogonal pieces.</li><li>Pythagoras: \(\|b-Ax\|^2 = \|r\|^2 + \|A(\hat x-x)\|^2\ge\|r\|^2\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> \(A^TA\) invertible \(\iff\) independent columns</summary>
+    <ul><li>\(A^TAv = 0\Rightarrow v^TA^TAv = \|Av\|^2 = 0\Rightarrow Av = 0\).</li><li>So \(\mathcal N(A^TA) = \mathcal N(A)\).</li><li>A square matrix is invertible iff its null space is \(\{0\}\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-4">P2.4</a> The projection \(\hat b\) is unique</summary>
+    <ul><li>Two solutions \(\hat x_1,\hat x_2\) both satisfy \(A^TA(\hat x_1-\hat x_2) = 0\).</li><li>By P2.3's argument, \(A(\hat x_1 - \hat x_2) = 0\), so \(A\hat x_1 = A\hat x_2\).</li><li>Closest point by Pythagoras; \(\hat x\) itself is unique iff the columns are independent.</li></ul></details></li>
+  <li><details><summary><a href="#P2-5">P2.5</a> \(P^2 = P = P^T\)</summary>
+    <ul><li>\(P^2 = A(A^TA)^{-1}A^TA(A^TA)^{-1}A^T = P\), since the middle cancels.</li><li>\(P^T = P\) because \((A^TA)^{-1}\) is symmetric.</li><li>\(Pb = A\hat x\); the range is \(\mathcal C(A)\) since \(PA = A\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-6">P2.6</a> \(I - P\) projects onto \(\mathcal C(A)^\perp\)</summary>
+    <ul><li>\((I-P)^2 = I - 2P + P^2 = I - P\), and it is symmetric.</li><li>\(A^T(I-P) = 0\), so its range lies in \(\mathcal N(A^T) = \mathcal C(A)^\perp\); it fixes vectors there.</li><li>\(Pb\cdot(I-P)b = b^TP(I-P)b = 0\).</li></ul></details></li>
+  <li><details><summary><a href="#P4-1">P4.1</a> The hinge model is continuous with slopes \(\beta\), \(\beta+\gamma\)</summary>
+    <ul><li>Left of \(\kappa\): \((t-\kappa)_+ = 0\), so the line is \(\alpha + \beta t\).</li><li>Right of \(\kappa\): \(\alpha - \gamma\kappa + (\beta+\gamma)t\).</li><li>Both formulas give \(\alpha + \beta\kappa\) at \(\kappa\), so the pieces join; \(\gamma\) is the change in slope.</li></ul></details></li>
+  <li><details><summary><a href="#P5-1">P5.1</a> Vandermonde invertible for distinct nodes</summary>
+    <ul><li>Suppose \(Vc = 0\).</li><li>Then the polynomial \(p\) with coefficients \(c\), of degree \(\le n-1\), has \(n\) distinct roots.</li><li>So \(p \equiv 0\) and \(c = 0\): the null space is trivial and \(V\) is invertible, which gives a unique interpolant.</li></ul></details></li>
+  <li><details><summary><a href="#P6-2">P6.2</a> \(A^TA + \lambda I\) is positive definite</summary>
+    <ul><li>\(v^T(A^TA+\lambda I)v = \|Av\|^2 + \lambda\|v\|^2\).</li><li>For \(v\ne0\) the second term is positive.</li><li>Positive definite \(\Rightarrow\) invertible, so ridge has a unique solution for every \(A\).</li></ul></details></li>
+  <li><details><summary><a href="#P7-1">P7.1</a> Multi-objective = one stacked least-squares problem</summary>
+    <ul><li>Stack \(A_1\) over \(\sqrt\lambda A_2\), and \(b_1\) over \(\sqrt\lambda b_2\).</li><li>The squared norm of a stack is the sum of the blocks' squared norms.</li><li>So \(\|\hat A x - \hat b\|^2 = J_1 + \lambda J_2\); the normal equations follow (P7.2).</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== Practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one on paper before opening the hint. Answers that aren't exact are rounded to 4 decimal places.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Fitting a circle (linearization)</h4>
+  <p>The points \((3, 2.1)\), \((1.1, 4.0)\), \((-1.0, 1.9)\), \((0.9, 0.0)\), \((2.4, 3.4)\) lie near a circle. Write the circle as \(x^2 + y^2 + Dx + Ey + F = 0\), fit \(D, E, F\) by least squares, and recover the center and radius.</p>
+  <details><summary>Hint</summary><p>Each point gives the linear equation \(Dx_i + Ey_i + F = -(x_i^2 + y_i^2)\), so the unknowns appear linearly. The center is \((-D/2,\,-E/2)\) and \(r^2 = (D/2)^2 + (E/2)^2 - F\).</p></details>
+  <details><summary>Answer</summary><p>\((D,E,F)\approx(-1.9916,\,-3.9916,\,0.9780)\). Center \(\approx(0.9958,\,1.9958)\), radius \(\approx1.9992\). Note that this minimizes an algebraic error, not the geometric distance to the circle.</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> Fitting a plane</h4>
+  <p>Fit \(z = a + bx + cy\) to the points \((x,y,z)\): \((0,0,1)\), \((1,0,3)\), \((0,1,0)\), \((1,1,2.2)\), \((2,1,4.1)\).</p>
+  <details><summary>Hint</summary><p>The design matrix has columns \(\mathbf 1\), \(x\), \(y\). Form \(A^TA\) (\(3\times3\)) and \(A^Tz\) and solve.</p></details>
+  <details><summary>Answer</summary><p>\((a,b,c) = (0.98,\;2.04,\;-0.92)\).</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Proof: the complementary projector</h4>
+  <p>Let \(P\) be any matrix with \(P^2 = P\) and \(P^T = P\). Prove that \(Q = I - P\) has the same two properties, that \(PQ = 0\), and that every \(b\) splits as \(b = Pb + Qb\) with \(Pb\perp Qb\).</p>
+  <details><summary>Hint</summary><p>Expand \((I-P)^2\). For orthogonality, compute \((Pb)^T(Qb)\) and use \(P^T = P\).</p></details>
+  <details><summary>Answer</summary><p>\(Q^2 = I - 2P + P^2 = I - P = Q\) and \(Q^T = I - P^T = Q\). \(PQ = P - P^2 = 0\). \(Pb + Qb = b\), and \((Pb)^TQb = b^TP^TQb = b^TPQb = 0\). Compare P2.6.</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Weighted constant fit</h4>
+  <p>Three readings of one quantity: \(2\) (weight \(4\)), \(4\) (weight \(1\)), \(9\) (weight \(1\)). Find the weighted least-squares constant \(c\) and compare it with the plain average.</p>
+  <details><summary>Hint</summary><p>Minimize \(\sum w_i(c - y_i)^2\). With \(A = \mathbf 1\), the weighted normal equation is \((\sum w_i)c = \sum w_iy_i\).</p></details>
+  <details><summary>Answer</summary><p>\(c = (8 + 4 + 9)/6 = 3.5\). The plain average is \(5\). The heavily weighted reading pulls \(c\) toward 2.</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> Ridge as \(\lambda\to\infty\)</h4>
+  <p>Show that the ridge solution \(\hat x(\lambda) = (A^TA + \lambda I)^{-1}A^Ty\) tends to \(0\) as \(\lambda\to\infty\), and give a bound on \(\|\hat x(\lambda)\|\).</p>
+  <details><summary>Hint</summary><p>Every eigenvalue of \(A^TA+\lambda I\) is at least \(\lambda\). What does that say about the norm of its inverse?</p></details>
+  <details><summary>Answer</summary><p>\(\|(A^TA+\lambda I)^{-1}\|\le1/\lambda\), so \(\|\hat x(\lambda)\|\le\|A^Ty\|/\lambda\to0\). Alternatively: \(\lambda\|\hat x\|^2\le J(\hat x)\le J(0) = \|y\|^2\), so \(\|\hat x\|^2\le\|y\|^2/\lambda\).</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> Reading off a hinge model</h4>
+  <p>A cost curve is sampled at \(t = 0, 0.5, 1, \dots, 3.5\): \(y = 4,\ 3.5,\ 3,\ 2.5,\ 2.75,\ 3,\ 3.25,\ 3.5\). Fit \(f(t) = \alpha + \beta t + \gamma(t-1.5)_+\). Predict the coefficients <em>before</em> computing, then check.</p>
+  <details><summary>Hint</summary><p>The data lie exactly on a V-shaped broken line. Read the intercept and the slope on each side of \(t = 1.5\).</p></details>
+  <details><summary>Answer</summary><p>Before the knot the data fall by 0.5 per half-step (slope \(-1\)) from \(4\). After it they rise with slope \(0.5\). So \(\alpha = 4\), \(\beta = -1\), \(\gamma = 0.5 - (-1) = 1.5\). SSE \(= 0\) because the model contains the true function. The minimum of the fitted curve is at the knot, \(f(1.5) = 2.5\).</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> Choosing a degree from an error table</h4>
+  <div class="table-wrap"><table>
+    <tr><th>degree</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>train MSE</th><td>4.10</td><td>1.62</td><td>0.88</td><td>0.85</td><td>0.61</td><td>0.32</td></tr>
+    <tr><th>validation MSE</th><td>4.35</td><td>1.90</td><td>1.02</td><td>1.15</td><td>1.87</td><td>3.40</td></tr>
+  </table></div>
+  <p>Which degree would you choose, and how would you describe degrees 1–2 and 5–6?</p>
+  <details><summary>Hint</summary><p>Only one row measures performance on data the fit hasn't seen.</p></details>
+  <details><summary>Answer</summary><p>Degree 3 (smallest validation error). Degrees 1–2 underfit: both errors are high. Degrees 5–6 overfit: training error keeps falling while validation error rises. Training error alone would wrongly pick degree 6. After choosing, refit on all the data, and report performance on a separate test set if you have one.</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> From multi-objective to ridge</h4>
+  <p>Write down and solve the normal equations of \(\|Ax - b\|^2 + \lambda\|x - g\|^2\) for a given "prior guess" \(g\). What do you get when \(g = 0\)?</p>
+  <details><summary>Hint</summary><p>Use Theorem 7.1 with \(A_1 = A\), \(b_1 = b\), \(A_2 = I\), \(b_2 = g\).</p></details>
+  <details><summary>Answer</summary><p>\((A^TA + \lambda I)x = A^Tb + \lambda g\), with a unique solution for \(\lambda&gt;0\) (P6.2). With \(g = 0\) this is exactly ridge. As \(\lambda\to\infty\), \(x\to g\) (compare E7.4).</p></details>
+</div>
+
+<div class="example" id="PP9">
+  <h4><span class="tag">PP9</span> Which point moves the slope most?</h4>
+  <p>A line \(y\approx c_0 + c_1t\) is fit at \(t = -2,-1,0,1,2,7\). If you raise one \(y_i\) by \(1\), which \(i\) changes the slope \(c_1\) the most, and by how much?</p>
+  <details><summary>Hint</summary><p>\(c_1 = \sum_i\dfrac{(t_i-\bar t)}{S_{tt}}\,y_i\) with \(S_{tt} = \sum(t_i-\bar t)^2\) (Theorem 3.2). The coefficient of \(y_i\) is the sensitivity.</p></details>
+  <details><summary>Answer</summary><p>\(\bar t = 7/6\approx1.1667\) and \(S_{tt}\approx50.8333\). The point at \(t = 7\) has sensitivity \((7 - 1.167)/50.83\approx0.1148\), so the slope rises by about \(0.1148\). The next largest in size is \(t = -2\) with \(-0.0623\). The point at \(t = 1\), near \(\bar t\), barely matters (\(-0.0033\)).</p></details>
+</div>
+
+<div class="example" id="PP10">
+  <h4><span class="tag">PP10</span> A rank-deficient design</h4>
+  <p>\(A = \begin{bmatrix}1&amp;1\\1&amp;1\\1&amp;1\end{bmatrix}\), \(b = (1,2,6)\). Describe <em>all</em> least-squares solutions and find the one of minimum norm.</p>
+  <details><summary>Hint</summary><p>\(Ax\) depends only on \(s = x_1 + x_2\). Fit the constant \(s\), then pick the shortest \(x\) with that sum.</p></details>
+  <details><summary>Answer</summary><p>Best \(s = \text{mean}(b) = 3\), so the solutions are the line \(x_1 + x_2 = 3\). The minimum-norm point is \((1.5,\,1.5)\), which is what an SVD-based solver returns. It is the solution lying in the row space, orthogonal to \(\mathcal N(A) = \operatorname{span}\{(1,-1)\}\).</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>
