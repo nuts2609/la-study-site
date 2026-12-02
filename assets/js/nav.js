@@ -11,7 +11,7 @@
     { n: "04", slug: "04-linear-maps-determinants", title: "Linear Maps & Determinants", desc: "Kernel, range, rank–nullity, determinant recurrences.", ready: false },
     { n: "05", slug: "05-orthogonality-projections", title: "Orthogonality & Projections", desc: "Inner products, projections, Gram–Schmidt, QR.", ready: false },
     { n: "06", slug: "06-least-squares", title: "Least Squares", desc: "Normal equations, data fitting, model selection, ridge, multi-objective LS.", ready: true },
-    { n: "07", slug: "07-ls-classification", title: "Least-Squares Classification", desc: "Binary and one-vs-all classifiers; comparison with logistic regression and SVMs.", ready: false },
+    { n: "07", slug: "07-ls-classification", title: "Least-Squares Classification", desc: "Two-class regularized LS classifiers, one-vs-all for many classes, and how LS compares with logistic regression and SVMs.", ready: true },
     { n: "08", slug: "08-constrained-ls", title: "Constrained Least Squares", desc: "KKT systems, nonnegativity and complementary slackness, budgets and portfolios, projected gradient.", ready: true },
     { n: "09", slug: "09-svd", title: "Singular Value Decomposition", desc: "Computing the SVD by hand, orthogonal columns, augmented matrices and ridge stability, Eckart–Young.", ready: true },
     { n: "10", slug: "10-svd-applications", title: "SVD Applications", desc: "Rank-one models of data tables, latent semantic indexing for search, Procrustes alignment of point sets.", ready: true }

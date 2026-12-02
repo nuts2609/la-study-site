@@ -118,6 +118,28 @@ From Module 10 on, also: the plain-language pass (see "Plain-language style") is
   proof why-notes, example step lead-ins and quiz explanations; fix undefined jargon,
   sentences over ~25 words, and formula-heavy prose.
 
+## Module build checklist (every module; a short "continue with Module N" prompt is enough)
+- Scope from `notes/coverage.md`: the rows and lettered parts mapped to the module. Read the
+  booklet only for topic scope; pick settings unlike the booklet's framing (no
+  exam/grade/student tables, no copied documents, point sets or sub-question order).
+- Leak-test every small-integer matrix, vector, point list and term list on a scratch file
+  (outside the repo) before using it, in every orientation it may appear (rows, columns,
+  transposed, in JS). Reword standard textbook sentences: the checker flags 7-word phrases.
+- Write `scripts/verify/mNN_check.py` first; put every page value in EXPECTED; exit 0.
+  Then audit: every decimal on the page must appear as a literal in the script.
+- Page hygiene: tables in `.table-wrap`; no long inline-math runs of numbers or point lists
+  (use plain text or one math run per item so they wrap at 400 px).
+- Integration: set the module `ready: true` in `nav.js`; add it to the `index.html`
+  noscript list; turn "coming soon" mentions in earlier modules into links (link-only edit,
+  then re-run the leak check); add the module's sub-part audit to `notes/coverage.md` and
+  tick its checklist rows.
+- Testing: headless Chrome from file:// at desktop width and in a 400 px iframe (quizzes,
+  proofs, demos, KaTeX errors, horizontal overflow); screenshot the demos into the
+  scratchpad; delete temporary test pages afterwards.
+- Final report: what was built (counts per section), verification results, any data
+  replaced after leak-check hits, files touched, what the plain-language pass changed,
+  and the next module in the build order. Do not commit.
+
 ## Repo hygiene
 - NEVER commit `reference/` or `notes/` (both gitignored; never force-add).
 - No secrets, personal info, or student names/IDs.

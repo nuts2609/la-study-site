@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 07 · Least-Squares Classification — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/lsc-binary.js"></script>
+<script defer src="../assets/js/demos/lsc-ova.js"></script>
+<script defer src="../assets/js/demos/lsc-loss.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="07">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 07</p>
+<h1>Least-Squares Classification</h1>
+<p class="lead">A classifier puts things into groups: ripe or not, faulty or fine, glass or plastic or metal. This module builds classifiers with a tool you already know, least squares. Give each group a target number, fit a linear score to those targets, and read the group off the score. We start with two groups, then handle many groups, and finish by comparing least squares with two popular alternatives: logistic regression and support vector machines.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are three topics, all marked <span class="tier extra">★ extra depth</span>. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>What you need from before.</strong></p>
+  <ul>
+    <li>Least squares and the normal equations \(A^TA\theta = A^Ty\) (<a href="06-least-squares.html#s2">Module 06 §2</a>).</li>
+    <li>Ridge regularization, which adds \(\lambda\|w\|^2\) to the error (<a href="06-least-squares.html#s6">Module 06 §6</a>).</li>
+    <li>Choosing a setting such as \(\lambda\) with a validation set (<a href="06-least-squares.html#s5">Module 06 §5</a>).</li>
+  </ul>
+  <p><strong>Notation.</strong> Each example is a <em>feature vector</em> \(x_i\in\mathbb R^d\): a list of \(d\) measurements of one item. There are \(n\) examples. \(X\) is the \(n\times d\) matrix whose rows are \(x_i^T\). \(\mathbf 1\) is a vector of ones. A bar means an average: \(\bar x = \frac1n\sum_ix_i\) and \(\bar y = \frac1n\sum_iy_i\).</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · ★ Binary classification by LS">1 · Two classes: regularized least-squares classifiers <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>A fruit packer wants a machine that says "ripe" or "not ripe" from a sugar reading. The simplest rule is a cut-off: above some value, call it ripe. With several readings, we build a <em>score</em> instead. The score is a weighted sum of the readings plus a constant. A positive score means "yes" and a negative score means "no".</p>
+<p>How do we choose the weights? Least squares gives a quick answer. Ask the score to equal \(+1\) on every ripe example and \(-1\) on every unripe one. No straight line hits all those targets exactly. Least squares finds the weights that miss them by the least in total.</p>
+<p>Regularization adds a second wish: keep the weights small. Small weights give a gentle score that reacts less to each reading. A little of this makes the classifier steadier. Too much flattens the score so far that it stops telling the groups apart.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (linear classifier).</span> Each example \(x_i\) has a <em>label</em> \(y_i\in\{+1,-1\}\). A linear classifier has a <em>weight vector</em> \(w\in\mathbb R^d\) and a <em>bias</em> \(b\in\mathbb R\). Its score is
+  $$ f(x) = w^Tx + b, $$
+  and it predicts the class \(\operatorname{sign}f(x)\). The <em>decision boundary</em> is the set where \(f(x) = 0\): a line when \(d = 2\), a plane or hyperplane in higher dimensions. The vector \(w\) is perpendicular to the boundary.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> add up the readings with weights, add a constant, and look at the sign. The boundary is the dividing line where the score is exactly zero.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (regularized least-squares classifier).</span> For a setting \(\lambda\ge0\), choose \(w\) and \(b\) to minimize
+  $$ J(w, b) = \sum_{i=1}^n\big(w^Tx_i + b - y_i\big)^2 + \lambda\|w\|^2 = \|Xw + b\mathbf 1 - y\|^2 + \lambda\|w\|^2. $$
+  The bias \(b\) is <em>not</em> penalized. With \(\lambda = 0\) this is the plain least-squares classifier.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> make the score close to the label \(\pm1\) on every training example, but pay a price for large weights. The constant \(b\) is free.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (normal equations).</span> The minimizers of \(J\) are exactly the solutions of
+  $$ \begin{bmatrix}X^TX + \lambda I &amp; X^T\mathbf 1\\ \mathbf 1^TX &amp; n\end{bmatrix}\begin{bmatrix}w\\ b\end{bmatrix} = \begin{bmatrix}X^Ty\\ \mathbf 1^Ty\end{bmatrix}. $$
+  Written with \(A = [X\ \ \mathbf 1]\) and \(\theta = (w, b)\), this is \((A^TA + \lambda D)\theta = A^Ty\). Here \(D\) is the identity matrix with its last diagonal entry set to 0.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> it is the usual ridge system, except that the corner belonging to the bias gets no \(\lambda\). The bottom-right entry is just the number of examples.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (the bias by centering).</span> The last equation gives \(b = \bar y - w^T\bar x\). Let \(\tilde X\) be \(X\) with \(\bar x^T\) subtracted from every row. Then
+  $$ (\tilde X^T\tilde X + \lambda I)\,w = \tilde X^Ty,\qquad \tilde X^Ty = \frac{2n_+n_-}{n}\,(\mu_+ - \mu_-), $$
+  where \(n_\pm\) are the class sizes and \(\mu_\pm\) the class means. For \(\lambda &gt; 0\) the matrix is positive definite, so the solution is unique.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the bias just makes the score average out right. Once you measure everything from the data's average point, only a small \(d\times d\) system is left. Its right side points from the "no" average to the "yes" average.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (what increasing \(\lambda\) does).</span> Let \(w(\lambda), b(\lambda)\) be the solution for \(\lambda &gt; 0\).</p>
+  <ol>
+    <li><strong>Smaller weights:</strong> \(\|w(\lambda)\|\) never increases as \(\lambda\) grows, and \(w(\lambda)\to0\).</li>
+    <li><strong>Flatter scores:</strong> \(f(x) = \bar y + w^T(x - \bar x)\to\bar y\) for every \(x\). With unequal classes (\(\bar y\ne0\)), a very large \(\lambda\) predicts the larger class everywhere.</li>
+    <li><strong>A turning boundary:</strong> \(\lambda\,w(\lambda)\to\tilde X^Ty\). So the boundary's normal direction turns toward \(\mu_+ - \mu_-\), the line joining the two class means.</li>
+    <li><strong>Equal classes:</strong> if \(n_+ = n_-\), the boundary always passes through \(\bar x\). For large \(\lambda\) the rule becomes "closer class mean wins".</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> more regularization makes the score gentler. The dividing line both turns and slides. In the end only the two class averages matter, and the bigger class wins whenever the classes are unequal.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.4 (moving the data moves the classifier).</span> Shift every \(x_i\) by the same vector \(c\). The new solution is \(w' = w\) and \(b' = b - w^Tc\). So shifted points get the same predictions. This fails if \(b\) is penalized too.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> if a sensor is recalibrated by a fixed amount, the classifier just adjusts its constant. That is why we leave \(b\) out of the penalty.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Reading the picture.</span></p>
+  <ul>
+    <li>The distance from a point \(x\) to the boundary is \(|f(x)|/\|w\|\) (P3.3). A small \(\|w\|\) alone does not move the boundary. The boundary moves because the <em>direction</em> of \(w\) and the bias change.</li>
+    <li>The penalty \(\lambda\|w\|^2\) treats every weight alike. So put the features on similar scales first, for example by dividing each by its spread.</li>
+    <li>Choose \(\lambda\) by its error on a validation set (<a href="06-least-squares.html#s5">Module 06 §5</a>), not by training error. The squared training error only grows with \(\lambda\), so it always prefers \(\lambda = 0\).</li>
+    <li>With 0/1 labels instead of \(\pm1\), the same method works, but the cut-off becomes \(f(x) = 0.5\).</li>
+  </ul>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1.) The minimizers of \(J(w, b) = \|Xw + b\mathbf 1 - y\|^2 + \lambda\|w\|^2\) are the solutions of the block system above.</p></div>
+  <div class="proof-strategy">Treat \((w, b)\) as one unknown vector \(\theta\). Then \(J\) is a ridge-type error with a penalty that skips the last entry. Set its gradient to zero.</div>
+  <ol class="proof-steps">
+    <li>Stack the unknowns: \(\theta = (w, b)\) and \(A = [X\ \ \mathbf 1]\). Then \(Xw + b\mathbf 1 = A\theta\) and \(\lambda\|w\|^2 = \lambda\,\theta^TD\theta\). <div class="why">\(A\theta\) multiplies each row \((x_i^T, 1)\) by \((w, b)\), giving \(w^Tx_i + b\). The matrix \(D\) keeps the \(w\) part and drops the \(b\) part.</div></li>
+    <li>Expand: \(J = \theta^T(A^TA + \lambda D)\theta - 2\theta^TA^Ty + y^Ty\). <div class="why">Multiply out \(\|A\theta - y\|^2 = (A\theta - y)^T(A\theta - y)\) and add the penalty.</div></li>
+    <li>The gradient is \(\nabla J = 2(A^TA + \lambda D)\theta - 2A^Ty\). <div class="why">For a symmetric matrix \(M\), the gradient of \(\theta^TM\theta\) is \(2M\theta\). The gradient of \(\theta^Tv\) is \(v\).</div></li>
+    <li>\(J\) is convex, so the minimizers are exactly the points where the gradient is zero: \((A^TA + \lambda D)\theta = A^Ty\). <div class="why">\(A^TA + \lambda D\) is positive semidefinite, so \(J\) is a bowl-shaped quadratic. A bowl has no other flat points besides its bottom.</div></li>
+    <li>Write the blocks out: \(A^TA = \begin{bmatrix}X^TX &amp; X^T\mathbf 1\\ \mathbf 1^TX &amp; n\end{bmatrix}\) and \(A^Ty = \begin{bmatrix}X^Ty\\ \mathbf 1^Ty\end{bmatrix}\). <div class="why">\(\mathbf 1^T\mathbf 1 = n\). Adding \(\lambda D\) puts \(\lambda\) on the first \(d\) diagonal entries only.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Put the weights and the bias in one vector, and add a column of ones to the data matrix. Then the error is \(\|A\theta - y\|^2\) plus \(\lambda\) times the weights squared. The bias is left out of the penalty, so the penalty matrix is the identity with a zero in the last corner. Setting the gradient to zero gives \(A^TA\) plus \(\lambda D\), times \(\theta\), equals \(A^Ty\). In blocks, the top-left is \(X^TX + \lambda I\), the corner is \(n\), and the right side is \(X^Ty\) on top of the sum of the labels."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.2.) \(b = \bar y - w^T\bar x\), \((\tilde X^T\tilde X + \lambda I)w = \tilde X^Ty\), and \(\tilde X^Ty = \tfrac{2n_+n_-}{n}(\mu_+ - \mu_-)\). For \(\lambda &gt; 0\) the solution is unique.</p></div>
+  <div class="proof-strategy">Solve the last block equation for \(b\) and substitute into the first. Then evaluate \(\tilde X^Ty\) by splitting the sum into the two classes.</div>
+  <ol class="proof-steps">
+    <li>The last equation is \(\mathbf 1^TXw + nb = \mathbf 1^Ty\). Divide by \(n\): \(\bar x^Tw + b = \bar y\). <div class="why">\(\mathbf 1^TX\) adds up the rows of \(X\), which is \(n\bar x^T\). Likewise \(\mathbf 1^Ty = n\bar y\).</div></li>
+    <li>Substitute \(b = \bar y - w^T\bar x\) into the residual: \(Xw + b\mathbf 1 - y = \tilde Xw - (y - \bar y\mathbf 1)\). <div class="why">\(Xw - (w^T\bar x)\mathbf 1 = \tilde Xw\), because each row of \(\tilde X\) is \(x_i^T - \bar x^T\).</div></li>
+    <li>So \(w\) minimizes \(\|\tilde Xw - (y - \bar y\mathbf 1)\|^2 + \lambda\|w\|^2\). Its normal equations are \((\tilde X^T\tilde X + \lambda I)w = \tilde X^T(y - \bar y\mathbf 1) = \tilde X^Ty\). <div class="why">This is ordinary ridge. Also \(\tilde X^T\mathbf 1 = 0\), because the centered rows add up to zero.</div></li>
+    <li>Now \(\tilde X^Ty = \sum_iy_i(x_i - \bar x) = n_+(\mu_+ - \bar x) - n_-(\mu_- - \bar x)\). <div class="why">Split the sum: labels \(+1\) add their points, labels \(-1\) subtract theirs. A class of \(n_+\) points with mean \(\mu_+\) adds up to \(n_+\mu_+\).</div></li>
+    <li>Use \(\bar x = (n_+\mu_+ + n_-\mu_-)/n\). Then \(\mu_+ - \bar x = \tfrac{n_-}{n}(\mu_+ - \mu_-)\) and \(\mu_- - \bar x = -\tfrac{n_+}{n}(\mu_+ - \mu_-)\). So \(\tilde X^Ty = \tfrac{2n_+n_-}{n}(\mu_+ - \mu_-)\). <div class="why">The overall mean is a weighted average of the two class means. Substitute and collect terms.</div></li>
+    <li>For \(\lambda &gt; 0\): \(v^T(\tilde X^T\tilde X + \lambda I)v = \|\tilde Xv\|^2 + \lambda\|v\|^2 &gt; 0\) for every \(v\ne0\). So the matrix is invertible. <div class="why">A positive definite matrix has no zero eigenvalue. This holds even if features repeat or there are more features than examples.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The bias row of the normal equations says the average score equals the average label, so \(b = \bar y - w^T\bar x\). Put that back in, and the data appear only through their distances from the average point. That leaves an ordinary ridge problem for \(w\) alone. Its right side, \(\tilde X^Ty\), adds the 'yes' points and subtracts the 'no' points. After using the overall mean, that is a positive multiple of \(\mu_+ - \mu_-\). With \(\lambda &gt; 0\) the matrix is positive definite, so there is exactly one answer."</p></details>
+</div>
+
+<div class="proof" id="P1-3">
+  <div class="proof-claim"><p><span class="proof-id">P1.3</span> (Theorem 1.3.) As \(\lambda\) grows, \(\|w(\lambda)\|\) does not increase, \(f(x)\to\bar y\), and \(\lambda w(\lambda)\to\tilde X^Ty\). With equal classes the boundary passes through \(\bar x\).</p></div>
+  <div class="proof-strategy">Write \(\tilde X^T\tilde X\) in its eigenvector basis. Then the ridge solution splits into independent pieces, one per eigenvector, and each piece shrinks by a simple factor.</div>
+  <ol class="proof-steps">
+    <li>\(S = \tilde X^T\tilde X\) is symmetric with eigenvalues \(s_i\ge0\) and perpendicular unit eigenvectors \(q_i\). Let \(g = \tilde X^Ty\) and \(c_i = q_i^Tg\). <div class="why">The spectral theorem: a symmetric matrix has real eigenvalues and an orthonormal basis of eigenvectors. \(s_i\ge0\) because \(v^TSv = \|\tilde Xv\|^2\ge0\).</div></li>
+    <li>Then \(w(\lambda) = \sum_i\dfrac{c_i}{s_i + \lambda}\,q_i\). <div class="why">\(S + \lambda I\) has the same eigenvectors, with eigenvalues \(s_i + \lambda\). To solve, divide each component of \(g\) by its eigenvalue.</div></li>
+    <li>\(\|w(\lambda)\|^2 = \sum_i\dfrac{c_i^2}{(s_i + \lambda)^2}\). Every term shrinks as \(\lambda\) grows and tends to 0. <div class="why">Pythagoras in the orthonormal basis \(q_i\). Each denominator grows with \(\lambda\).</div></li>
+    <li>\(\lambda w(\lambda) = \sum_i\dfrac{\lambda}{s_i + \lambda}c_iq_i\to\sum_ic_iq_i = g\). <div class="why">Each factor \(\lambda/(s_i + \lambda)\) tends to 1. So for large \(\lambda\), \(w\) points almost exactly along \(g\), a positive multiple of \(\mu_+ - \mu_-\).</div></li>
+    <li>The score is \(f(x) = w^Tx + b = \bar y + w^T(x - \bar x)\). Since \(w\to0\), \(f(x)\to\bar y\) for each \(x\). <div class="why">Use \(b = \bar y - w^T\bar x\) from P1.2. If \(\bar y &lt; 0\), all scores end up negative; if \(\bar y &gt; 0\), all positive.</div></li>
+    <li>If \(n_+ = n_-\), then \(\bar y = 0\) and \(f(\bar x) = 0\) for every \(\lambda\). So the boundary passes through \(\bar x = \tfrac12(\mu_+ + \mu_-)\), and its normal turns toward \(\mu_+ - \mu_-\). <div class="why">A line through the midpoint of two points, perpendicular to the segment joining them, is the set of points equally far from both. On each side, one class mean is closer.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Work in the eigenvectors of the centered Gram matrix. There, ridge divides each component of \(\tilde X^Ty\) by its eigenvalue plus \(\lambda\). Every component shrinks as \(\lambda\) grows, so the weight vector shrinks to zero. Multiply by \(\lambda\) and each factor goes to one. So the direction of \(w\) approaches \(\tilde X^Ty\), which points from the 'no' mean to the 'yes' mean. The score is \(\bar y\) plus a term that dies away, so every score drifts to the average label. With unequal classes the bigger class takes over. With equal classes the boundary stays on the midpoint and becomes the nearest-mean rule."</p></details>
+</div>
+
+<div class="proof" id="P1-4">
+  <div class="proof-claim"><p><span class="proof-id">P1.4</span> (Theorem 1.4.) Shifting all \(x_i\) by \(c\) gives \(w' = w\), \(b' = b - w^Tc\), when \(b\) is not penalized.</p></div>
+  <div class="proof-strategy">Show that the shifted problem is the old problem in disguise.</div>
+  <ol class="proof-steps">
+    <li>For the shifted data, \(w^T(x_i + c) + b' = w^Tx_i + (b' + w^Tc)\). <div class="why">Just expand. The shift only changes the constant term.</div></li>
+    <li>So the pair \((w, b')\) on shifted data makes the same residuals as \((w, b' + w^Tc)\) on the old data. The penalty \(\lambda\|w\|^2\) is the same too. <div class="why">The penalty involves only \(w\), not \(b\).</div></li>
+    <li>Hence the shifted optimum is \(w' = w\) with \(b' + w^Tc = b\), that is \(b' = b - w^Tc\). Every shifted point gets the same score as before. <div class="why">Both problems have the same set of achievable (error, penalty) values, so they share a minimizer up to this change of constant.</div></li>
+    <li>If \(b^2\) were also penalized, step 2 fails: the penalty would change from \(b'^2\) to \((b' + w^Tc)^2\). <div class="why">So a penalized bias pulls the boundary toward the origin, and where the origin sits depends on the units (E1.3).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Shifting every point by \(c\) adds \(w^Tc\) to every score. A free bias can absorb that exactly, and the penalty never sees the bias. So the same \(w\) is still best, the bias moves by \(-w^Tc\), and every prediction is unchanged. If you also penalized the bias, absorbing the shift would cost something, and the answer would depend on where you put the origin."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> One reading, by hand: a cut-off for ripe fruit</h4>
+  <p>Five fruits have sugar readings 8, 10 and 12 (not ripe, label \(-1\)) and 15 and 20 (ripe, label \(+1\)). We fit \(f(x) = wx + b\) for three values of \(\lambda\).</p>
+  <ol>
+    <li>First, the averages. \(\bar x = 65/5 = 13\) and \(\bar y = (2 - 3)/5 = -0.2\).</li>
+    <li>Next, the two centered sums from Theorem 1.2. With one feature, the matrix is the number \(S = \sum(x_i - \bar x)^2 = 25 + 9 + 1 + 4 + 49 = 88\). The right side is \(g = \sum(x_i - \bar x)y_i = 5 + 3 + 1 + 2 + 7 = 18\).</li>
+    <li>Check \(g\) with the class means \(\mu_+ = 17.5\) and \(\mu_- = 10\): \(\tfrac{2\cdot2\cdot3}{5}(17.5 - 10) = 2.4\times7.5 = 18\).</li>
+    <li>So \(w = 18/(88 + \lambda)\) and \(b = -0.2 - 13w\). The cut-off is where the score is zero: \(t = -b/w = 13 + 0.2/w\).</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th>\(\lambda\)</th><th>\(w\)</th><th>\(b\)</th><th>cut-off \(t\)</th><th>score of the fruit at 15</th><th>training errors</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>0.2045</td><td>−2.8591</td><td>13.98</td><td>0.2091</td><td>0</td></tr>
+      <tr><td>50</td><td>0.1304</td><td>−1.8957</td><td>14.53</td><td>0.0609</td><td>0</td></tr>
+      <tr><td>200</td><td>0.0625</td><td>−1.0125</td><td>16.20</td><td>−0.0750</td><td>1</td></tr>
+    </tbody>
+  </table></div>
+  <p>Read the table. As \(\lambda\) grows, \(w\) shrinks and the cut-off slides <em>toward the ripe side</em>. That happens because unripe fruit is the bigger class, so \(\bar y &lt; 0\) (Theorem 1.3). The cut-off reaches 15 at \(\lambda = 92\). Beyond that, the ripe fruit at 15 is called unripe.</p>
+</div>
+
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> Two readings: a fault detector for four values of \(\lambda\)</h4>
+  <p>Eight machines report a vibration level \(x_1\) and a temperature level \(x_2\), both rescaled to similar ranges. Three machines later turned out faulty (label \(+1\)); five were fine (label \(-1\)).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>machine</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+    <tbody>
+      <tr><td class="l">vibration \(x_1\)</td><td>1.2</td><td>2</td><td>0.8</td><td>3</td><td>2.4</td><td>3.6</td><td>5</td><td>4.4</td></tr>
+      <tr><td class="l">temperature \(x_2\)</td><td>1</td><td>1.6</td><td>4</td><td>2.2</td><td>0.5</td><td>3.4</td><td>3</td><td>5.6</td></tr>
+      <tr><td class="l">label</td><td>−1</td><td>−1</td><td>−1</td><td>−1</td><td>−1</td><td>+1</td><td>+1</td><td>+1</td></tr>
+    </tbody>
+  </table></div>
+  <ol>
+    <li>First, build the pieces of Theorem 1.1. \(X^TX = \begin{bmatrix}78.16 &amp; 67.28\\ 67.28 &amp; 76.57\end{bmatrix}\), \(X^T\mathbf 1 = (22.4,\ 21.3)\), \(n = 8\), \(X^Ty = (3.6,\ 2.7)\) and \(\mathbf 1^Ty = -2\).</li>
+    <li>So the normal equations are
+    $$ \begin{bmatrix}78.16 + \lambda &amp; 67.28 &amp; 22.4\\ 67.28 &amp; 76.57 + \lambda &amp; 21.3\\ 22.4 &amp; 21.3 &amp; 8\end{bmatrix}\begin{bmatrix}w_1\\ w_2\\ b\end{bmatrix} = \begin{bmatrix}3.6\\ 2.7\\ -2\end{bmatrix}. $$</li>
+    <li>Then solve the system for each \(\lambda\). Count how many training machines land on the wrong side.</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th>\(\lambda\)</th><th>\(w_1\)</th><th>\(w_2\)</th><th>\(b\)</th><th>\(\|w\|\)</th><th>score of machine 6</th><th>training errors</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>0.4890</td><td>0.2160</td><td>−2.1942</td><td>0.5346</td><td>0.3005</td><td>0</td></tr>
+      <tr><td>4</td><td>0.3902</td><td>0.2114</td><td>−1.9054</td><td>0.4438</td><td>0.2181</td><td>0</td></tr>
+      <tr><td>40</td><td>0.1501</td><td>0.1149</td><td>−0.9762</td><td>0.1890</td><td>−0.0452</td><td>1</td></tr>
+      <tr><td>400</td><td>0.0218</td><td>0.0187</td><td>−0.3609</td><td>0.0287</td><td>−0.2188</td><td>3</td></tr>
+    </tbody>
+  </table></div>
+  <ol start="4">
+    <li>Compare the decisions with \(\lambda = 0\). Small \(\lambda\) (here 4) changes the weights but no decision. Machine 6 is the faulty machine closest to the boundary. Its score crosses zero near \(\lambda = 28.34\), so at \(\lambda = 40\) it is missed.</li>
+    <li>At \(\lambda = 400\) every machine is called "fine". The fine machines are the bigger class (\(\bar y = -0.25\)), so they take over (Theorem 1.3).</li>
+    <li>Look at the weights. Both shrink, but \(w_1\) shrinks faster than \(w_2\). So the boundary does not just slide; it also turns. E1.4 tracks that turn.</li>
+  </ol>
+</div>
+
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> Why the bias stays out of the penalty</h4>
+  <p>Suppose both sensors of E1.2 are recalibrated to read 10 units higher. Every point moves by \(c = (10, 10)\). Nothing real has changed, so a good method should give the same decisions. We compare a free bias with a penalized bias, both at \(\lambda = 4\).</p>
+  <ol>
+    <li>First, the free bias (Definition 1.2). On the original data, \((w_1, w_2, b) = (0.3902, 0.2114, -1.9054)\). On the shifted data the weights are identical and \(b = -7.9212\).</li>
+    <li>Check with Theorem 1.4: \(b - w^Tc = -1.9054 - 10(0.3902 + 0.2114) = -7.9212\). Both versions make 0 training errors.</li>
+    <li>Now penalize \(b^2\) as well. On the original data the solution is \((0.1463, 0.0520, -0.5321)\), with 1 training error.</li>
+    <li>On the shifted data it becomes \((0.0386, -0.0386, -0.1708)\), with 3 errors: every faulty machine is called fine. The penalty drags \(b\) toward 0, and the data now sit far from the origin.</li>
+  </ol>
+  <p>The lesson: a penalized bias makes the answer depend on the units of the sensors. Leaving it free removes that dependence.</p>
+</div>
+
+<div class="example" id="E1-4">
+  <h4><span class="tag">E1.4</span> Large \(\lambda\): the boundary turns toward the class means</h4>
+  <p>We keep the data of E1.2 and watch the <em>direction</em> of \(w\) as \(\lambda\) grows.</p>
+  <ol>
+    <li>First, the target direction. The class means are \(\mu_+ = (4.3333, 4)\) and \(\mu_- = (1.88, 1.86)\), so \(\mu_+ - \mu_- = (2.4533, 2.14)\).</li>
+    <li>Theorem 1.2 says \(\tilde X^Ty = \tfrac{2\cdot3\cdot5}{8}(\mu_+ - \mu_-) = 3.75\,(\mu_+ - \mu_-) = (9.2,\ 8.025)\).</li>
+    <li>Next, track \(\lambda w(\lambda)\) and the angle between \(w\) and \(\mu_+ - \mu_-\):</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th>\(\lambda\)</th><th>\(\lambda w(\lambda)\)</th><th>angle to \(\mu_+ - \mu_-\)</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>(0, 0)</td><td>17.27°</td></tr>
+      <tr><td>4</td><td>(1.5607, 0.8457)</td><td>12.65°</td></tr>
+      <tr><td>40</td><td>(6.0044, 4.5963)</td><td>3.66°</td></tr>
+      <tr><td>400</td><td>(8.7204, 7.4867)</td><td>0.45°</td></tr>
+      <tr><td>4000</td><td>(9.1495, 7.9680)</td><td>0.05°</td></tr>
+    </tbody>
+  </table></div>
+  <ol start="4">
+    <li>So \(\lambda w\) approaches \((9.2, 8.025)\) and the angle goes to 0, as Theorem 1.3 predicts.</li>
+    <li>Finally, the scores. At \(\lambda = 4000\) all eight scores lie between −0.2570 and −0.2405, close to \(\bar y = -0.25\). The classifier has stopped looking at the readings.</li>
+  </ol>
+  <p>With equal class sizes the story ends differently: the boundary would stay on the midpoint \(\bar x\) and become the nearest-mean rule (PP3).</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-lscb"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · ★ Two-class LS classifiers">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Why is the bias \(b\) usually left out of the penalty \(\lambda\|w\|^2\)?</p>
+    <ol class="opts"><li>Because \(b\) is always zero</li><li>Because penalizing it makes the system singular</li><li>So that shifting all the data by a fixed vector does not change the predictions</li><li>Because \(b\) has no effect on the boundary</li></ol>
+    <div class="explain">Theorem 1.4: with a free bias, a shift is absorbed exactly by \(b\). A penalized bias pulls the boundary toward the origin (E1.3).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.2" data-tol="0.001">
+    <p>One feature, centered sums \(S = 40\) and \(g = 12\). What is \(w\) when \(\lambda = 20\)?</p>
+    <div class="explain">\(w = g/(S + \lambda) = 12/60 = 0.2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-0.5" data-tol="0.001">
+    <p>Same problem with \(\bar x = 5\) and \(\bar y = 0.5\). What is \(b\)?</p>
+    <div class="explain">\(b = \bar y - w\bar x = 0.5 - 0.2\times5 = -0.5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2.5" data-tol="0.001">
+    <p>Same problem. Where is the cut-off, the value of \(x\) where the score is 0?</p>
+    <div class="explain">\(t = -b/w = 0.5/0.2 = 2.5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-0.5" data-tol="0.001">
+    <p>\(w = (2, -1)\) and \(b = 0.5\). What is the score of \(x = (1, 3)\)?</p>
+    <div class="explain">\(2\cdot1 - 1\cdot3 + 0.5 = -0.5\). Negative, so the prediction is \(-1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.4" data-tol="0.001">
+    <p>A training set has 7 examples labeled \(+1\) and 3 labeled \(-1\). What is \(\bar y\)?</p>
+    <div class="explain">\((7 - 3)/10 = 0.4\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Same training set. What happens to the predictions as \(\lambda\to\infty\)?</p>
+    <ol class="opts"><li>Every point is predicted \(+1\)</li><li>Every point is predicted \(-1\)</li><li>Predictions follow the nearest class mean</li><li>Nothing changes</li></ol>
+    <div class="explain">Every score tends to \(\bar y = 0.4 &gt; 0\) (Theorem 1.3), so the bigger class wins everywhere.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Six examples are labeled \(+1\) and two are labeled \(-1\). By what factor is \(\tilde X^Ty\) a multiple of \(\mu_+ - \mu_-\)?</p>
+    <div class="explain">\(2n_+n_-/n = 2\cdot6\cdot2/8 = 3\) (Theorem 1.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="12" data-tol="0.001">
+    <p>There are 12 training examples. What is the bottom-right entry of the matrix in the normal equations?</p>
+    <div class="explain">It is \(\mathbf 1^T\mathbf 1 = n = 12\), with no \(\lambda\) because the bias is not penalized.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which statement is always true as \(\lambda\) increases?</p>
+    <ol class="opts"><li>The number of training errors never increases</li><li>\(\|w\|\) never increases</li><li>The boundary moves parallel to itself</li><li>\(b\) tends to 0</li></ol>
+    <div class="explain">P1.3 shows \(\|w\|\) shrinks. Training errors can rise (E1.2), the boundary also turns (E1.4), and \(b\) tends to \(\bar y\), not 0.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Two features are exact copies of each other. What goes wrong with \(\lambda = 0\), and what fixes it?</p>
+    <ol class="opts"><li>Nothing goes wrong</li><li>The labels must be changed to 0/1</li><li>The bias becomes infinite</li><li>\(\tilde X^T\tilde X\) is singular, so there are many solutions; any \(\lambda &gt; 0\) makes the solution unique</li></ol>
+    <div class="explain">Repeated columns make \(\tilde X\) lose rank. Adding \(\lambda I\) makes the matrix positive definite (P1.2, last step).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>The two classes have equal size. What does the classifier become as \(\lambda\to\infty\)?</p>
+    <ol class="opts"><li>"Closer class mean wins": the boundary is the perpendicular bisector of the two means</li><li>"Always predict \(+1\)"</li><li>The plain least-squares classifier</li><li>A random guess</li></ol>
+    <div class="explain">\(\bar y = 0\) keeps the boundary on \(\bar x\), the midpoint of the means. Its normal turns toward \(\mu_+ - \mu_-\) (Theorem 1.3).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Turn a two-class problem into a least-squares problem. What are the unknowns, the targets and the matrix?</summary>
+    <p class="outline">Outline</p><ul><li>Labels \(\pm1\) are the targets.</li><li>Unknowns: weights \(w\) and bias \(b\).</li><li>Matrix \([X\ \ \mathbf 1]\); predict with the sign of the score.</li></ul></details></li>
+  <li><details><summary>Derive the normal equations of the regularized classifier.</summary>
+    <p class="outline">Outline</p><ul><li>Stack \(\theta = (w, b)\), \(A = [X\ \ \mathbf 1]\).</li><li>Penalty \(\lambda\theta^TD\theta\), with \(D\) skipping the bias.</li><li>Gradient zero: \((A^TA + \lambda D)\theta = A^Ty\); write the blocks.</li></ul></details></li>
+  <li><details><summary>Explain how to get rid of the bias and what is left.</summary>
+    <p class="outline">Outline</p><ul><li>Bias row: average score equals average label.</li><li>\(b = \bar y - w^T\bar x\).</li><li>Centered ridge system \((\tilde X^T\tilde X + \lambda I)w = \tilde X^Ty\).</li></ul></details></li>
+  <li><details><summary>Describe what increasing \(\lambda\) does to \(w\), the scores and the boundary.</summary>
+    <p class="outline">Outline</p><ul><li>\(\|w\|\) shrinks; scores flatten toward \(\bar y\).</li><li>The boundary turns toward the perpendicular of \(\mu_+ - \mu_-\).</li><li>It also slides; unequal classes: the bigger class takes over.</li></ul></details></li>
+  <li><details><summary>Why does \(\tilde X^Ty\) point from one class mean to the other?</summary>
+    <p class="outline">Outline</p><ul><li>Add the centered "yes" points, subtract the "no" points.</li><li>Use \(\bar x\) as a weighted average of the class means.</li><li>Result: \(\tfrac{2n_+n_-}{n}(\mu_+ - \mu_-)\).</li></ul></details></li>
+  <li><details><summary>Why should the bias not be penalized? Give an example.</summary>
+    <p class="outline">Outline</p><ul><li>A shift of the data should not change predictions.</li><li>A free bias absorbs the shift exactly.</li><li>A penalized bias pulls toward the origin; recalibrated sensors change the answer (E1.3).</li></ul></details></li>
+  <li><details><summary>How would you choose \(\lambda\) in practice?</summary>
+    <p class="outline">Outline</p><ul><li>Scale the features first.</li><li>Try a range of \(\lambda\) values on a log scale.</li><li>Pick the one with the lowest validation error, not training error.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Forgetting the column of ones, so the boundary must pass through the origin. <span class="fix-l">Fix:</span> Always include a bias. Without it, the answer depends on where the origin happens to be.</li>
+  <li><span class="wrong-l">Wrong:</span> Putting \(\lambda\) in every diagonal entry, including the bias corner. <span class="fix-l">Fix:</span> The bias corner holds \(n\) with no \(\lambda\). Otherwise the result depends on the units (E1.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Using 0/1 labels and still predicting with the sign of the score. <span class="fix-l">Fix:</span> With 0/1 targets the cut-off is 0.5. With \(\pm1\) targets it is 0.</li>
+  <li><span class="wrong-l">Wrong:</span> "Bigger \(\lambda\) only makes the boundary wider and safer." <span class="fix-l">Fix:</span> Bigger \(\lambda\) turns and slides the boundary. With unequal classes it eventually calls everything the bigger class (E1.2).</li>
+  <li><span class="wrong-l">Wrong:</span> Picking \(\lambda\) by training error. <span class="fix-l">Fix:</span> The squared training error is always smallest at \(\lambda = 0\), so it can never justify regularizing. Use a validation set.</li>
+  <li><span class="wrong-l">Wrong:</span> Regularizing features measured on very different scales. <span class="fix-l">Fix:</span> The penalty treats all weights alike. Rescale features to similar spreads first.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · ★ One-vs-all for many classes">2 · Many classes: one-vs-all least squares <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Picture a sorting line with three bins: plastic, glass and metal. Hire three judges. Each judge answers only one question: "Is this item mine?" Each one gives a score, high for "surely mine" and low for "surely not". The item goes to the judge with the highest score.</p>
+<p>Each judge is a two-class classifier from §1: "my class" against "all the others". That is why the method is called <em>one-vs-all</em> (or one-vs-rest). We train each judge by least squares with target 1 for its own items and 0 for everyone else's.</p>
+<p>Two things can go wrong. Two judges may give exactly the same top score: a <em>tie</em>. And one judge may never shout loudest anywhere, even on its own items: that class is <em>masked</em>. Both are easier to understand once you see that every judge's score is a tilted flat surface.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (one-hot targets).</span> There are \(K\) classes. For class \(k\), the target vector \(y^{(k)}\in\mathbb R^n\) has entry \(y^{(k)}_i = 1\) if example \(i\) belongs to class \(k\), and 0 otherwise. The \(n\times K\) <em>target matrix</em> is \(Y = [y^{(1)}\ \cdots\ y^{(K)}]\). Each row of \(Y\) has a single 1.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> for each class, write a 1 next to its own examples and a 0 next to all others. "One-hot" means exactly one 1 per row.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.2 (one-vs-all least-squares classifier).</span> For each class \(k\), fit a score \(f_k(x) = w_k^Tx + b_k\) by solving
+  $$ \min_{w_k,\,b_k}\ \|Xw_k + b_k\mathbf 1 - y^{(k)}\|^2\qquad(\text{optionally}\ +\lambda\|w_k\|^2). $$
+  To classify a new \(x\), use the <em>argmax rule</em>: predict the class \(k\) with the largest \(f_k(x)\). A <em>tie</em> happens when two or more classes share the largest score.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> train one yes/no scorer per class. Then let the most confident scorer win.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (one matrix, many right-hand sides).</span> Let \(A = [X\ \ \mathbf 1]\) and \(\Theta = [\theta_1\ \cdots\ \theta_K]\) with \(\theta_k = (w_k, b_k)\). The \(K\) problems separate, and together their normal equations are
+  $$ A^TA\,\Theta = A^TY. $$
+  So one factorization of \(A^TA\) (or one QR of \(A\)) serves all \(K\) classes.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> every judge uses the same data matrix. Only the targets differ, so you set up the system once and solve it for several right-hand sides.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (scores add up to one).</span> With an unpenalized bias in every \(f_k\),
+  $$ f_1(x) + f_2(x) + \dots + f_K(x) = 1\qquad\text{for every } x. $$
+  This also holds with the penalty \(\lambda\|w_k\|^2\), as long as the biases are free.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the scores always share out exactly 1 between the classes. If one goes up, others must go down. But a share can be negative or above 1, so the scores are not probabilities.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (scores at the centre).</span> At the average point \(\bar x\) of all training examples, \(f_k(\bar x) = n_k/n\), the fraction of examples in class \(k\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> in the middle of the data, each judge's score is just how common its class is. Moving away from the middle, the scores tilt.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.4 (decision regions).</span> The region where class \(k\) wins,
+  $$ R_k = \{x : f_k(x)\ge f_j(x)\ \text{for all } j\}, $$
+  is the intersection of \(K - 1\) half-planes (half-spaces), so it is convex. Two regions meet along pieces of the lines \(f_j = f_k\). Ties happen only on these boundaries. Where all \(K\) scores are equal, each equals \(1/K\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> each class owns one convex patch, with straight edges. You only get a tie exactly on an edge. When every class ties, they share the 1 equally.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.5 (\(\pm1\) targets give the same decisions).</span> If you use targets \(+1\) and \(-1\) instead of 1 and 0, each new score equals \(2f_k(x) - 1\). So the argmax, and every prediction, is unchanged.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> doubling all scores and subtracting 1 does not change which one is largest.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Breaking ties.</span> Ties need a rule, decided before you see the data. Common choices:</p>
+  <ul>
+    <li>pick the tied class with the smallest index (simple and repeatable);</li>
+    <li>pick one of the tied classes at random;</li>
+    <li>say "not sure" and pass the item to a person or a second test.</li>
+  </ul>
+  <p>With measured, real-valued features an exact tie is rare: the boundaries are thin lines. But near-ties are common, and a small score gap means a shaky decision.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Reasoning about a new point without computing.</span> You can often predict the winner from the setup alone.</p>
+  <ul>
+    <li>Each \(f_k\) is a tilted flat surface fitted to height 1 over class \(k\) and height 0 elsewhere. It rises in the direction from the other classes toward class \(k\).</li>
+    <li>At the overall centre \(\bar x\), the scores are the class fractions (Theorem 2.3). From there, every score changes in a straight line as you move.</li>
+    <li>So a point deep inside one class's cluster, and away from the others, usually goes to that class. A point between two clusters is a close call between those two.</li>
+    <li>Be careful when three or more classes lie along a line. The middle class may be masked (E2.4).</li>
+  </ul>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.3 (masking).</span> A class is <em>masked</em> if its score is never the strict maximum, or wins only on a region that misses most of its own examples.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a flat surface cannot form a hill in the middle. So a class squeezed between two others can lose everywhere, even on its own items.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.1.) The \(K\) one-vs-all problems separate, and their normal equations together are \(A^TA\,\Theta = A^TY\).</p></div>
+  <div class="proof-strategy">Write the total error over all classes as one sum. Each piece involves only one class's unknowns.</div>
+  <ol class="proof-steps">
+    <li>The total error is \(\|A\Theta - Y\|_F^2 = \sum_k\|A\theta_k - y^{(k)}\|^2\). <div class="why">The Frobenius norm squared adds the squares column by column. Column \(k\) of \(A\Theta - Y\) is \(A\theta_k - y^{(k)}\).</div></li>
+    <li>Term \(k\) depends only on \(\theta_k\). So minimizing the sum means minimizing each term on its own. <div class="why">Changing \(\theta_1\) cannot affect the error of class 2. Separate unknowns, separate problems.</div></li>
+    <li>Each term has normal equations \(A^TA\,\theta_k = A^Ty^{(k)}\). <div class="why">Plain least squares with matrix \(A\) and target \(y^{(k)}\) (Module 06 §2).</div></li>
+    <li>Put the \(K\) columns side by side: \(A^TA\,\Theta = A^TY\). <div class="why">Matrix times a matrix is the matrix times each column.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The error of the whole classifier is the sum of the errors of the \(K\) judges. Each judge's error involves only that judge's weights. So the problems separate, and each one is ordinary least squares with the same matrix \(A\) and its own 0/1 target. Writing the \(K\) normal equations side by side gives \(A^TA\) times \(\Theta\) equals \(A^TY\). You factor \(A^TA\) once and reuse it."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorems 2.2 and 2.5.) \(\sum_kf_k(x) = 1\) for every \(x\). With \(\pm1\) targets, each score becomes \(2f_k - 1\).</p></div>
+  <div class="proof-strategy">The least-squares solution depends linearly on the target. So adding the targets adds the solutions. The targets add up to the all-ones vector, which a bias fits perfectly.</div>
+  <ol class="proof-steps">
+    <li>When the solution is unique, \(\theta(y) = (A^TA)^{-1}A^Ty\) is linear in \(y\): \(\theta(y + y') = \theta(y) + \theta(y')\) and \(\theta(cy) = c\,\theta(y)\). <div class="why">It is a fixed matrix times \(y\). (With ridge, the matrix is \((A^TA + \lambda D)^{-1}A^T\); still linear.)</div></li>
+    <li>\(\sum_ky^{(k)} = \mathbf 1\), so \(\sum_k\theta_k = \theta(\mathbf 1)\). <div class="why">Each row of \(Y\) has exactly one 1. Adding the columns gives a 1 in every row.</div></li>
+    <li>\(\theta(\mathbf 1) = (w, b) = (0, 1)\). <div class="why">With \(w = 0\) and \(b = 1\), the score is 1 at every example. The error is zero and the penalty is zero (it involves only \(w\)). Nothing can do better.</div></li>
+    <li>So \(\sum_kf_k(x) = (\sum_kw_k)^Tx + \sum_kb_k = 0^Tx + 1 = 1\). <div class="why">Scores are linear in \(\theta\), so the sum of the scores is the score of the summed parameters.</div></li>
+    <li>For \(\pm1\) targets: \(2y^{(k)} - \mathbf 1\). By linearity the solution is \(2\theta_k - \theta(\mathbf 1)\), so the score is \(2f_k(x) - 1\). <div class="why">The map \(s\mapsto2s - 1\) is increasing, so the largest score stays the largest.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The least-squares answer is a fixed matrix times the target, so it is linear in the target. The 0/1 targets of all the classes add up to the vector of ones. A bias of one with zero weights fits that perfectly, with no penalty. So the parameters add up to zero weights and bias one, and the scores add up to one everywhere. The same linearity shows that \(\pm1\) targets just give two times the score minus one, which keeps the same winner."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.3.) \(f_k(\bar x) = n_k/n\).</p></div>
+  <div class="proof-strategy">Reuse the bias equation from §1: the average score equals the average target.</div>
+  <ol class="proof-steps">
+    <li>The bias row of the normal equations gives \(b_k = \bar y^{(k)} - w_k^T\bar x\). <div class="why">Same step as P1.2, with target \(y^{(k)}\) instead of \(y\).</div></li>
+    <li>So \(f_k(\bar x) = w_k^T\bar x + b_k = \bar y^{(k)}\). <div class="why">The \(w_k^T\bar x\) terms cancel.</div></li>
+    <li>\(\bar y^{(k)}\) is the average of a 0/1 vector with \(n_k\) ones: \(n_k/n\). <div class="why">Add the ones and divide by \(n\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"A fit with a free bias always passes through the average point at the average target. For class \(k\), the target is 1 on its own examples and 0 elsewhere, so its average is the class fraction. So at the centre of the data, each score is just how common the class is. That is a handy starting point when you reason about a new point."</p></details>
+</div>
+
+<div class="proof" id="P2-4">
+  <div class="proof-claim"><p><span class="proof-id">P2.4</span> (Theorem 2.4.) Each region \(R_k\) is convex, and ties occur only on the lines \(f_j = f_k\).</p></div>
+  <div class="proof-strategy">"Class \(k\) beats class \(j\)" is a linear inequality. A region defined by several linear inequalities is convex.</div>
+  <ol class="proof-steps">
+    <li>\(f_k(x)\ge f_j(x)\) means \((w_k - w_j)^Tx + (b_k - b_j)\ge0\). That is a half-plane (if \(w_k\ne w_j\)). <div class="why">The difference of two affine functions is affine. Its zero set is a line, and one side of it is a half-plane.</div></li>
+    <li>\(R_k\) is the intersection of these half-planes over the \(K - 1\) other classes. <div class="why">Class \(k\) wins exactly when it beats every other class.</div></li>
+    <li>Half-planes are convex, and an intersection of convex sets is convex. <div class="why">If two points satisfy a linear inequality, so does every point on the segment between them. That holds for each inequality at once.</div></li>
+    <li>A tie between \(j\) and \(k\) means \(f_j(x) = f_k(x)\), which is a point on that line. If all \(K\) tie, each score equals \(1/K\) by Theorem 2.2. <div class="why">\(K\) equal numbers that add up to 1 must each be \(1/K\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Class \(k\) beating class \(j\) is one linear inequality, because the difference of two scores is a linear function plus a constant. So it is a half-plane. Class \(k\) wins where it beats all the others, which is an intersection of half-planes: a convex region with straight edges. Ties happen only where two scores are equal, which is on one of those lines. And where all \(K\) tie, they share 1 equally, so each is \(1/K\)."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> A three-bin sorter: fit all three scores at once</h4>
+  <p>A sorting line measures two scaled readings for each item: density \(x_1\) and conductivity \(x_2\). Eleven labeled items:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>item</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th></tr></thead>
+    <tbody>
+      <tr><td class="l">density \(x_1\)</td><td>1</td><td>1.5</td><td>2</td><td>0.5</td><td>4</td><td>5</td><td>4.5</td><td>3</td><td>4</td><td>2.5</td><td>3.5</td></tr>
+      <tr><td class="l">conductivity \(x_2\)</td><td>1</td><td>0.5</td><td>1.5</td><td>2</td><td>1</td><td>0.5</td><td>2</td><td>4</td><td>5</td><td>5</td><td>4.5</td></tr>
+      <tr><td class="l">class</td><td>P</td><td>P</td><td>P</td><td>P</td><td>G</td><td>G</td><td>G</td><td>M</td><td>M</td><td>M</td><td>M</td></tr>
+    </tbody>
+  </table></div>
+  <p>P = plastic (4 items), G = glass (3 items), M = metal (4 items).</p>
+  <ol>
+    <li>First, set up the shared matrix. Row \(i\) of \(A\) is \((x_{i1}, x_{i2}, 1)\). Then
+    $$ A^TA = \begin{bmatrix}112.25 &amp; 81.5 &amp; 31.5\\ 81.5 &amp; 99 &amp; 27\\ 31.5 &amp; 27 &amp; 11\end{bmatrix},\qquad A^TY = \begin{bmatrix}5 &amp; 13.5 &amp; 13\\ 5 &amp; 3.5 &amp; 18.5\\ 4 &amp; 3 &amp; 4\end{bmatrix}. $$
+    Column \(k\) of \(A^TY\) adds up the rows of \(A\) that belong to class \(k\). Its last entry is the class size.</li>
+    <li>Next, solve \(A^TA\,\Theta = A^TY\) (Theorem 2.1). Each column of \(\Theta\) is one class's \((w_1, w_2, b)\):</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">class</th><th>\(w_1\) (density)</th><th>\(w_2\) (conductivity)</th><th>\(b\)</th></tr></thead>
+    <tbody>
+      <tr><td class="l">plastic</td><td>−0.2714</td><td>−0.1125</td><td>1.4172</td></tr>
+      <tr><td class="l">glass</td><td>0.2512</td><td>−0.1501</td><td>−0.0780</td></tr>
+      <tr><td class="l">metal</td><td>0.0203</td><td>0.2627</td><td>−0.3392</td></tr>
+    </tbody>
+  </table></div>
+  <ol start="3">
+    <li>Read the signs. Plastic's score falls with both readings. Glass's score rises with density and falls with conductivity. Metal's score rises with conductivity. That matches where the clusters sit.</li>
+    <li>Check Theorem 2.2. Before rounding, the three columns add up to exactly \((0, 0, 1)\): zero weights and bias one.</li>
+    <li>Finally, score every training item and take the largest:</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th>item</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th></tr></thead>
+    <tbody>
+      <tr><td class="l">\(f_P\)</td><td><strong>1.033</strong></td><td><strong>0.954</strong></td><td><strong>0.705</strong></td><td><strong>1.056</strong></td><td>0.219</td><td>0.004</td><td>−0.029</td><td>0.153</td><td>−0.231</td><td>0.176</td><td>−0.039</td></tr>
+      <tr><td class="l">\(f_G\)</td><td>0.023</td><td>0.224</td><td>0.199</td><td>−0.253</td><td><strong>0.777</strong></td><td><strong>1.103</strong></td><td><strong>0.752</strong></td><td>0.075</td><td>0.176</td><td>−0.201</td><td>0.125</td></tr>
+      <tr><td class="l">\(f_M\)</td><td>−0.056</td><td>−0.177</td><td>0.095</td><td>0.196</td><td>0.005</td><td>−0.106</td><td>0.277</td><td><strong>0.772</strong></td><td><strong>1.055</strong></td><td><strong>1.025</strong></td><td><strong>0.914</strong></td></tr>
+    </tbody>
+  </table></div>
+  <p>All 11 items are sorted correctly. Each column adds up to 1. Notice the scores outside \([0, 1]\), such as 1.103 and −0.253: these are not probabilities.</p>
+</div>
+
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> A new item: reason first, then check</h4>
+  <p>A new item reads \(x = (3.5, 2.5)\). Before computing any score, predict its bin.</p>
+  <ol>
+    <li>First, locate the clusters. The class centres are plastic \((1.25, 1.25)\), glass \((4.5, 1.1667)\) and metal \((3.25, 4.625)\). The new item's distances to them are 2.5739, 1.6667 and 2.1397. It is nearest to glass, with metal second.</li>
+    <li>Next, use the signs of the weights. Compared with the overall centre \(\bar x = (2.8636, 2.4545)\), the item has higher density and about the same conductivity. Higher density lowers plastic, raises glass and barely moves metal.</li>
+    <li>Start from the centre scores. By Theorem 2.3 they are the class fractions: \(4/11 = 0.3636\), \(3/11 = 0.2727\) and \(4/11 = 0.3636\).</li>
+    <li>So the guess is: glass, narrowly ahead of metal, with plastic far behind.</li>
+    <li>Now check. The move from the centre is \((0.6364, 0.0455)\). The scores change by \(w_k^T\)(move) = \((-0.1778,\ 0.1530,\ 0.0248)\).</li>
+    <li>So the scores are \(f_P = 0.1858\), \(f_G = 0.4257\), \(f_M = 0.3885\). Glass wins, but only by 0.04. The guess was right, and so was the warning that it is close.</li>
+  </ol>
+</div>
+
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> Where ties happen</h4>
+  <p>We use the three scores from E2.1.</p>
+  <ol>
+    <li>First, write each "who beats whom" line (Theorem 2.4). Subtract the rows of the table in E2.1:
+      <ul>
+        <li>\(f_P - f_G = -0.5226x_1 + 0.0376x_2 + 1.4951\);</li>
+        <li>\(f_G - f_M = 0.2309x_1 - 0.4128x_2 + 0.2612\);</li>
+        <li>\(f_P - f_M = -0.2917x_1 - 0.3752x_2 + 1.7564\).</li>
+      </ul></li>
+    <li>Next, find the point where all three tie. Set the first two differences to zero and solve the \(2\times2\) system. The answer is \(x = (3.0284, 2.3265)\). There each score is 0.3333, exactly \(1/3\) as Theorem 2.4 says.</li>
+    <li>Then find a two-way tie. On the plastic/glass line at height \(x_2 = 1\), solve \(f_P = f_G\) for \(x_1\): \(x_1 = 2.9329\). The scores are \(0.5085,\ 0.5085,\ -0.0170\), a tie between plastic and glass.</li>
+    <li>Finally, decide what to do. An item landing exactly there needs the tie rule chosen in advance. Points nearby are not exact ties, but their decisions are fragile.</li>
+  </ol>
+  <p>The three boundary lines all pass through the triple point. From there, three straight edges separate the three convex regions.</p>
+</div>
+
+<div class="example" id="E2-4">
+  <h4><span class="tag">E2.4</span> Masking: a class in the middle never wins</h4>
+  <p>A weather service labels days as cold, mild or hot from the day's top temperature (°C). Training days: cold at −2, 1, 4; mild at 11, 14, 17; hot at 24, 27, 30.</p>
+  <ol>
+    <li>First, fit straight-line scores \(f_k(t) = w_kt + b_k\). The results are \(f_{\text{cold}} = 0.8446 - 0.0365t\), \(f_{\text{mild}} = 0.3333\) and \(f_{\text{hot}} = -0.1779 + 0.0365t\).</li>
+    <li>Why is the mild score flat? The mean temperature is 14. The mild days sit at 14 − 3, 14 and 14 + 3, symmetric around it. So the best line for the mild targets has slope 0 and height \(3/9\).</li>
+    <li>Now score the mild days. At 11: \((0.4429, 0.3333, 0.2238)\), so <em>cold</em> wins. At 17: hot wins. At 14 all three tie at 0.3333. Mild never strictly wins. It is masked.</li>
+    <li>The fix: give the scores a way to curve. Add the feature \(t^2\), so \(f_k(t) = w_kt + v_kt^2 + b_k\). Least squares now fits a parabola per class.</li>
+    <li>The mild score becomes a hill: \(f_{\text{mild}} = 0.0131 + 0.1160t - 0.0041t^2\). At 14 the scores are \((0.0876, 0.8247, 0.0876)\).</li>
+    <li>Mild now wins for \(t\) between 5.66 and 22.34, and all 9 days are classified correctly.</li>
+  </ol>
+  <p>The model is still linear in its unknowns, so it is still least squares. Only the features changed.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-ova"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · ★ One-vs-all least squares">
+  <div class="q" data-type="num" data-answer="0.25" data-tol="0.001">
+    <p>20 training examples, 5 of them in class \(k\). What is \(f_k(\bar x)\), the score at the average point?</p>
+    <div class="explain">Theorem 2.3: \(n_k/n = 5/20 = 0.25\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.2" data-tol="0.001">
+    <p>Three classes. At some point, \(f_1 = 0.45\) and \(f_2 = 0.35\). What is \(f_3\)?</p>
+    <div class="explain">The scores add up to 1 (Theorem 2.2): \(1 - 0.45 - 0.35 = 0.2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.4" data-tol="0.001">
+    <p>A score is 0.7 with 0/1 targets. What would it be with \(\pm1\) targets?</p>
+    <div class="explain">\(2\times0.7 - 1 = 0.4\) (Theorem 2.5).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.25" data-tol="0.001">
+    <p>Four classes, and all four scores are equal at some point. What is each score?</p>
+    <div class="explain">Four equal numbers adding up to 1: each is \(1/4\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>How many least-squares problems does one-vs-all solve for 5 classes?</p>
+    <div class="explain">One per class: 5. They share one matrix, so one factorization does all five (Theorem 2.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>With 4 classes, the region of class \(k\) is the intersection of how many half-planes?</p>
+    <div class="explain">Class \(k\) must beat each of the other 3 classes: 3 half-planes.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>A new point gets exactly equal top scores for classes 2 and 3. Which is a sound response?</p>
+    <ol class="opts"><li>Refit the model until the tie goes away</li><li>Average the two class labels</li><li>Apply a tie rule fixed in advance, such as lowest index, a coin flip, or "send to a person"</li><li>Pick the class with more training examples, always</li></ol>
+    <div class="explain">A tie needs a rule decided before seeing the data. Any of those three is reasonable if stated up front.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>What does "masking" mean in one-vs-all least squares?</p>
+    <ol class="opts"><li>A class has too few examples to fit</li><li>A class's score is never the largest, even on its own examples</li><li>Two classes have identical weights</li><li>Scores outside \([0, 1]\)</li></ol>
+    <div class="explain">Flat score surfaces cannot form a hill, so a class in the middle can lose everywhere (E2.4).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>How can you fix the masking in E2.4 while still using least squares?</p>
+    <ol class="opts"><li>Use \(\pm1\) targets</li><li>Add a larger \(\lambda\)</li><li>Remove the bias</li><li>Add a curved feature such as \(t^2\)</li></ol>
+    <div class="explain">\(\pm1\) targets give the same decisions (Theorem 2.5). A \(t^2\) feature lets the mild score form a hill.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Why do the one-vs-all scores always add up to 1?</p>
+    <ol class="opts"><li>The solution is linear in the targets, the targets add up to the ones vector, and a bias fits that exactly</li><li>Because we normalize them after fitting</li><li>Because the classes have equal sizes</li><li>Because the weights are orthogonal</li></ol>
+    <div class="explain">That is P2.2. No normalizing step is needed.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which shape can a one-vs-all decision region (with linear scores) <em>not</em> have?</p>
+    <ol class="opts"><li>A triangle</li><li>An unbounded wedge</li><li>A ring around another region</li><li>A half-plane</li></ol>
+    <div class="explain">Regions are convex (Theorem 2.4). A ring has a hole, so it is not convex.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>A test point sits deep inside class A's cluster, far from the other classes, with no class lying between them. What is the safest prediction without computing?</p>
+    <ol class="opts"><li>The largest class, always</li><li>Class A, most likely; then confirm with the scores</li><li>A tie</li><li>Whichever class has the largest bias</li></ol>
+    <div class="explain">Scores tilt toward each class's own cluster. Masking is the main exception, so check the layout and confirm (E2.2).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Write down the least-squares problem that trains the score for one class.</summary>
+    <p class="outline">Outline</p><ul><li>Target 1 for the class, 0 otherwise.</li><li>Unknowns \(w_k, b_k\); matrix \([X\ \ \mathbf 1]\).</li><li>Minimize \(\|Xw_k + b_k\mathbf 1 - y^{(k)}\|^2\).</li></ul></details></li>
+  <li><details><summary>Explain the argmax rule and what to do about ties.</summary>
+    <p class="outline">Outline</p><ul><li>Predict the class with the largest score.</li><li>A tie means equal top scores; it happens only on boundary lines.</li><li>Choose a tie rule in advance: lowest index, random, or "not sure".</li></ul></details></li>
+  <li><details><summary>Why do the scores add up to 1 everywhere?</summary>
+    <p class="outline">Outline</p><ul><li>Least squares is linear in the target.</li><li>The targets add up to the ones vector.</li><li>Zero weights and bias 1 fit it exactly.</li></ul></details></li>
+  <li><details><summary>Reason about which class a new point gets, without computing.</summary>
+    <p class="outline">Outline</p><ul><li>Centre scores are class fractions.</li><li>Each score tilts toward its own cluster.</li><li>Nearest cluster usually wins; check for masking; confirm with numbers.</li></ul></details></li>
+  <li><details><summary>Show that each decision region is convex.</summary>
+    <p class="outline">Outline</p><ul><li>"Beats class \(j\)" is a linear inequality.</li><li>The region is an intersection of half-planes.</li><li>Intersections of convex sets are convex.</li></ul></details></li>
+  <li><details><summary>Explain masking with an example, and give a fix.</summary>
+    <p class="outline">Outline</p><ul><li>Three classes in a row on a line.</li><li>The middle score is nearly flat and never wins.</li><li>Fix: add curved features, or use a different method.</li></ul></details></li>
+  <li><details><summary>Does it matter whether you use 0/1 or \(\pm1\) targets?</summary>
+    <p class="outline">Outline</p><ul><li>Scores change to \(2f - 1\).</li><li>The argmax does not change.</li><li>Only the reading of a single score changes (cut-off 0.5 vs 0).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Reading the scores as probabilities. <span class="fix-l">Fix:</span> They add up to 1 but can be negative or above 1 (E2.1). Use logistic models if you need probabilities (§3).</li>
+  <li><span class="wrong-l">Wrong:</span> Solving \(K\) separate systems from scratch. <span class="fix-l">Fix:</span> They share \(A\). Factor once and solve for all \(K\) right-hand sides.</li>
+  <li><span class="wrong-l">Wrong:</span> Assuming the nearest cluster always wins. <span class="fix-l">Fix:</span> It usually does, but masking can break that. Check the scores (E2.4).</li>
+  <li><span class="wrong-l">Wrong:</span> Leaving the tie rule unspecified. <span class="fix-l">Fix:</span> Software often picks the first maximum silently. State your rule.</li>
+  <li><span class="wrong-l">Wrong:</span> Dropping the bias "because the scores add up to 1 anyway". <span class="fix-l">Fix:</span> The sum-to-one property <em>needs</em> the bias (P2.2, step 3).</li>
+  <li><span class="wrong-l">Wrong:</span> Thinking curved features make the problem nonlinear least squares. <span class="fix-l">Fix:</span> The unknowns still enter linearly. It is ordinary least squares with more columns.</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · ★ LS vs logistic vs SVM">3 · Least squares compared with logistic regression and SVMs <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>All three methods draw the same kind of straight boundary. They differ in how they grade a training point. Picture a referee being marked after a match.</p>
+<p>Least squares marks every call against a fixed target. A call that is "too sure", even in the right direction, loses marks just like a wrong call. Logistic regression gives shrinking credit: a confident correct call costs almost nothing, a wrong one costs a lot. A support vector machine (SVM) ignores every call that is safely right. It looks only at the close calls near the boundary.</p>
+<p>These grading rules are called <em>loss functions</em>. Once you see them side by side, the strengths and weaknesses of least-squares classification follow.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (margin of a point).</span> For a labeled example \((x_i, y_i)\) with \(y_i = \pm1\) and score \(f\), the <em>margin</em> is \(z_i = y_if(x_i)\). If \(z_i &gt; 0\), the point is on the correct side. A large \(z_i\) means "correct and confident".</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the margin is the score, with its sign flipped for "no" examples. Positive means right; bigger means more sure.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.2 (loss functions of the margin).</span></p>
+  <ul>
+    <li><strong>0–1 loss:</strong> 1 if \(z\le0\), else 0. This counts mistakes.</li>
+    <li><strong>Squared loss:</strong> \((1 - z)^2\).</li>
+    <li><strong>Logistic loss:</strong> \(\ln(1 + e^{-z})\).</li>
+    <li><strong>Hinge loss:</strong> \(\max(0,\ 1 - z)\).</li>
+  </ul>
+  <p>Each method chooses \(w, b\) to minimize the total loss \(\sum_i\ell(z_i)\), usually plus \(\lambda\|w\|^2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a loss function says how much a training point "costs" at each margin. Counting mistakes directly is hard to optimize, so methods use smooth or simpler stand-ins.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.3 (logistic regression).</span> Model the chance that \(x\) belongs to class \(+1\) as \(\sigma(f(x))\), where \(\sigma(t) = 1/(1 + e^{-t})\) is the <em>logistic (sigmoid) function</em>. Fitting by maximum likelihood, meaning "make the observed labels as probable as possible", is the same as minimizing the total logistic loss.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the score is squashed into a number between 0 and 1 and read as a probability. The weights are chosen so that the training labels look as likely as possible.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.4 (support vector machine).</span> For data that a line can separate, the <em>hard-margin SVM</em> solves
+  $$ \min_{w,\,b}\ \|w\|^2\quad\text{subject to}\quad y_i(w^Tx_i + b)\ge1\ \text{ for all } i. $$
+  Points with \(y_if(x_i) = 1\) are the <em>support vectors</em>. The <em>soft-margin SVM</em> instead minimizes \(\sum_i\max(0, 1 - z_i) + \lambda\|w\|^2\), which also works when no line separates the classes.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> an SVM puts the widest possible empty strip between the classes. Only the points touching the edge of the strip decide where it goes.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (least squares is a margin loss).</span> For labels \(y = \pm1\), \((f - y)^2 = (1 - yf)^2\). So the least-squares classifier of §1 minimizes the total squared loss of the margins.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> fitting scores to \(\pm1\) by least squares is the same as asking every margin to be exactly 1. Too small is punished, and so is too big.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (how the losses treat confident correct points).</span> For margins \(z &gt; 1\):</p>
+  <ul>
+    <li>the squared loss <em>increases</em>, with slope \(2(z - 1) &gt; 0\);</li>
+    <li>the logistic loss decreases, with slope \(-1/(1 + e^z)\), which tends to 0;</li>
+    <li>the hinge loss is exactly 0, with slope 0.</li>
+  </ul>
+  <p>So a far-away, correctly classified point pulls on the least-squares boundary. It pulls almost nothing on logistic regression, and nothing on the SVM.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> least squares punishes being "too right". Points that are easy can still drag its boundary around, and that can cause new mistakes.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (logistic regression on separable data).</span> If some \((w, b)\) classifies every training point correctly, then the total logistic loss (with \(\lambda = 0\)) has no minimizer. Its smallest possible value, 0, is approached but never reached as \(\|w\|\to\infty\). Any \(\lambda &gt; 0\) restores a unique, finite answer.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> when the classes can be split perfectly, plain logistic regression keeps making its scores steeper forever. A penalty on the weights stops it.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.4 (distance to the boundary).</span> The distance from \(x\) to the line \(f = 0\) is \(|f(x)|/\|w\|\). For the hard-margin SVM, the empty strip has width \(2/\|w\|\). So minimizing \(\|w\|\) maximizes the strip.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the score, divided by the length of \(w\), is a real distance. Making \(\|w\|\) small while keeping every margin at least 1 pushes the classes as far from the line as possible.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Least squares for classification: the trade-off.</span></p>
+  <p><strong>Drawbacks</strong> compared with logistic regression and SVMs:</p>
+  <ul>
+    <li>Far, easy points can move the boundary and cause new errors (Theorem 3.2, E3.2).</li>
+    <li>Scores are not probabilities: they can be negative or above 1 (E2.1).</li>
+    <li>With many classes, a class in the middle can be masked (E2.4).</li>
+    <li>Unequal class sizes push the boundary toward the smaller class (E1.1).</li>
+    <li>It does not aim for a wide gap between the classes, unlike the SVM (E3.4).</li>
+  </ul>
+  <p><strong>Strengths:</strong></p>
+  <ul>
+    <li>A closed-form answer from one linear system; no iterations and no step sizes.</li>
+    <li>One factorization serves all classes (Theorem 2.1) and every \(\lambda\) with an SVD.</li>
+    <li>Easy to regularize and to analyse with the linear algebra of Modules 06 and 09.</li>
+    <li>A fast, honest baseline to beat before trying something fancier.</li>
+  </ul>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Theorems 3.1 and 3.2.) For \(y = \pm1\), \((f - y)^2 = (1 - yf)^2\). For \(z &gt; 1\), the squared loss increases while the logistic and hinge losses do not.</p></div>
+  <div class="proof-strategy">Use \(y^2 = 1\) to pull a factor \(y\) out of the square. Then compare the slopes of the three losses.</div>
+  <ol class="proof-steps">
+    <li>\((f - y)^2 = \big(y(yf - 1)\big)^2\). <div class="why">\(y(yf - 1) = y^2f - y = f - y\), because \(y^2 = 1\).</div></li>
+    <li>\(= y^2(yf - 1)^2 = (1 - yf)^2 = (1 - z)^2\). <div class="why">Again \(y^2 = 1\). The sign inside a square does not matter.</div></li>
+    <li>The slope of \((1 - z)^2\) is \(-2(1 - z) = 2(z - 1)\), which is positive for \(z &gt; 1\). <div class="why">So past \(z = 1\), being more confident costs more. The fit wants to pull that point back toward margin 1.</div></li>
+    <li>The slope of \(\ln(1 + e^{-z})\) is \(-e^{-z}/(1 + e^{-z}) = -1/(1 + e^z)\): always negative, and tiny for large \(z\). <div class="why">Chain rule. Multiply top and bottom by \(e^z\) to simplify.</div></li>
+    <li>For \(z &gt; 1\), \(\max(0, 1 - z) = 0\), so the hinge loss is flat there. <div class="why">Such points contribute nothing to the SVM objective. Moving them, while keeping \(z\ge1\), changes nothing.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Because the label squared is one, \((f - y)^2\) equals \((1 - yf)^2\): least squares is a loss on the margin \(z = yf\). That loss is a parabola with its bottom at \(z = 1\). So a point with margin 3 costs as much as a point with margin −1, a real mistake. The logistic loss keeps going down, with a slope that fades to zero. The hinge loss is exactly zero past margin 1. That is why far, easy points can drag a least-squares boundary but not an SVM."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Theorem 3.3.) If \((w_0, b_0)\) classifies all training points correctly, the logistic loss with \(\lambda = 0\) has no minimizer.</p></div>
+  <div class="proof-strategy">Scale the separating score up. Every margin grows, so every loss term shrinks toward 0. But a loss of exactly 0 is impossible.</div>
+  <ol class="proof-steps">
+    <li>Each margin \(z_i = y_i(w_0^Tx_i + b_0)\) is positive. Let \(m &gt; 0\) be the smallest one. <div class="why">"Classifies every point correctly" means every margin is positive. There are finitely many points, so the smallest is still positive.</div></li>
+    <li>Use \((cw_0, cb_0)\) for a number \(c &gt; 0\). Its margins are \(cz_i\ge cm\). <div class="why">Scaling the score scales every margin by the same factor.</div></li>
+    <li>The total loss is \(\sum_i\ln(1 + e^{-cz_i})\le n\ln(1 + e^{-cm})\), which tends to 0 as \(c\to\infty\). <div class="why">The logistic loss is decreasing in \(z\), and \(e^{-cm}\to0\).</div></li>
+    <li>But every term \(\ln(1 + e^{-z})\) is strictly positive for every finite \(z\). So the total is never 0. <div class="why">\(1 + e^{-z} &gt; 1\), and the logarithm of a number above 1 is positive.</div></li>
+    <li>So the infimum 0 is not attained: there is no minimizer. With \(+\lambda\|w\|^2\), huge weights become expensive, and a finite minimizer exists. <div class="why">The penalized objective grows without bound as \(\|w\|\to\infty\) and is strictly convex in \(w\), so it has one finite minimum.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If some line gets every point right, all margins are positive. Multiply that score by a big number and every margin grows, so every logistic loss term shrinks toward zero. But each term is a log of something bigger than one, so it never actually hits zero. So the loss keeps going down forever and there is no best weight vector; software just runs off to huge weights. Adding \(\lambda\|w\|^2\) makes big weights costly, and then a finite best answer exists."</p></details>
+</div>
+
+<div class="proof" id="P3-3">
+  <div class="proof-claim"><p><span class="proof-id">P3.3</span> (Theorem 3.4.) The distance from \(x\) to \(\{f = 0\}\) is \(|f(x)|/\|w\|\), and the hard-margin SVM strip has width \(2/\|w\|\).</p></div>
+  <div class="proof-strategy">Move from \(x\) straight toward the line along \(w\), which is perpendicular to it. Measure how far you must go.</div>
+  <ol class="proof-steps">
+    <li>\(w\) is perpendicular to the boundary. <div class="why">If \(p\) and \(q\) are both on the boundary, \(w^Tp + b = w^Tq + b = 0\), so \(w^T(p - q) = 0\).</div></li>
+    <li>The closest boundary point to \(x\) is \(p = x - t\,w/\|w\|\) for some number \(t\). Its distance from \(x\) is \(|t|\). <div class="why">The shortest path to a line or plane is perpendicular to it.</div></li>
+    <li>\(f(p) = 0\) gives \(w^Tx + b - t\|w\| = 0\), so \(t = f(x)/\|w\|\). The distance is \(|f(x)|/\|w\|\). <div class="why">\(w^Tw/\|w\| = \|w\|\).</div></li>
+    <li>For the SVM, the closest points have \(|f| = 1\), at distance \(1/\|w\|\) on each side. The strip is \(2/\|w\|\) wide. <div class="why">So "minimize \(\|w\|^2\) with all margins \(\ge1\)" means "make the empty strip as wide as possible".</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The weight vector is perpendicular to the boundary, so the shortest way from a point to the boundary runs along \(w\). Walking a distance \(t\) along the unit vector changes the score by \(t\|w\|\). To reach score zero you walk \(f(x)/\|w\|\). That is the distance. An SVM insists every margin is at least one, so the nearest points sit at distance \(1/\|w\|\) on each side. Minimizing \(\|w\|\) makes that strip as wide as possible."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> The four losses side by side</h4>
+  <p>We evaluate each loss of Definition 3.2 at six margins.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">margin \(z\)</th><th>−1</th><th>0</th><th>0.5</th><th>1</th><th>2</th><th>3</th></tr></thead>
+    <tbody>
+      <tr><td class="l">0–1 (mistakes)</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td class="l">squared \((1 - z)^2\)</td><td>4</td><td>1</td><td>0.25</td><td>0</td><td>1</td><td>4</td></tr>
+      <tr><td class="l">logistic \(\ln(1 + e^{-z})\)</td><td>1.3133</td><td>0.6931</td><td>0.4741</td><td>0.3133</td><td>0.1269</td><td>0.0486</td></tr>
+      <tr><td class="l">hinge \(\max(0, 1 - z)\)</td><td>2</td><td>1</td><td>0.5</td><td>0</td><td>0</td><td>0</td></tr>
+    </tbody>
+  </table></div>
+  <ol>
+    <li>First, the mistakes. At \(z = -1\) the point is wrong. Every loss charges it.</li>
+    <li>Next, the easy point at \(z = 3\). Squared loss charges 4, <em>the same</em> as the mistake at \(z = -1\). Logistic charges 0.0486. Hinge charges nothing.</li>
+    <li>Then the boundary point \(z = 0\). Logistic charges \(\ln2 = 0.6931\). Squared and hinge charge 1.</li>
+    <li>So only the squared loss has its minimum at \(z = 1\) and rises again after it.</li>
+  </ol>
+</div>
+
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> Two very sweet fruits break the least-squares cut-off</h4>
+  <p>Take the fruit data of E1.1 (sugar 8, 10, 12 unripe; 15, 20 ripe). Now add two more ripe fruits with sugar 30 and 34. They are easy cases: any sensible rule calls them ripe. We compare three methods before and after adding them.</p>
+  <ol>
+    <li>First, least squares (\(\lambda = 0\)). Before: cut-off 13.98, no errors (E1.1).</li>
+    <li>After: the new averages are \(\bar x = 18.4286\) and \(\bar y = 0.1429\). The centered sums are \(S = 611.7143\) and \(g = 50.5714\). So \(w = 0.0827\), \(b = -1.3807\), and the cut-off jumps to 16.70.</li>
+    <li>Now the ripe fruit at 15 scores −0.1406 and is called unripe. Meanwhile the fruit at 34 scores 1.43, above its target 1. The squared loss charges it for being "too ripe" and tilts the line to bring it down.</li>
+    <li>Next, the hard-margin SVM. Before and after, the closest pair is 12 and 15. So \(w = 0.6667\), \(b = -9\), and the cut-off is 13.5, halfway between them. The new fruits are not support vectors and change nothing.</li>
+    <li>Finally, logistic regression with a small penalty \(\lambda = 0.05\). Before: \(w = 1.8409\), \(b = -24.8669\), cut-off 13.51. After: the same to four decimals. The new fruits have huge margins, so their loss slope is almost exactly 0.</li>
+  </ol>
+  <p>This is the main drawback of least-squares classification in one picture. The demo below lets you drag those extra fruits.</p>
+</div>
+
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> Separable data: logistic regression never settles</h4>
+  <p>The fruit data of E1.1 can be split perfectly, for example by the SVM score \(f_0(x) = (x - 13.5)/1.5\) from E3.2.</p>
+  <ol>
+    <li>First, the margins of \(f_0\). They are \(3.6667,\ 2.3333,\ 1,\ 1,\ 4.3333\). All positive.</li>
+    <li>Next, scale the score by \(c\) and add up the logistic losses (Theorem 3.3):</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th>\(c\)</th><th>1</th><th>2</th><th>4</th><th>8</th></tr></thead>
+    <tbody><tr><td class="l">total logistic loss of \(c f_0\)</td><td>0.7574</td><td>0.2640</td><td>0.0364</td><td>0.0007</td></tr></tbody>
+  </table></div>
+  <ol start="3">
+    <li>The loss keeps falling as the weights grow. An unpenalized solver would let \(w\) grow without end, with predicted probabilities racing to 0 and 1.</li>
+    <li>Now add the penalty \(\lambda w^2\). With \(\lambda = 0.05\): \(w = 1.8409\), cut-off 13.51, and the fruit at 15 gets probability \(\sigma(f(15)) = 0.9397\) of being ripe.</li>
+    <li>With \(\lambda = 0.5\): \(w = 0.8618\), \(b = -11.7664\), cut-off 13.65, and that probability drops to 0.7615. More penalty means a gentler, less certain model.</li>
+  </ol>
+</div>
+
+<div class="example" id="E3-4">
+  <h4><span class="tag">E3.4</span> SVM against least squares on the machine data</h4>
+  <p>We return to the eight machines of E1.2, which a line can separate.</p>
+  <ol>
+    <li>First, the hard-margin SVM. Its solution is \(w = (0.9677, 1.1828)\), \(b = -6.5054\). Three machines sit exactly on the edge of the strip (margin 1): machines 3, 4 and 6. Those are the support vectors.</li>
+    <li>Next, the strip. \(\|w\| = 1.5282\), so the strip is \(2/1.5282 = 1.3087\) wide. Every machine is at least 0.6543 from the boundary.</li>
+    <li>Now least squares (\(\lambda = 0\), E1.2). Its closest machine is machine 4, only 0.4716 from the boundary. The two boundary normals differ by 26.88°.</li>
+    <li>Finally, add a ninth machine at \((9, 9)\), an easy faulty case. Least squares changes to \(w = (0.2674, 0.0663)\), \(b = -1.2673\). Machine 6 now scores −0.0792 and is missed. The SVM does not change at all: the new machine is far outside the strip.</li>
+  </ol>
+  <p>The SVM aims for a wide gap and listens only to the closest points. Least squares listens to every point equally, including the easy ones.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-loss"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · ★ LS vs logistic vs SVM">
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>What is the squared loss \((1 - z)^2\) of a point with margin \(z = 3\)?</p>
+    <div class="explain">\((1 - 3)^2 = 4\). A very confident correct point is charged as much as a mistake at \(z = -1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.75" data-tol="0.001">
+    <p>What is the hinge loss of a point with margin \(z = 0.25\)?</p>
+    <div class="explain">\(\max(0, 1 - 0.25) = 0.75\). Correct, but inside the strip, so it still costs something.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.6931" data-tol="0.001">
+    <p>What is the logistic loss at \(z = 0\) (4 decimals)?</p>
+    <div class="explain">\(\ln(1 + 1) = \ln2\approx0.6931\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.6" data-tol="0.001">
+    <p>\(w = (6, 8)\), \(b = -10\). How far is \(x = (3, 1)\) from the boundary?</p>
+    <div class="explain">\(f(x) = 18 + 8 - 10 = 16\) and \(\|w\| = 10\), so the distance is \(16/10 = 1.6\) (Theorem 3.4).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>A hard-margin SVM has \(\|w\| = 0.5\). How wide is its empty strip?</p>
+    <div class="explain">\(2/\|w\| = 4\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.5" data-tol="0.001">
+    <p>A logistic model gives a point the score \(f(x) = 0\). What probability does it assign to class \(+1\)?</p>
+    <div class="explain">\(\sigma(0) = 1/(1 + 1) = 0.5\): a point on the boundary is a coin flip.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.75" data-tol="0.001">
+    <p>What is \(\sigma(\ln3)\)?</p>
+    <div class="explain">\(e^{-\ln3} = 1/3\), so \(\sigma = 1/(1 + 1/3) = 0.75\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>A training point has margin \(z = 3\). Which loss still pushes the boundary because of it?</p>
+    <ol class="opts"><li>Squared loss only</li><li>Hinge loss only</li><li>All three equally</li><li>None of them</li></ol>
+    <div class="explain">Squared loss has slope \(2(z - 1) = 4\) there. Logistic slope is tiny (about −0.047), and hinge slope is 0.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>The data are perfectly separable. What happens to unregularized logistic regression?</p>
+    <ol class="opts"><li>It gives the same answer as the SVM</li><li>It has a unique finite solution</li><li>The weights grow without bound; there is no minimizer</li><li>It predicts 0.5 everywhere</li></ol>
+    <div class="explain">Theorem 3.3: scaling up a separating score keeps lowering the loss. Add \(\lambda\|w\|^2\) to fix it.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>You delete a training point that is not a support vector. What happens to the hard-margin SVM?</p>
+    <ol class="opts"><li>The strip gets narrower</li><li>Nothing changes</li><li>The boundary turns</li><li>The SVM must have more support vectors</li></ol>
+    <div class="explain">Only the support vectors fix the solution. Other points have hinge loss 0 and slack in their constraints.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which is a real weakness of fitting \(\pm1\) labels by least squares, where logistic models and SVMs do better?</p>
+    <ol class="opts"><li>It needs an iterative solver</li><li>It cannot handle more than two classes</li><li>It cannot be regularized</li><li>Far, correctly classified points can move the boundary and cause new mistakes</li></ol>
+    <div class="explain">That is Theorem 3.2 and E3.2. The other three are false: LS has a closed form, handles many classes, and takes ridge easily.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Which is a genuine strength of least-squares classification?</p>
+    <ol class="opts"><li>One linear solve gives the answer, and one factorization serves every class</li><li>It always maximizes the gap between classes</li><li>Its scores are calibrated probabilities</li><li>It is immune to outliers</li></ol>
+    <div class="explain">Closed form and shared factorization (Theorem 2.1). The other statements describe SVMs, logistic regression, or nothing at all.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Show that least-squares classification minimizes a loss of the margin.</summary>
+    <p class="outline">Outline</p><ul><li>\(y^2 = 1\).</li><li>\((f - y)^2 = (1 - yf)^2\).</li><li>So the loss is \((1 - z)^2\), smallest at \(z = 1\).</li></ul></details></li>
+  <li><details><summary>Compare the four losses at a mistake, at the boundary, and at a confident correct point.</summary>
+    <p class="outline">Outline</p><ul><li>Mistake: all charge.</li><li>Boundary: logistic \(\ln2\), squared and hinge 1.</li><li>Confident correct: squared rises again, logistic tiny, hinge zero.</li></ul></details></li>
+  <li><details><summary>Explain why far, easy points can hurt a least-squares classifier.</summary>
+    <p class="outline">Outline</p><ul><li>Their margin is above 1, so squared loss charges them.</li><li>The fit tilts to lower their score.</li><li>The cut-off moves and a nearby point flips (E3.2).</li></ul></details></li>
+  <li><details><summary>Why does logistic regression need a penalty on separable data?</summary>
+    <p class="outline">Outline</p><ul><li>Scaling a separating score lowers every loss term.</li><li>The loss approaches 0 but never reaches it.</li><li>\(\lambda\|w\|^2\) makes a finite best answer exist.</li></ul></details></li>
+  <li><details><summary>Explain what an SVM maximizes and which points matter.</summary>
+    <p class="outline">Outline</p><ul><li>Distance \(|f|/\|w\|\); strip width \(2/\|w\|\).</li><li>Minimize \(\|w\|\) with every margin \(\ge1\).</li><li>Only support vectors (margin exactly 1) fix the answer.</li></ul></details></li>
+  <li><details><summary>Give one drawback of least-squares classification and one reason to use it anyway.</summary>
+    <p class="outline">Outline</p><ul><li>Drawback: sensitive to easy far points; scores not probabilities; masking.</li><li>Strength: closed form, one factorization, fast baseline.</li><li>Back each with an example.</li></ul></details></li>
+  <li><details><summary>Why are least-squares scores not probabilities, and what gives probabilities instead?</summary>
+    <p class="outline">Outline</p><ul><li>Scores are unbounded lines; they leave \([0, 1]\).</li><li>Logistic regression squashes with \(\sigma\).</li><li>Fit by maximum likelihood = logistic loss.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "Least squares and logistic regression give the same boundary." <span class="fix-l">Fix:</span> They use different losses. They can agree on easy data and differ sharply with far points (E3.2).</li>
+  <li><span class="wrong-l">Wrong:</span> Calling a least-squares score of 0.9 "90% sure". <span class="fix-l">Fix:</span> Least-squares scores are not calibrated probabilities. Only a probability model, such as logistic regression, gives those.</li>
+  <li><span class="wrong-l">Wrong:</span> Running unregularized logistic regression on separable data and trusting the weights. <span class="fix-l">Fix:</span> There is no finite minimizer. Add \(\lambda\|w\|^2\) (E3.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Measuring "distance to the boundary" by the raw score \(f(x)\). <span class="fix-l">Fix:</span> Divide by \(\|w\|\). Doubling \(w\) and \(b\) doubles the score but not the distance.</li>
+  <li><span class="wrong-l">Wrong:</span> Thinking every training point shapes the SVM. <span class="fix-l">Fix:</span> Only the support vectors do. You can move the other points freely, as long as they stay outside the strip.</li>
+  <li><span class="wrong-l">Wrong:</span> Treating the hard-margin SVM as usable on any data. <span class="fix-l">Fix:</span> It needs separable classes. Otherwise use the soft-margin version with the hinge loss.</li>
+</ul>
+
+<!-- ===================================================================== Review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+<div class="quiz" data-title="Module 07 review · mixed">
+  <div class="q" data-type="num" data-answer="-0.5" data-tol="0.001">
+    <p>2 examples are labeled \(+1\) and 6 are labeled \(-1\). What is \(\bar y\)?</p>
+    <div class="explain">\((2 - 6)/8 = -0.5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.2" data-tol="0.001">
+    <p>One feature, \(S = 50\), \(g = 10\), \(\lambda = 0\). What is \(w\)?</p>
+    <div class="explain">\(w = 10/50 = 0.2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.1" data-tol="0.001">
+    <p>Same data with \(\lambda = 50\). What is \(w\)?</p>
+    <div class="explain">\(10/(50 + 50) = 0.1\). The weight halves.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In the block normal equations of §1, where does \(\lambda\) appear?</p>
+    <ol class="opts"><li>In every diagonal entry</li><li>Only on the diagonal of the \(X^TX\) block</li><li>Only in the bias corner</li><li>On the right-hand side</li></ol>
+    <div class="explain">The bias is not penalized, so its corner holds just \(n\) (Theorem 1.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>4 examples in each class. What is \(2n_+n_-/n\)?</p>
+    <div class="explain">\(2\cdot4\cdot4/8 = 4\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Classes of unequal size, and \(\lambda\) is made huge. What does the classifier do?</p>
+    <ol class="opts"><li>Follows the nearest class mean</li><li>Stays the same as \(\lambda = 0\)</li><li>Predicts the larger class everywhere</li><li>Predicts the smaller class everywhere</li></ol>
+    <div class="explain">All scores tend to \(\bar y\), whose sign is the larger class (Theorem 1.3).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.6" data-tol="0.001">
+    <p>Three classes with 6, 12 and 2 examples. What is the score of the middle-sized class (12 examples) at the average point \(\bar x\)?</p>
+    <div class="explain">\(12/20 = 0.6\) (Theorem 2.3).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.3" data-tol="0.001">
+    <p>Three classes. At a point, two scores are 0.2 and 0.5. What is the third?</p>
+    <div class="explain">\(1 - 0.2 - 0.5 = 0.3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Where can a tie between the top two classes happen?</p>
+    <ol class="opts"><li>Only at training points</li><li>Only at the average point</li><li>Anywhere inside a region</li><li>Only on a line where the two scores are equal</li></ol>
+    <div class="explain">A tie needs \(f_j = f_k\), which is a line (Theorem 2.4).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>What causes masking in one-vs-all least squares?</p>
+    <ol class="opts"><li>Flat (affine) scores cannot form a hill for a class squeezed between others</li><li>Too much regularization</li><li>Using \(\pm1\) targets</li><li>Ties</li></ol>
+    <div class="explain">E2.4: the middle class's best line was flat at \(1/3\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="9" data-tol="0.001">
+    <p>Squared loss at margin \(z = -2\)?</p>
+    <div class="explain">\((1 - (-2))^2 = 9\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.3133" data-tol="0.001">
+    <p>Logistic loss at margin \(z = 1\) (4 decimals)?</p>
+    <div class="explain">\(\ln(1 + e^{-1})\approx0.3133\) (E3.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(w = (1, 0)\), \(b = -2\). How far is \(x = (5, 7)\) from the boundary?</p>
+    <div class="explain">\(|5 - 2|/1 = 3\). The boundary is the vertical line \(x_1 = 2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.5" data-tol="0.001">
+    <p>One feature. A hard-margin SVM separates a \(-1\) point at 2 from a \(+1\) point at 6. What is \(w\)?</p>
+    <div class="explain">The cut-off is the midpoint 4, and both points need margin 1: \(w(6 - 4) = 1\), so \(w = 0.5\) and \(b = -2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which method's answer depends only on the points closest to the boundary?</p>
+    <ol class="opts"><li>Least squares</li><li>The hard-margin SVM</li><li>Logistic regression</li><li>All three</li></ol>
+    <div class="explain">Only support vectors fix the SVM. Least squares and logistic regression use every point (logistic only weakly for far ones).</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> Normal equations of the regularized classifier</summary>
+    <ul><li>\(\theta = (w, b)\), \(A = [X\ \ \mathbf 1]\), \(D\) skips the bias.</li><li>Gradient zero: \((A^TA + \lambda D)\theta = A^Ty\).</li><li>Blocks: \(X^TX + \lambda I\), \(X^T\mathbf 1\), \(n\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> Eliminating the bias</summary>
+    <ul><li>Bias row: \(b = \bar y - w^T\bar x\).</li><li>Centered ridge system for \(w\).</li><li>\(\tilde X^Ty = \tfrac{2n_+n_-}{n}(\mu_+ - \mu_-)\); positive definite for \(\lambda &gt; 0\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-3">P1.3</a> What \(\lambda\) does</summary>
+    <ul><li>Eigenbasis: \(w = \sum c_i q_i/(s_i + \lambda)\).</li><li>\(\|w\|\) shrinks; \(\lambda w\to\tilde X^Ty\).</li><li>Scores \(\to\bar y\); equal classes: nearest mean.</li></ul></details></li>
+  <li><details><summary><a href="#P1-4">P1.4</a> Shifting the data</summary>
+    <ul><li>A shift adds \(w^Tc\) to every score.</li><li>A free bias absorbs it.</li><li>A penalized bias cannot.</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> One-vs-all separates</summary>
+    <ul><li>Total error is a sum over classes.</li><li>Each term has its own unknowns.</li><li>\(A^TA\,\Theta = A^TY\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> Scores add to one; \(\pm1\) targets</summary>
+    <ul><li>Linear in the target.</li><li>Targets sum to \(\mathbf 1\), fitted by bias 1.</li><li>\(\pm1\): score \(2f - 1\), same argmax.</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> Scores at the centre</summary>
+    <ul><li>Bias row: average score = average target.</li><li>\(f_k(\bar x) = \bar y^{(k)}\).</li><li>\(= n_k/n\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-4">P2.4</a> Convex regions and ties</summary>
+    <ul><li>"Beats \(j\)" is a half-plane.</li><li>Intersection of half-planes is convex.</li><li>All tie: each \(1/K\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> LS is a margin loss</summary>
+    <ul><li>\((f - y)^2 = (1 - yf)^2\).</li><li>Slope \(2(z - 1) &gt; 0\) past \(z = 1\).</li><li>Logistic slope fades; hinge flat.</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> Logistic on separable data</summary>
+    <ul><li>All margins \(\ge m &gt; 0\).</li><li>Scale by \(c\): loss \(\le n\ln(1 + e^{-cm})\to0\).</li><li>Never 0: no minimizer; \(\lambda\) fixes it.</li></ul></details></li>
+  <li><details><summary><a href="#P3-3">P3.3</a> Distance and the SVM strip</summary>
+    <ul><li>\(w\) is perpendicular to the boundary.</li><li>Distance \(|f(x)|/\|w\|\).</li><li>Strip width \(2/\|w\|\).</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== Practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one on paper before opening the hint. Answers that aren't exact are rounded to 4 decimal places.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> A cut-off by hand</h4>
+  <p>One feature. Points at −3 and −1 have label \(-1\); points at 2 and 6 have label \(+1\). Find \(w\), \(b\) and the cut-off for \(\lambda = 0\) and for \(\lambda = 21\).</p>
+  <details><summary>Hint</summary><p>Compute \(\bar x\), \(\bar y\), \(S\) and \(g\) as in E1.1. Then \(w = g/(S + \lambda)\) and \(b = \bar y - w\bar x\).</p></details>
+  <details><summary>Answer</summary><p>\(\bar x = 1\), \(\bar y = 0\), \(S = 46\), \(g = 12\). For \(\lambda = 0\): \(w = 0.2609\), \(b = -0.2609\), cut-off 1. For \(\lambda = 21\): \(w = 0.1791\), \(b = -0.1791\), cut-off still 1. With equal classes the cut-off stays at \(\bar x\) (PP3).</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> Write and solve the normal equations</h4>
+  <p>One feature. Points at 0.5 and 1.5 have label \(+1\); points at 2, 3.5 and 4.5 have label \(-1\). Write the \(2\times2\) normal equations for \((w, b)\) with a general \(\lambda\). Then solve them for \(\lambda = 2\).</p>
+  <details><summary>Hint</summary><p>You need \(\sum x_i^2\), \(\sum x_i\), \(n\), \(\sum x_iy_i\) and \(\sum y_i\).</p></details>
+  <details><summary>Answer</summary><p>\(\begin{bmatrix}39 + \lambda &amp; 12\\ 12 &amp; 5\end{bmatrix}\begin{bmatrix}w\\ b\end{bmatrix} = \begin{bmatrix}-8\\ -1\end{bmatrix}\). For \(\lambda = 2\): \(w = -28/61 = -0.4590\), \(b = 55/61 = 0.9016\), cut-off 1.9643. The negative weight says larger readings point to class \(-1\).</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Equal classes and large \(\lambda\)</h4>
+  <p>Suppose \(n_+ = n_-\). Show that the boundary passes through \(\bar x\) for every \(\lambda\). Then show that, for very large \(\lambda\), the predictions agree with "the closer class mean wins".</p>
+  <details><summary>Hint</summary><p>What is \(\bar y\)? Then use \(f(x) = \bar y + w^T(x - \bar x)\) and Theorem 1.3.</p></details>
+  <details><summary>Answer</summary><p>\(\bar y = 0\), so \(f(\bar x) = 0\): \(\bar x\) is on the boundary. Here \(\bar x = \tfrac12(\mu_+ + \mu_-)\). For large \(\lambda\), \(w\) points along \(\mu_+ - \mu_-\), so the sign of \(f(x)\) is the sign of \((\mu_+ - \mu_-)^T(x - \bar x)\). That is positive exactly when \(x\) is closer to \(\mu_+\) than to \(\mu_-\).</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Scores at the centre</h4>
+  <p>Four classes have 5, 3, 2 and 10 training examples. What are the four one-vs-all scores at the average point \(\bar x\)?</p>
+  <details><summary>Hint</summary><p>Theorem 2.3.</p></details>
+  <details><summary>Answer</summary><p>\(5/20, 3/20, 2/20, 10/20\) = 0.25, 0.15, 0.1, 0.5. They add up to 1, as Theorem 2.2 requires.</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> The missing score</h4>
+  <p>Three classes. At a new point, \(f_1 = 0.5\) and \(f_2 = 0.2\). Which class wins?</p>
+  <details><summary>Hint</summary><p>You do not need the weights.</p></details>
+  <details><summary>Answer</summary><p>\(f_3 = 1 - 0.5 - 0.2 = 0.3\). The largest is \(f_1\), so class 1 wins.</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> Changing the targets</h4>
+  <p>With 0/1 targets the scores at a point are (0.6, 0.3, 0.1). What are they with \(\pm1\) targets? Does the prediction change?</p>
+  <details><summary>Hint</summary><p>Theorem 2.5.</p></details>
+  <details><summary>Answer</summary><p>\(2f - 1\): (0.2, −0.4, −0.8). Class 1 still wins. The new scores add up to \(2 - 3 = -1\) instead of 1.</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> Losses at two margins</h4>
+  <p>Find the squared, hinge and logistic losses at \(z = 4\) and at \(z = -0.5\). Which loss treats the point at \(z = 4\) as worse than the one at \(z = -0.5\)?</p>
+  <details><summary>Hint</summary><p>Definition 3.2.</p></details>
+  <details><summary>Answer</summary><p>At \(z = 4\): squared 9, hinge 0, logistic 0.0181. At \(z = -0.5\): squared 2.25, hinge 1.5, logistic 0.9741. Only the squared loss charges the confident correct point (9) more than the mistake (2.25).</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> A distance to the boundary</h4>
+  <p>\(w = (3, 4)\) and \(b = -5\). Find the score of \(x = (2, 1)\) and its distance to the boundary.</p>
+  <details><summary>Hint</summary><p>Theorem 3.4.</p></details>
+  <details><summary>Answer</summary><p>\(f = 6 + 4 - 5 = 5\) and \(\|w\| = 5\), so the distance is 1.</p></details>
+</div>
+
+<div class="example" id="PP9">
+  <h4><span class="tag">PP9</span> A one-feature SVM</h4>
+  <p>Points at 1 and 2.5 have label \(-1\); points at 5.5 and 7 have label \(+1\). Find the hard-margin SVM \(w\), \(b\), the cut-off and the strip width.</p>
+  <details><summary>Hint</summary><p>Only the closest pair of opposite points matters. Each of them must have margin exactly 1.</p></details>
+  <details><summary>Answer</summary><p>Support vectors 2.5 and 5.5. Cut-off 4 (the midpoint). \(w(5.5 - 4) = 1\) gives \(w = 0.6667\) and \(b = -2.6667\). The strip width is \(2/w = 3\), the gap between 2.5 and 5.5.</p></details>
+</div>
+
+<div class="example" id="PP10">
+  <h4><span class="tag">PP10</span> Reading a logistic score</h4>
+  <p>A logistic model gives a point the score \(f(x) = 2\). What probability of class \(+1\) does it assign? What score would give probability 0.9?</p>
+  <details><summary>Hint</summary><p>\(\sigma(t) = 1/(1 + e^{-t})\). Solve \(\sigma(t) = 0.9\) for \(t\).</p></details>
+  <details><summary>Answer</summary><p>\(\sigma(2) = 0.8808\). For 0.9: \(e^{-t} = 1/9\), so \(t = \ln9 = 2.1972\).</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>
