@@ -194,8 +194,41 @@
     ctx.closePath(); ctx.fill();
   }
 
+
+  function transpose(A) { return A[0].map(function (_, j) { return A.map(function (r) { return r[j]; }); }); }
+
+  // Thin SVD by one-sided Jacobi (Hestenes) rotations. Small dense matrices only.
+  // Returns { U: m x r, s: r (descending), V: n x r } with r = min(m, n) and A = U diag(s) V^T.
+  function svd(A) {
+    var m = A.length, n = A[0].length, i, j, p, q, k;
+    if (m < n) { var r = svd(transpose(A)); return { U: r.V, s: r.s, V: r.U }; }
+    var W = A.map(function (row) { return row.slice(); }), V = [];
+    for (i = 0; i < n; i++) { V.push(new Array(n).fill(0)); V[i][i] = 1; }
+    for (var sweep = 0; sweep < 80; sweep++) {
+      var rotated = false;
+      for (p = 0; p < n - 1; p++) for (q = p + 1; q < n; q++) {
+        var al = 0, be = 0, ga = 0;
+        for (i = 0; i < m; i++) { al += W[i][p] * W[i][p]; be += W[i][q] * W[i][q]; ga += W[i][p] * W[i][q]; }
+        if (Math.abs(ga) <= 1e-15 * Math.sqrt(al * be) || ga === 0) continue;
+        rotated = true;
+        var ze = (be - al) / (2 * ga), t = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze));
+        var c = 1 / Math.sqrt(1 + t * t), sn = c * t;
+        for (i = 0; i < m; i++) { var wp = W[i][p], wq = W[i][q]; W[i][p] = c * wp - sn * wq; W[i][q] = sn * wp + c * wq; }
+        for (i = 0; i < n; i++) { var vp = V[i][p], vq = V[i][q]; V[i][p] = c * vp - sn * vq; V[i][q] = sn * vp + c * vq; }
+      }
+      if (!rotated) break;
+    }
+    var sv = [];
+    for (j = 0; j < n; j++) { var nn = 0; for (i = 0; i < m; i++) nn += W[i][j] * W[i][j]; sv.push(Math.sqrt(nn)); }
+    var order = sv.map(function (_, j) { return j; }).sort(function (a, b) { return sv[b] - sv[a]; });
+    var U = [], Vs = [], ss = order.map(function (j) { return sv[j]; });
+    for (i = 0; i < m; i++) U.push(order.map(function (j) { return sv[j] > 1e-300 ? W[i][j] / sv[j] : 0; }));
+    for (i = 0; i < n; i++) Vs.push(order.map(function (j) { return V[i][j]; }));
+    return { U: U, s: ss, V: Vs };
+  }
+
   window.LA = { cholSolve: cholSolve, normal: normal, rls: rls, leverage: leverage, dot: dot,
                 matVec: matVec, theme: theme, fitCanvas: fitCanvas, fmt: fmt, onThemeChange: onThemeChange,
                 solve: solve, eigSym2: eigSym2, quadContours: quadContours, projSimplex: projSimplex,
-                lambdaMax: lambdaMax, arrow: arrow };
+                lambdaMax: lambdaMax, arrow: arrow, transpose: transpose, svd: svd };
 })();
