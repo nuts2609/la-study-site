@@ -61,6 +61,7 @@ All template blocks present at tier counts; no code snippets or code blocks on t
 EXPECTED table; coverage audit ticked for every lettered part mapped to the module;
 `scripts/verify/leak_check.py` clean (exit 0);
 KaTeX/nav/quizzes/proofs/demos work from file:// at desktop and ~400px widths.
+From Module 10 on, also: the plain-language pass (see "Plain-language style") is done.
 
 ## Tech (from SPEC.md)
 - Plain HTML/CSS/JS. No build tools, bundlers, frameworks, npm. Pages must open from
@@ -94,6 +95,28 @@ KaTeX/nav/quizzes/proofs/demos work from file:// at desktop and ~400px widths.
   inverses; seed randomness with `np.random.default_rng(seed)` (or use frozen literal
   data); exact arithmetic (`fractions`) where a reference answer is needed.
 - `scripts/verify/` is tooling only: never link to it or quote it on the site.
+
+## Plain-language style (Module 10 onward)
+- Applies to every module built from Module 10 on, and to new sections added later.
+  Finished modules (06, 08, 09) are not rewritten unless the user asks.
+- Audience: a student meeting the topic for the first time. Plain words first, notation
+  second. Formal statements stay exact; plain wording is added, not substituted.
+- Every definition/theorem callout is followed by an "In plain words:" line (1–2 short
+  sentences, few or no symbols).
+- Define each technical term in everyday words the first time it appears on the page.
+  When a named result is used (AM–GM, Bessel, Weyl, Grassmann, …), say in one plain
+  sentence what it states.
+- One idea per sentence; aim for ≤ 25 words; active voice. No "clearly", "obviously",
+  "trivially". At most ~2 inline formulas per sentence; say what a symbol means when it
+  first appears in a section.
+- Intuition opens with a concrete everyday picture or analogy before any formula.
+- Worked examples: one short sentence before each computation step saying what we are
+  doing and why.
+- Proof "why" notes, quiz explanations and 60-second verbal versions use conversational
+  wording a classmate would follow.
+- Plain-language pass before finishing a module: reread Intuition, "In plain words" lines,
+  proof why-notes, example step lead-ins and quiz explanations; fix undefined jargon,
+  sentences over ~25 words, and formula-heavy prose.
 
 ## Repo hygiene
 - NEVER commit `reference/` or `notes/` (both gitignored; never force-add).

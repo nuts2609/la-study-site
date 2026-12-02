@@ -31,7 +31,7 @@
   <p class="ttl">How this module is organised</p>
   <p>There are four topics, all marked <span class="tier extra">★ extra depth</span>. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
   <p>Prerequisites: eigenvalues and eigenvectors of symmetric matrices (the spectral theorem: \(S = Q\Lambda Q^T\) with \(Q\) orthogonal), orthonormal bases and Gram–Schmidt, and ridge regression from <a href="06-least-squares.html#s6">Module 06 §6</a>. Notation: \(A\in\mathbb R^{m\times n}\), \(p = \min(m, n)\); a matrix \(Q\) is <em>orthogonal</em> if \(Q^TQ = I\) (square), and has <em>orthonormal columns</em> if \(Q^TQ = I\) (possibly tall). \(\|A\|_2 = \max_{\|x\|_2 = 1}\|Ax\|_2\) is the spectral norm and \(\|A\|_F = \big(\sum_{ij}a_{ij}^2\big)^{1/2}\) the Frobenius norm.</p>
-  <p>Module 10 (coming soon) builds on §4: rank-one models of data tables, latent semantic indexing and Procrustes alignment.</p>
+  <p><a href="10-svd-applications.html">Module 10</a> builds on §4: rank-one models of data tables, latent semantic indexing and Procrustes alignment.</p>
 </div>
 
 <!-- ===================================================================== §1 -->
@@ -661,7 +661,7 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
 <h2 id="s4" data-toc="4 · ★ Eckart–Young">4 · Best low-rank approximation: the Eckart–Young theorem <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
-<p>The compact SVD writes any matrix as a sum of rank-one layers, \(A = \sigma_1u_1v_1^T + \sigma_2u_2v_2^T + \dots + \sigma_ru_rv_r^T\), sorted from most to least important. Each layer is an outer product: one column pattern times one row pattern. Keeping the first \(k\) layers gives a rank-\(k\) matrix \(A_k\). The Eckart–Young theorem says this greedy choice is <em>optimal</em>: no matrix of rank \(k\) or less is closer to \(A\), whether distance is measured in the spectral norm or the Frobenius norm. The error is exactly what was thrown away: \(\sigma_{k+1}\) in the 2-norm, and the root-sum-square of the discarded \(\sigma\)'s in the Frobenius norm. This is the mathematics behind compression, denoising and the "latent factor" models of Module 10 (coming soon).</p>
+<p>The compact SVD writes any matrix as a sum of rank-one layers, \(A = \sigma_1u_1v_1^T + \sigma_2u_2v_2^T + \dots + \sigma_ru_rv_r^T\), sorted from most to least important. Each layer is an outer product: one column pattern times one row pattern. Keeping the first \(k\) layers gives a rank-\(k\) matrix \(A_k\). The Eckart–Young theorem says this greedy choice is <em>optimal</em>: no matrix of rank \(k\) or less is closer to \(A\), whether distance is measured in the spectral norm or the Frobenius norm. The error is exactly what was thrown away: \(\sigma_{k+1}\) in the 2-norm, and the root-sum-square of the discarded \(\sigma\)'s in the Frobenius norm. This is the mathematics behind compression, denoising and the "latent factor" models of <a href="10-svd-applications.html">Module 10</a>.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
@@ -678,7 +678,7 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
 </div>
 <div class="callout note">
   <p><span class="ttl">Reading the theorem.</span> Both norms give the same optimal \(A_k\), but different error values. In the 2-norm the minimizer is not unique (other rank-\(k\) matrices can also reach \(\sigma_{k+1}\)); in the Frobenius norm it is, given a gap \(\sigma_k &gt; \sigma_{k+1}\). If \(\sigma_k = \sigma_{k+1}\), the choice of which layer to keep is ambiguous and there are several best approximations.</p>
-  <p><span class="ttl">Forward link.</span> For \(k = 1\), \(A\approx\sigma_1u_1v_1^T\) says "every entry \(a_{ij}\) is roughly a row score times a column score". Module 10 (coming soon) interprets such rank-one models for data tables and uses truncated SVDs for retrieval.</p>
+  <p><span class="ttl">Forward link.</span> For \(k = 1\), \(A\approx\sigma_1u_1v_1^T\) says "every entry \(a_{ij}\) is roughly a row score times a column score". <a href="10-svd-applications.html#s1">Module 10 §1</a> interprets such rank-one models for data tables and uses truncated SVDs for retrieval.</p>
 </div>
 
 <h3>Guided proofs</h3>

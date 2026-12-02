@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 10 · SVD Applications — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/svd-rank1.js"></script>
+<script defer src="../assets/js/demos/svd-lsi.js"></script>
+<script defer src="../assets/js/demos/svd-procrustes.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="10">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 10</p>
+<h1>SVD Applications</h1>
+<p class="lead">The singular value decomposition is not only a theorem. It is a working tool. This module uses it three ways. First, to describe a whole data table with one score per row and one score per column. Second, to search documents by meaning instead of exact words. Third, to find the best way to turn and shift one set of points onto another.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are three topics, all marked <span class="tier extra">★ extra depth</span>. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>What you need from before.</strong></p>
+  <ul>
+    <li>The SVD \(A = U\Sigma V^T\) and how to compute it (<a href="09-svd.html#s1">Module 09 §1</a>). Here \(u_i\) and \(v_i\) are the columns of \(U\) and \(V\), and \(\sigma_1\ge\sigma_2\ge\dots\ge0\) are the singular values.</li>
+    <li>The truncated SVD \(A_k = \sigma_1u_1v_1^T + \dots + \sigma_ku_kv_k^T\) and the Eckart–Young theorem (<a href="09-svd.html#s4">Module 09 §4</a>). Eckart–Young says that \(A_k\) is the closest matrix of rank \(k\) to \(A\).</li>
+    <li>Orthogonal projection onto a subspace (<a href="06-least-squares.html#s2">Module 06 §2</a>).</li>
+  </ul>
+  <p><strong>Notation.</strong> \(\|A\|_F\) is the Frobenius norm: the square root of the sum of the squares of all entries. The trace \(\operatorname{tr}(B)\) is the sum of the diagonal entries of a square matrix \(B\). \(\mathbf 1\) is a vector of ones.</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · ★ Rank-one models of tables">1 · Rank-one models of data tables <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Picture a chain of four shops that all sell the same five products. A busy shop sells more of everything. A popular product sells well in every shop. So here is a good first guess for any cell of the sales table. Take <em>how busy the shop is</em> and multiply by <em>how popular the product is</em>.</p>
+<p>That guess needs only one number per shop and one number per product. Four plus five numbers then describe all twenty cells. A table built this way is a <em>rank-one matrix</em>: every row is a multiple of the same row pattern.</p>
+<p>Real tables are never exactly like this. The SVD finds the rank-one table that comes closest. Its first singular vectors give the shop scores and the product scores. The leftover table, the <em>residuals</em>, shows what the simple story misses.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (rank-one model).</span> A rank-one model of a table \(A\in\mathbb R^{m\times n}\) is an approximation
+  $$ A\approx s\,q^T,\qquad\text{that is}\qquad a_{ij}\approx s_i\,q_j, $$
+  with a <em>row score</em> \(s_i\) for each row and a <em>column score</em> \(q_j\) for each column. The <em>residual table</em> is \(R = A - sq^T\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> each cell is predicted as "row score times column score". The residual is the part of the cell that this prediction gets wrong.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (the best rank-one model).</span> Let \(A = U\Sigma V^T\). Among all rank-one tables \(sq^T\), the one closest to \(A\) in the Frobenius norm is
+  $$ A_1 = \sigma_1u_1v_1^T,\qquad \|A - A_1\|_F^2 = \|A\|_F^2 - \sigma_1^2 = \sigma_2^2 + \dots + \sigma_p^2. $$
+  This is the case \(k = 1\) of Eckart–Young (<a href="09-svd.html#s4">Module 09 §4</a>). P1.1 proves it directly.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the top singular value and its two singular vectors give the best "row score times column score" table. The error left over is everything carried by the other singular values.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (scale and sign are free).</span> For every number \(c\ne0\), \(sq^T = (cs)(q/c)^T\). So the scores are fixed only up to one common factor. Three common ways to fix it:</p>
+  <ul>
+    <li><strong>Unit column scores:</strong> \(s = \sigma_1u_1\), \(q = v_1\).</li>
+    <li><strong>Balanced:</strong> \(s = \sqrt{\sigma_1}\,u_1\), \(q = \sqrt{\sigma_1}\,v_1\).</li>
+    <li><strong>Shares:</strong> \(q = v_1/(\mathbf 1^Tv_1)\), so the column scores add up to 1, and \(s = \sigma_1(\mathbf 1^Tv_1)\,u_1\). Then \(s_i\) is the model's total for row \(i\).</li>
+  </ul>
+  <p>The sign is free too: \((-u_1, -v_1)\) gives the same \(A_1\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> you can make all shop scores ten times bigger if you make all product scores ten times smaller. Only the products \(s_iq_j\) mean something, so pick a scaling that is easy to explain.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (nonnegative tables have nonnegative scores).</span> If every entry of \(A\) is \(\ge0\), then \(u_1\) and \(v_1\) can be chosen with every entry \(\ge0\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> for counts, sales or other data that is never negative, the best rank-one model has all-positive scores. If software returns negatives, flip both signs. So "bigger score means bigger row" is a safe reading.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.4 (how much the model explains).</span> The model and its residual are perpendicular, so
+  $$ \|A\|_F^2 = \|A_1\|_F^2 + \|A - A_1\|_F^2,\qquad \|A_1\|_F^2 = \sigma_1^2. $$
+  The <em>share explained</em> by the rank-one model is \(\sigma_1^2/(\sigma_1^2 + \dots + \sigma_p^2)\). With \(k\) layers it is \((\sigma_1^2 + \dots + \sigma_k^2)/(\sigma_1^2 + \dots + \sigma_p^2)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the "size" of the table splits cleanly into two parts: what the model captures and what it misses. They fit together like the two legs of a right triangle. The share explained is the model's part divided by the whole.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (centering).</span> To <em>center the columns</em> of \(A\), subtract from each column its average: \(\tilde a_{ij} = a_{ij} - \bar a_j\), where \(\bar a_j\) is the mean of column \(j\). Every column of the centered table \(\tilde A\) then adds up to zero.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> centering removes the "typical row" from the table. What is left shows how each row differs from typical.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">When should you center first?</span></p>
+  <ul>
+    <li><strong>Don't center</strong> when the story is "size times popularity", as with sales or counts. The raw rank-one model <em>is</em> the story, and centering would break the product structure.</li>
+    <li><strong>Do center</strong> when you care about how rows differ from the average row. Example: which weather stations swing more between winter and summer? Without centering, \(\sigma_1u_1v_1^T\) mostly copies the average row. It then reports a huge share explained that tells you almost nothing new.</li>
+    <li>Centering the columns makes every column add to zero, so the rows add up to the zero row. That lowers the rank by at most one (PP4).</li>
+    <li>A centered rank-one model is the first step of <em>principal component analysis</em> (PCA), a standard way to find the main direction of variation in data.</li>
+  </ul>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1, directly.) The rank-one table \(sq^T\) closest to \(A\) in the Frobenius norm is \(\sigma_1u_1v_1^T\), and the smallest error is \(\|A\|_F^2 - \sigma_1^2\).</p></div>
+  <div class="proof-strategy">Split the problem in two. First fix the column scores \(q\) and find the best row scores. Then choose the best \(q\). The second step turns out to be "find the direction \(A\) stretches most", which is \(v_1\).</div>
+  <ol class="proof-steps">
+    <li>Any rank-one table can be written with \(\|q\| = 1\): move the length of \(q\) into \(s\). <div class="why">Theorem 1.2: \(sq^T = (\|q\|s)(q/\|q\|)^T\). So we lose nothing by asking \(q\) to be a unit vector.</div></li>
+    <li>Expand the error: \(\|A - sq^T\|_F^2 = \|A\|_F^2 - 2s^TAq + \|s\|^2\). <div class="why">Treat the Frobenius norm as a dot product of matrices. The cross term is \(\sum_{ij}a_{ij}s_iq_j = s^TAq\). The last term is \(\|s\|^2\|q\|^2 = \|s\|^2\).</div></li>
+    <li>Complete the square: this equals \(\|A\|_F^2 - \|Aq\|^2 + \|s - Aq\|^2\). <div class="why">Expand \(\|s - Aq\|^2 = \|s\|^2 - 2s^TAq + \|Aq\|^2\) and compare. Nothing is lost or added.</div></li>
+    <li>For fixed \(q\), the best row scores are \(s = Aq\), and the error is \(\|A\|_F^2 - \|Aq\|^2\). <div class="why">Only the last term depends on \(s\), and it is smallest (zero) at \(s = Aq\). So each row score is that row of \(A\) dotted with \(q\).</div></li>
+    <li>Now choose \(q\) to make \(\|Aq\|\) as large as possible with \(\|q\| = 1\). The largest value is \(\sigma_1\), reached at \(q = v_1\). <div class="why">This is the "largest stretch" fact from <a href="09-svd.html#PP3">Module 09, PP3</a>: \(\|Aq\|^2 = \sum\sigma_i^2(v_i^Tq)^2\le\sigma_1^2\).</div></li>
+    <li>So the best table is \(s q^T = (Av_1)v_1^T = \sigma_1u_1v_1^T\), with error \(\|A\|_F^2 - \sigma_1^2\). <div class="why">\(Av_1 = \sigma_1u_1\) is the defining property of the first singular pair.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Scale the column scores so \(q\) has length one. Expanding the squared error gives the total size of \(A\), minus \(\|Aq\|^2\), plus \(\|s - Aq\|^2\). For a fixed \(q\), the best row scores are just \(s = Aq\), which kills the last term. What remains is \(\|A\|^2\) minus \(\|Aq\|^2\). So I want the unit vector that \(A\) stretches the most. That is \(v_1\), with stretch \(\sigma_1\). Then \(s = Av_1 = \sigma_1u_1\), and the best table is \(\sigma_1u_1v_1^T\), with error \(\|A\|^2 - \sigma_1^2\)."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.3.) If \(A\ge0\) entrywise, the first singular vectors can be chosen with nonnegative entries.</p></div>
+  <div class="proof-strategy">Describe \(\sigma_1\) as the largest value of \(x^TAy\) over unit vectors. Replacing \(x\) and \(y\) by their entrywise absolute values can only help when \(A\ge0\). Then show that any pair reaching the largest value is a singular pair.</div>
+  <ol class="proof-steps">
+    <li>For unit vectors \(x, y\): \(x^TAy\le\|x\|\,\|Ay\|\le\sigma_1\), with equality at \(x = u_1\), \(y = v_1\). So \(\sigma_1 = \max\,x^TAy\). <div class="why">The first step is the Cauchy–Schwarz inequality: a dot product is at most the product of the two lengths. The second step is \(\|Ay\|\le\sigma_1\) for a unit \(y\).</div></li>
+    <li>Let \(|x|\) be \(x\) with every entry replaced by its absolute value. If \(A\ge0\), then \(|x|^TA|y|\ge x^TAy\). <div class="why">Write \(x^TAy = \sum_{ij}x_ia_{ij}y_j\). Each term \(x_ia_{ij}y_j\) is at most \(|x_i|a_{ij}|y_j|\), because \(a_{ij}\ge0\).</div></li>
+    <li>So \(|u_1|, |v_1|\) are unit vectors with \(|u_1|^TA|v_1|\ge\sigma_1\). Hence they also reach the maximum \(\sigma_1\). <div class="why">Taking absolute values doesn't change lengths, and nothing can exceed the maximum.</div></li>
+    <li>Any unit pair \((x, y)\) with \(x^TAy = \sigma_1\) has \(Ay = \sigma_1x\) and \(A^Tx = \sigma_1y\). <div class="why">Both inequalities in step 1 must be equalities. Equality in Cauchy–Schwarz means \(x\) points along \(Ay\), and \(\|Ay\| = \sigma_1\). So \(Ay = \sigma_1x\). The same argument with \(A^T\) gives the other equation.</div></li>
+    <li>So \((|u_1|, |v_1|)\) is a valid first singular pair with no negative entries. <div class="why">It satisfies the two equations that define a singular pair for \(\sigma_1\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The top singular value is the biggest value of \(x^TAy\) over unit vectors, by Cauchy–Schwarz. If all entries of \(A\) are nonnegative, then making every entry of \(x\) and \(y\) positive can only increase \(x^TAy\), term by term. So the absolute values of \(u_1\) and \(v_1\) also reach the maximum. And any pair that reaches the maximum must satisfy \(Ay = \sigma_1x\) and \(A^Tx = \sigma_1y\), because the inequalities become equalities. So there is a top singular pair with no negative entries."</p></details>
+</div>
+
+<div class="proof" id="P1-3">
+  <div class="proof-claim"><p><span class="proof-id">P1.3</span> (Theorem 1.4.) \(\|A\|_F^2 = \|A_1\|_F^2 + \|A - A_1\|_F^2\) and \(\|A_1\|_F^2 = \sigma_1^2\).</p></div>
+  <div class="proof-strategy">Use the dot product of matrices, \(\langle B, C\rangle = \sum_{ij}b_{ij}c_{ij}\). Show that the model and the residual have dot product zero. Then the Pythagorean theorem does the rest.</div>
+  <ol class="proof-steps">
+    <li>For outer products: \(\langle xy^T, wz^T\rangle = (x^Tw)(y^Tz)\). <div class="why">An outer product \(xy^T\) is the table whose \((i, j)\) entry is \(x_iy_j\). Now multiply entries and add: \(\sum_{ij}x_iy_jw_iz_j = \big(\sum_ix_iw_i\big)\big(\sum_jy_jz_j\big)\).</div></li>
+    <li>The residual is \(A - A_1 = \sum_{i\ge2}\sigma_iu_iv_i^T\). <div class="why">Write \(A\) as the sum of its SVD layers and remove the first one.</div></li>
+    <li>\(\langle A_1, A - A_1\rangle = \sum_{i\ge2}\sigma_1\sigma_i(u_1^Tu_i)(v_1^Tv_i) = 0\). <div class="why">Step 1, and \(u_1^Tu_i = 0\) for \(i\ne1\).</div></li>
+    <li>So \(\|A\|_F^2 = \|A_1 + (A - A_1)\|_F^2 = \|A_1\|_F^2 + \|A - A_1\|_F^2\). <div class="why">Expand the square: the cross term is twice the dot product from step 3, which is zero.</div></li>
+    <li>\(\|A_1\|_F^2 = \sigma_1^2(u_1^Tu_1)(v_1^Tv_1) = \sigma_1^2\). <div class="why">Step 1 with both vectors of unit length.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Treat matrices as long vectors and use their dot product. For two outer products, the dot product factors into the product of two ordinary dot products. The model is the first SVD layer, and the residual is the sum of the other layers. Every cross term contains \(u_1^Tu_i\), which is zero. So the model and residual are perpendicular, and Pythagoras splits \(\|A\|^2\) into model plus residual. The model's part is \(\sigma_1^2\), so the share explained is \(\sigma_1^2\) over the sum of all \(\sigma_i^2\)."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> A table that is exactly rank one</h4>
+  <p>Three shops (rows) sell four products (columns). Weekly sales, in boxes:</p>
+  <p>$$ A = \begin{bmatrix}2&amp;8&amp;4&amp;4\\3&amp;12&amp;6&amp;6\\6&amp;24&amp;12&amp;12\end{bmatrix}. $$</p>
+  <ol>
+    <li>First, spot the pattern. Every row is a multiple of \((1, 4, 2, 2)\), with factors 2, 3 and 6. So \(A = sq^T\) with \(s = (2, 3, 6)\) and \(q = (1, 4, 2, 2)\).</li>
+    <li>Next, read the scores. Shop 3 is three times as busy as shop 1. Product 2 sells four times as much as product 1, in every shop.</li>
+    <li>Now get the SVD from the factors. Normalize each one: \(\|s\| = 7\) and \(\|q\| = 5\). So \(u_1 = \tfrac17(2, 3, 6)\), \(v_1 = \tfrac15(1, 4, 2, 2)\), and \(\sigma_1 = \|s\|\,\|q\| = 35\). All other singular values are 0.</li>
+    <li>Check with the Frobenius norm. \(\|A\|_F^2 = 1225 = 35^2\), so the rank-one model explains 100%.</li>
+  </ol>
+  <p>The scaling is not unique. \(s = (20, 30, 60)\) with \(q = (0.1, 0.4, 0.2, 0.2)\) gives the same table (Theorem 1.2).</p>
+</div>
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> A nearly rank-one table: scores, shares and residuals</h4>
+  <p>Four shops (rows) and five products (columns), weekly sales:</p>
+  <p>$$ A = \begin{bmatrix}12&amp;7&amp;18&amp;3&amp;9\\20&amp;10&amp;29&amp;6&amp;15\\8&amp;4&amp;13&amp;2&amp;6\\16&amp;8&amp;24&amp;4&amp;11\end{bmatrix}. $$</p>
+  <ol>
+    <li>First, compute the singular values (by software, or from \(A^TA\) as in Module 09). They are \(\sigma\) = (59.3978, 1.3327, 0.9249, 0.5190).</li>
+    <li>Next, measure the fit. \(\|A\|_F^2 = 3531\), so the share explained is \(\sigma_1^2/3531\approx0.9992\), or 99.92%. One layer captures almost everything.</li>
+    <li>Then read the singular vectors. Software may return them with all entries negative. Flip both signs (Theorem 1.3) to get
+      \(u_1\) = (0.4145, 0.6737, 0.2859, 0.5409) and \(v_1\) = (0.4948, 0.2544, 0.7357, 0.1350, 0.3620).</li>
+    <li>Now choose a scaling people understand: shares. The entries of \(v_1\) add up to \(1.9819\). So the product shares are \(q = v_1/1.9819\) = (0.250, 0.128, 0.371, 0.068, 0.183). Product 3 makes up about 37% of any shop's sales.</li>
+    <li>With that choice the shop scores are the model's shop totals: \(s = 59.3978\times1.9819\times u_1\) = (48.8, 79.3, 33.7, 63.7). The real row totals are \(49, 80, 33, 63\), which is very close.</li>
+    <li>Finally, look at the residuals \(R = A - \sigma_1u_1v_1^T\):</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">Residual</th><th>prod 1</th><th>prod 2</th><th>prod 3</th><th>prod 4</th><th>prod 5</th></tr></thead>
+    <tbody>
+      <tr><td class="l">shop 1</td><td>−0.18</td><td>0.74</td><td>−0.11</td><td>−0.33</td><td>0.09</td></tr>
+      <tr><td class="l">shop 2</td><td>0.20</td><td>−0.18</td><td>−0.44</td><td>0.60</td><td>0.52</td></tr>
+      <tr><td class="l">shop 3</td><td>−0.40</td><td>−0.32</td><td>0.51</td><td>−0.29</td><td>−0.15</td></tr>
+      <tr><td class="l">shop 4</td><td>0.10</td><td>−0.17</td><td>0.36</td><td>−0.34</td><td>−0.63</td></tr>
+    </tbody>
+  </table></div>
+  <p>No residual is bigger than 0.74 box. They show no clear pattern, so "shop size times product share" is a good description. As a check, \(\|R\|_F = 1.7032 = \sqrt{\sigma_2^2 + \sigma_3^2 + \sigma_4^2}\) (Theorem 1.1).</p>
+</div>
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> A residual that stands out</h4>
+  <p>Take the table of E1.2, but suppose shop 3 ran a special offer on product 2. That cell rises from 4 to 14, a jump of 10 boxes. Nothing else changes.</p>
+  <ol>
+    <li>First, redo the SVD. Now \(\sigma\) = (60.2573, 8.8611, 1.1797, 0.3883). The second singular value jumped from 1.33 to 8.86. That is a sign that one layer no longer tells the whole story.</li>
+    <li>Next, the share explained drops from 99.92% to 97.84%.</li>
+    <li>Then look at the residual table:</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">Residual</th><th>prod 1</th><th>prod 2</th><th>prod 3</th><th>prod 4</th><th>prod 5</th></tr></thead>
+    <tbody>
+      <tr><td class="l">shop 1</td><td>0.01</td><td>−0.52</td><td>0.15</td><td>−0.27</td><td>0.22</td></tr>
+      <tr><td class="l">shop 2</td><td>0.55</td><td>−2.19</td><td>0.05</td><td>0.70</td><td>0.77</td></tr>
+      <tr><td class="l">shop 3</td><td>−1.73</td><td><strong>7.90</strong></td><td>−1.49</td><td>−0.65</td><td>−1.12</td></tr>
+      <tr><td class="l">shop 4</td><td>0.38</td><td>−1.79</td><td>0.75</td><td>−0.26</td><td>−0.43</td></tr>
+    </tbody>
+  </table></div>
+  <p>The odd cell shouts: 7.90, while the next biggest is 2.19. But the residual is less than the true jump of 10. The model "absorbed" part of it. Its fitted value for that cell rose from 4.32 to 6.10, and the rest of row 3 and column 2 picked up small negative residuals. Lesson: an unusual cell shows up in the residuals, but it also bends the model a little.</p>
+</div>
+<div class="example" id="E1-4">
+  <h4><span class="tag">E1.4</span> When centering changes the story</h4>
+  <p>Average temperatures (°C) at four weather stations (rows) in six months (columns: Jan, Mar, May, Jul, Sep, Nov). Stations A and B are near the coast; C and D are inland.</p>
+  <p>$$ T = \begin{bmatrix}8&amp;10&amp;14&amp;18&amp;16&amp;11\\6&amp;9&amp;13&amp;17&amp;15&amp;9\\0&amp;6&amp;15&amp;24&amp;18&amp;5\\-3&amp;3&amp;12&amp;21&amp;14&amp;2\end{bmatrix}. $$</p>
+  <ol>
+    <li>First, fit a raw rank-one model. \(\sigma\) = (61.2960, 13.1664, 0.5920, 0.3186), so the share explained is 95.58%. That sounds impressive.</li>
+    <li>But look at what it found. \(u_1\) = (0.517, 0.477, 0.556, 0.442) is nearly the same for all stations. \(v_1\) = (0.093, 0.230, 0.442, 0.653, 0.516, 0.223) is just the usual seasonal curve. The model says "summer is warm, winter is cold", which we knew.</li>
+    <li>Now center the columns. The monthly means are (2.75, 7, 13.5, 20, 15.75, 6.75). Subtracting them gives
+    $$ \tilde T = \begin{bmatrix}5.25&amp;3&amp;0.5&amp;-2&amp;0.25&amp;4.25\\3.25&amp;2&amp;-0.5&amp;-3&amp;-0.75&amp;2.25\\-2.75&amp;-1&amp;1.5&amp;4&amp;2.25&amp;-1.75\\-5.75&amp;-4&amp;-1.5&amp;1&amp;-1.75&amp;-4.75\end{bmatrix}. $$</li>
+    <li>Then fit a rank-one model to \(\tilde T\). Now \(\sigma\) = (13.2087, 5.1446, 0.5594, 0), and the share explained is 86.69%. The last singular value is exactly 0 because the centered rows add up to zero.</li>
+    <li>Read the new scores, choosing the sign that makes station D positive: \(u_1\) = (−0.579, −0.387, 0.331, 0.636) and \(v_1\) = (−0.671, −0.408, −0.042, 0.324, −0.017, −0.525).</li>
+  </ol>
+  <p>Now the scores tell a real story. Inland stations (positive \(u\)) are colder than average in winter (negative \(v\)) and warmer in July (positive \(v\)). Coastal stations do the opposite. In other words, inland stations swing more with the seasons. The second layer (share about 13%) picks up that station D is colder all year round.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-rank1"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · ★ Rank-one models">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In a model "sales of product \(j\) at shop \(i\) \(\approx s_iq_j\)", what does a large \(q_j\) mean?</p>
+    <ol class="opts"><li>Product \(j\) sells well in one particular shop only</li><li>Product \(j\) sells well in every shop, in proportion to the shop's size</li><li>Shop \(j\) is busy</li><li>Product \(j\) has a large residual</li></ol>
+    <div class="explain">\(q_j\) multiplies every shop's score. A big \(q_j\) raises product \(j\)'s predicted sales everywhere by the same factor.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="10" data-tol="0.001">
+    <p>\(s = (1, 2)\) and \(q = (3, 5)\). What does the model predict for row 2, column 2?</p>
+    <div class="explain">\(s_2q_2 = 2\times5 = 10\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="65" data-tol="0.01">
+    <p>\(A = sq^T\) with \(s = (3, 4)\) and \(q = (12, 5)\). What is \(\sigma_1\)?</p>
+    <div class="explain">For an exact rank-one table, \(\sigma_1 = \|s\|\,\|q\| = 5\times13 = 65\) (E1.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which pair gives the same model as \((s, q)\)?</p>
+    <ol class="opts"><li>\((2s, 2q)\)</li><li>\((s + 1, q - 1)\)</li><li>\((2s, q/2)\)</li><li>\((s, -q)\)</li></ol>
+    <div class="explain">\((2s)(q/2)^T = sq^T\). Changing only one sign flips the whole table.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.8901" data-tol="0.001">
+    <p>A table has singular values \(9, 3, 1\). What share of \(\|A\|_F^2\) does the best rank-one model explain (4 decimals)?</p>
+    <div class="explain">\(81/(81 + 9 + 1) = 81/91\approx0.8901\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3.1623" data-tol="0.001">
+    <p>Same table. What is \(\|A - A_1\|_F\) (4 decimals)?</p>
+    <div class="explain">\(\sqrt{9 + 1} = \sqrt{10}\approx3.1623\): the leftover singular values.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.9123" data-tol="0.001">
+    <p>Singular values \(6, 4, 2, 1\). What share does a rank-<em>two</em> model explain (4 decimals)?</p>
+    <div class="explain">\((36 + 16)/(36 + 16 + 4 + 1) = 52/57\approx0.9123\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Your software returns \(u_1\) and \(v_1\) with all entries negative for a table of sales counts. What should you do?</p>
+    <ol class="opts"><li>Flip the signs of both \(u_1\) and \(v_1\); the model is unchanged</li><li>Flip only \(u_1\)</li><li>Conclude the model is wrong</li><li>Take absolute values of the data first</li></ol>
+    <div class="explain">\((-u_1)(-v_1)^T = u_1v_1^T\). For nonnegative data, a fully nonnegative choice always exists (Theorem 1.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Why can the top singular vectors of a nonnegative table be chosen nonnegative?</p>
+    <ol class="opts"><li>Because \(A^TA\) is diagonal</li><li>Because singular values are positive</li><li>Because \(U\) is orthogonal</li><li>Because replacing \(x, y\) by their absolute values can only increase \(x^TAy\) when \(A\ge0\)</li></ol>
+    <div class="explain">That is the key step of P1.2. The pair of absolute values still reaches the maximum \(\sigma_1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>You center the columns of a \(4\times6\) table. What is the largest rank the centered table can have?</p>
+    <div class="explain">The four centered rows add up to the zero row, so they are dependent. Rank \(\le4 - 1 = 3\) (E1.4 had exactly 3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>For which question should you center the columns before the SVD?</p>
+    <ol class="opts"><li>"Is each shop's sales roughly shop size times product share?"</li><li>"Which cities have hotter summers and colder winters than the average city?"</li><li>"How many boxes will shop 2 sell of product 3?"</li><li>Never; centering always destroys information</li></ol>
+    <div class="explain">Comparing rows with the average row is exactly what centering is for. Multiplicative "size × share" stories use the raw table.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>A cell holds 20. The model has \(s_i = 4\) and \(q_j = 4.5\). What is the residual in that cell?</p>
+    <div class="explain">\(20 - 4\times4.5 = 20 - 18 = 2\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Explain what a rank-one model of a table assumes, in everyday words.</summary>
+    <p class="outline">Outline</p><ul><li>Each cell is row score times column score.</li><li>Every row is a scaled copy of one pattern; every column is too.</li><li>Only \(m + n\) numbers describe \(mn\) cells.</li></ul></details></li>
+  <li><details><summary>Show that the best row scores for fixed unit column scores \(q\) are \(s = Aq\).</summary>
+    <p class="outline">Outline</p><ul><li>Expand \(\|A - sq^T\|^2\).</li><li>Complete the square to get \(\|s - Aq\|^2\) plus terms without \(s\).</li><li>So the minimum is at \(s = Aq\).</li></ul></details></li>
+  <li><details><summary>Show that the best rank-one model in the Frobenius norm is \(\sigma_1u_1v_1^T\).</summary>
+    <p class="outline">Outline</p><ul><li>With \(s = Aq\), the error is \(\|A\|^2 - \|Aq\|^2\).</li><li>\(\|Aq\|\) is largest at \(q = v_1\), where it equals \(\sigma_1\).</li><li>So \(s = \sigma_1u_1\) and the error is \(\|A\|^2 - \sigma_1^2\).</li></ul></details></li>
+  <li><details><summary>Turn \(\sigma_1, u_1, v_1\) into scores that a manager could understand.</summary>
+    <p class="outline">Outline</p><ul><li>Fix the sign so the scores are positive.</li><li>Pick a scaling, for example column scores that add to 1 (shares).</li><li>Then row scores become the model's row totals (E1.2).</li></ul></details></li>
+  <li><details><summary>Why are the scores only defined up to a common factor? Does that matter?</summary>
+    <p class="outline">Outline</p><ul><li>\(sq^T = (cs)(q/c)^T\).</li><li>Only the products \(s_iq_j\) are determined by the data.</li><li>Ratios inside \(s\) and inside \(q\) are meaningful; absolute sizes need a convention.</li></ul></details></li>
+  <li><details><summary>How do you decide whether a rank-one model is good enough?</summary>
+    <p class="outline">Outline</p><ul><li>Share explained \(\sigma_1^2/\sum\sigma_i^2\).</li><li>Is \(\sigma_2\) small compared with \(\sigma_1\)?</li><li>Do the residuals look like patternless noise, or does one cell or one row stand out (E1.3)?</li></ul></details></li>
+  <li><details><summary>When would you center the data first, and what changes if you do?</summary>
+    <p class="outline">Outline</p><ul><li>Center when you care about differences from the average row.</li><li>Raw: \(\sigma_1\) mostly reproduces the average and inflates the share.</li><li>Centered: \(u_1\) has mixed signs and shows a contrast (E1.4); this is the start of PCA.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Reading the raw entries of \(u_1\) as "shop totals". <span class="fix-l">Fix:</span> \(u_1\) has length 1, so its entries are only proportions. Choose a scaling first, for example \(s = \sigma_1(\mathbf 1^Tv_1)u_1\) for row totals (E1.2).</li>
+  <li><span class="wrong-l">Wrong:</span> Flipping the sign of \(u_1\) without flipping \(v_1\). <span class="fix-l">Fix:</span> That changes the sign of the whole model. Flip the pair together.</li>
+  <li><span class="wrong-l">Wrong:</span> Calling a 95% share "proof that the model is good" for uncentered data. <span class="fix-l">Fix:</span> A large common level makes \(\sigma_1\) large for any table with that level. Ask what the scores <em>say</em>, and consider centering (E1.4).</li>
+  <li><span class="wrong-l">Wrong:</span> Centering sales data before looking for "shop size times product share". <span class="fix-l">Fix:</span> Centering destroys the product structure. Use the raw table for multiplicative models.</li>
+  <li><span class="wrong-l">Wrong:</span> Assuming the residual in an unusual cell equals the true jump. <span class="fix-l">Fix:</span> The model bends toward the odd cell, so the residual is smaller than the jump (7.90 vs 10 in E1.3). The cell's row and column also get small opposite residuals.</li>
+  <li><span class="wrong-l">Wrong:</span> Using \(\sigma_1\) as the share explained. <span class="fix-l">Fix:</span> Shares use squares: \(\sigma_1^2/(\sigma_1^2 + \dots + \sigma_p^2)\), because \(\|A\|_F^2 = \sum\sigma_i^2\).</li>
+</ul>
+
+<!-- §2 -->
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · ★ Latent semantic indexing">2 · Latent semantic indexing <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>You search a recipe collection for "noodle". The best recipe for you says "pasta" and never uses the word "noodle". A plain word-matching search scores that recipe zero and misses it.</p>
+<p>A person would not miss it. "Noodle" and "pasta" keep the same company: both show up next to "boil" and "sauce". <em>Latent semantic indexing</em> (LSI) turns that idea into linear algebra. "Latent" means hidden, and "semantic" means about meaning: LSI looks for hidden topics behind the words.</p>
+<p>It works in three moves. Write the collection as a table of word counts. Squeeze the table down to a few <em>topics</em> with a truncated SVD. Then compare the query with each document by the angle between them in that small topic space. Words that keep the same company end up pointing the same way.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (term–document matrix).</span> Fix a vocabulary of \(n\) terms and a collection of \(m\) documents. The term–document matrix \(A\in\mathbb R^{n\times m}\) has one row per term and one column per document. Entry \(a_{ij}\) records how much term \(i\) is used in document \(j\): a count, or 1/0 for present/absent. Column \(a_j\) is the <em>word-count vector</em> of document \(j\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> each document becomes a long list of numbers, one per word in the vocabulary. Most entries are zero, because a document uses only a few of the words.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.2 (weighting).</span> Raw counts are often adjusted before the SVD.</p>
+  <ul>
+    <li><strong>Damped counts:</strong> replace a count \(c &gt; 0\) by \(1 + \ln c\), so the tenth use of a word adds little.</li>
+    <li><strong>Inverse document frequency:</strong> multiply row \(i\) by \(\operatorname{idf}_i = \ln(m/\operatorname{df}_i)\), where \(\operatorname{df}_i\) is the number of documents that contain term \(i\). The product of a count and the idf is called <em>tf-idf</em>.</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> some words appear everywhere, and some are repeated many times in one document. Weighting stops them from drowning out the words that actually tell documents apart.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.3 (cosine similarity and normalization).</span> The cosine similarity of two nonzero vectors is
+  $$ \cos(x, y) = \frac{x^Ty}{\|x\|\,\|y\|}. $$
+  It is 1 when the vectors point the same way, 0 when they are perpendicular, and negative when they point in roughly opposite directions. <em>Normalizing</em> the documents means dividing each column by its length: \(\hat a_j = a_j/\|a_j\|\). The normalized matrix is \(\hat A = [\hat a_1\ \cdots\ \hat a_m]\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> cosine similarity measures whether two documents use words in the same <em>proportions</em>, not whether they are equally long.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (what normalizing does).</span></p>
+  <ul>
+    <li>\(\cos(cx, y) = \cos(x, y)\) for every \(c &gt; 0\). So normalizing never changes a cosine.</li>
+    <li>\(\|\hat A\|_F^2 = m\), and therefore \(\sigma_1^2 + \sigma_2^2 + \dots = m\) for the singular values of \(\hat A\). Every document contributes exactly 1.</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> after normalizing, a long document and a short one get equal say in the SVD. The topics then reflect which words go together, not which documents are longest.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.4 (LSI with \(k\) topics).</span> Take the SVD \(\hat A = U\Sigma V^T\) and keep \(k\) layers: \(\hat A_k = U_k\Sigma_kV_k^T\). Here \(U_k\) holds the first \(k\) columns of \(U\), \(V_k\) the first \(k\) columns of \(V\), and \(\Sigma_k = \operatorname{diag}(\sigma_1,\dots,\sigma_k)\). The columns \(u_1,\dots,u_k\) are the <em>topic directions</em>. Each one is a weighted mix of terms.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a topic is a recipe of words, such as "lots of boil, sauce, noodle, pasta". The truncated SVD picks the \(k\) word recipes that rebuild the table best (Eckart–Young).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (document coordinates).</span> The topic coordinates of document \(j\) are
+  $$ d_j = U_k^T\hat a_j\in\mathbb R^k,\qquad\text{which is column } j \text{ of } \Sigma_kV_k^T. $$
+  Dot products survive: \(d_i^Td_j\) equals the dot product of columns \(i\) and \(j\) of \(\hat A_k\). So lengths, angles and cosines can all be computed with \(k\) numbers per document instead of \(n\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> each document gets a short address in topic space, one number per topic. Comparing two addresses gives the same answer as comparing the two smoothed documents in full.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (folding in a query).</span> Write the query as a term vector \(q\in\mathbb R^n\) and give it topic coordinates \(q_k = U_k^Tq\), exactly as for a document. Score document \(j\) by \(\cos(q_k, d_j)\). With \(P_k = U_kU_k^T\), the projection onto the topic directions,
+  $$ \cos(q_k, d_j) = \cos(P_kq,\ P_k\hat a_j). $$
+  Suppose \(k\) equals the rank of \(\hat A\). Then every score is the plain cosine \(\cos(q, \hat a_j)\) times one common factor. So the ranking is the same as plain word matching.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> treat the query as one more tiny document. Flatten it and every document onto the topic space, then compare angles. Keep all the topics and you are back to ordinary word matching.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Another convention you will meet.</span> Some texts use the rows of \(V_k\) as document coordinates and fold in a query as \(\Sigma_k^{-1}U_k^Tq\). That divides topic \(i\) by \(\sigma_i\), which stretches the axes. Cosines then change a little, and rankings can too. Either convention is fine. Just use the same one for documents and queries.</p>
+  <p><span class="ttl">Why a small \(k\) helps.</span> Two words that never appear together, like "noodle" and "pasta", can still share neighbours. The top topics are built from those shared neighbours, so both words load on the same topic. Dropping the small singular values also drops quirks of single documents, which act like noise. The price: too small a \(k\) merges topics that should stay apart (E2.4).</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.1.) Cosines ignore length, and the normalized matrix satisfies \(\sigma_1^2 + \sigma_2^2 + \dots = \|\hat A\|_F^2 = m\).</p></div>
+  <div class="proof-strategy">Both facts are short computations. The second uses the Module 09 identity "the sum of the squared singular values is the sum of the squared entries".</div>
+  <ol class="proof-steps">
+    <li>For \(c &gt; 0\): \(\cos(cx, y) = \dfrac{c\,x^Ty}{c\|x\|\,\|y\|} = \cos(x, y)\). <div class="why">The factor \(c\) appears once on top and once on the bottom. (For \(c &lt; 0\) the sign would flip, which is why \(c\) must be positive.)</div></li>
+    <li>\(\|\hat A\|_F^2 = \sum_j\|\hat a_j\|^2\). <div class="why">The sum of the squares of all entries can be taken column by column.</div></li>
+    <li>Each \(\hat a_j\) has length 1, so the sum is \(m\). <div class="why">That is what normalizing means.</div></li>
+    <li>\(\|\hat A\|_F^2 = \sigma_1^2 + \sigma_2^2 + \dots\) <div class="why">Theorem 1.3 of <a href="09-svd.html#s1">Module 09</a>. So the singular values share out exactly \(m\) units, one per document.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Scaling a vector by a positive number scales the dot product and the length by the same amount, so the cosine doesn't move. That means normalizing costs nothing for comparisons. And after normalizing, the sum of squares of all entries is just the number of documents, because each column has length one. That sum equals the sum of the squared singular values. So every document gets one unit of weight in the SVD, and a long document can no longer dominate the topics."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorem 2.2.) \(U_k^T\hat A = \Sigma_kV_k^T\), and the Gram matrix of the coordinates equals \(\hat A_k^T\hat A_k\).</p></div>
+  <div class="proof-strategy">Multiply the SVD by \(U_k^T\) and let orthonormality pick out the first \(k\) rows. For dot products, compare two <em>Gram matrices</em>: a Gram matrix is the table of all dot products between a set of vectors.</div>
+  <ol class="proof-steps">
+    <li>\(U_k^T\hat A = U_k^TU\,\Sigma V^T\). <div class="why">Substitute the SVD.</div></li>
+    <li>\(U_k^TU = [\,I_k\ \ 0\,]\). <div class="why">Row \(i\) of \(U_k^T\) is \(u_i^T\), and \(u_i^Tu_j\) is 1 when \(i = j\) and 0 otherwise.</div></li>
+    <li>So \(U_k^T\hat A = [\,I_k\ \ 0\,]\Sigma V^T = \Sigma_kV_k^T\). Column \(j\) gives \(d_j = U_k^T\hat a_j\). <div class="why">\([\,I_k\ \ 0\,]\) keeps the first \(k\) rows of \(\Sigma V^T\), which are \(\sigma_iv_i^T\) for \(i\le k\).</div></li>
+    <li>All dot products of coordinates sit in \((\Sigma_kV_k^T)^T(\Sigma_kV_k^T) = V_k\Sigma_k^2V_k^T\). <div class="why">Entry \((i, j)\) of \(D^TD\) is \(d_i^Td_j\).</div></li>
+    <li>Also \(\hat A_k^T\hat A_k = V_k\Sigma_kU_k^TU_k\Sigma_kV_k^T = V_k\Sigma_k^2V_k^T\). The two agree. <div class="why">\(U_k^TU_k = I_k\). So the short coordinates carry the same lengths and angles as the smoothed documents.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Multiply the SVD on the left by \(U_k\) transpose. Because the columns of \(U\) are orthonormal, that just keeps the first \(k\) rows of \(\Sigma V^T\). So the coordinates of document \(j\) are \(U_k^T\) times the document, and they're column \(j\) of \(\Sigma_kV_k^T\). For dot products, both the coordinates and the rank-\(k\) matrix give the same Gram matrix, \(V_k\Sigma_k^2V_k^T\). So I can compare documents using \(k\) numbers each and get exactly the comparison of the smoothed documents."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.3.) \(\cos(U_k^Tq, U_k^T\hat a_j) = \cos(P_kq, P_k\hat a_j)\), and with \(k = \operatorname{rank}\hat A\) the scores are a common multiple of the plain cosines.</p></div>
+  <div class="proof-strategy">Show that \(U_k^T\) keeps dot products of projected vectors. Then use that every document already lies in the column space.</div>
+  <ol class="proof-steps">
+    <li>\(P_k = U_kU_k^T\) is the orthogonal projection onto \(\operatorname{span}\{u_1,\dots,u_k\}\). It satisfies \(P_k^T = P_k\) and \(P_k^2 = P_k\). <div class="why">A projection drops each vector straight down onto the subspace, like a shadow at noon. Orthonormal columns give \(U_k^TU_k = I\), which yields both properties. Compare <a href="06-least-squares.html#s2">Module 06 §2</a>.</div></li>
+    <li>For any \(x, y\): \((U_k^Tx)^T(U_k^Ty) = x^TP_ky = (P_kx)^T(P_ky)\). <div class="why">The middle step is \(x^TU_kU_k^Ty\). The last uses \(P_k = P_k^TP_k\).</div></li>
+    <li>With \(y = x\) this gives \(\|U_k^Tx\| = \|P_kx\|\). So both the dot product and the lengths in the cosine match, and \(\cos(U_k^Tq, U_k^T\hat a_j) = \cos(P_kq, P_k\hat a_j)\). <div class="why">A cosine is built only from a dot product and two lengths.</div></li>
+    <li>Now let \(k = r = \operatorname{rank}\hat A\). Every \(\hat a_j\) lies in the column space, so \(P_r\hat a_j = \hat a_j\) and \(\|P_r\hat a_j\| = 1\). <div class="why">\(u_1,\dots,u_r\) span the column space (Module 09, Theorem 1.3).</div></li>
+    <li>Then the score is \(\dfrac{(P_rq)^T\hat a_j}{\|P_rq\|} = \dfrac{q^T\hat a_j}{\|P_rq\|} = \dfrac{\|q\|}{\|P_rq\|}\cos(q, \hat a_j)\). <div class="why">\((P_rq)^T\hat a_j = q^TP_r\hat a_j = q^T\hat a_j\). The factor \(\|q\|/\|P_rq\|\) is the same for every document, so the order does not change.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"\(U_kU_k^T\) is the projection onto the topic space. Multiplying by \(U_k^T\) keeps the dot products of projected vectors, because \(x^TU_kU_k^Ty\) is the dot product of the two projections. So the cosine between the short coordinates is the cosine between the projected query and the projected document. If I keep every topic, the documents don't move under the projection. Only the query shrinks, by the same factor for all documents. So the full-rank ranking is just plain word matching, and the benefit of LSI comes from throwing topics away."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<p>All four examples use one small recipe collection. Common words such as "the" are already removed. Each document is listed with its word counts.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th class="l">Doc</th><th class="l">Title</th><th class="l">Words (count)</th></tr></thead>
+  <tbody>
+    <tr><td class="l">d1</td><td class="l">Weeknight noodles</td><td class="l">noodle, boil, sauce</td></tr>
+    <tr><td class="l">d2</td><td class="l">Fresh pasta</td><td class="l">pasta (2), boil, sauce</td></tr>
+    <tr><td class="l">d3</td><td class="l">Noodle soup</td><td class="l">noodle (2), boil</td></tr>
+    <tr><td class="l">d4</td><td class="l">Pasta bake</td><td class="l">pasta, sauce, bake, oven</td></tr>
+    <tr><td class="l">d5</td><td class="l">Quick loaf</td><td class="l">bread, bake, oven</td></tr>
+    <tr><td class="l">d6</td><td class="l">Pizza base</td><td class="l">dough, bake, oven</td></tr>
+    <tr><td class="l">d7</td><td class="l">Sourdough</td><td class="l">bread (2), dough, bake</td></tr>
+  </tbody>
+</table></div>
+
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> Building and normalizing the term–document matrix</h4>
+  <ol>
+    <li>First, list the vocabulary: noodle, pasta, boil, sauce, bread, dough, bake, oven (\(n = 8\) terms, \(m = 7\) documents).</li>
+    <li>Next, fill in the counts, one column per document:</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">term</th><th>d1</th><th>d2</th><th>d3</th><th>d4</th><th>d5</th><th>d6</th><th>d7</th></tr></thead>
+    <tbody>
+      <tr><td class="l">noodle</td><td>1</td><td>0</td><td>2</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td class="l">pasta</td><td>0</td><td>2</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td class="l">boil</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td class="l">sauce</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td class="l">bread</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>2</td></tr>
+      <tr><td class="l">dough</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+      <tr><td class="l">bake</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><td class="l">oven</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+    </tbody>
+  </table></div>
+  <ol start="3">
+    <li>Then find each column's squared length: 3, 6, 5, 4, 3, 3, 6. Raw, the sum of squares is 30, and d2 and d7 carry twice the weight of d1.</li>
+    <li>Normalize. For example d2 becomes \(\tfrac1{\sqrt6}(0, 2, 1, 1, 0, 0, 0, 0)\), with entries \(0.816\) and \(0.408\). d3 becomes \(\tfrac1{\sqrt5}(2, 0, 1, 0, \dots)\), with entries \(0.894\) and \(0.447\). d4 has four entries of \(\tfrac12\).</li>
+    <li>Check Theorem 2.1: \(\|\hat A\|_F^2 = 7\), one unit per document.</li>
+  </ol>
+  <p>Plain cosines already show the problem. d1 and d3 share "noodle" and "boil": cosine \(3/\sqrt{15}\approx0.775\). d1 and d2 share only "boil" and "sauce": cosine \(2/\sqrt{18}\approx0.471\). A query "noodle" has cosine exactly 0 with d2, the fresh-pasta recipe.</p>
+</div>
+
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> Two topics and the document coordinates</h4>
+  <ol>
+    <li>First, compute the SVD of \(\hat A\). The singular values are 1.6509, 1.4304, 1.0683, 0.7708, 0.5262, 0.4122, 0.2151. Their squares add up to 7, as Theorem 2.1 promised.</li>
+    <li>Next, choose \(k = 2\). The two topics keep a share of \((\sigma_1^2 + \sigma_2^2)/7\approx0.6817\) of the table.</li>
+    <li>Then read the topic directions, the columns of \(U_2\) (signs chosen so each column sums to a positive number):</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">term</th><th>noodle</th><th>pasta</th><th>boil</th><th>sauce</th><th>bread</th><th>dough</th><th>bake</th><th>oven</th></tr></thead>
+    <tbody>
+      <tr><td class="l">topic 1 (\(u_1\))</td><td>0.134</td><td>0.271</td><td>0.162</td><td>0.281</td><td>0.375</td><td>0.263</td><td>0.592</td><td>0.494</td></tr>
+      <tr><td class="l">topic 2 (\(u_2\))</td><td>0.569</td><td>0.276</td><td>0.526</td><td>0.399</td><td>−0.247</td><td>−0.161</td><td>−0.229</td><td>−0.157</td></tr>
+    </tbody>
+  </table></div>
+  <p>Topic 1 is positive on every word: it is a general "cooking" direction, leaning toward oven words. Topic 2 is a contrast: pot words (noodle, boil, sauce, pasta) are positive, and oven words are negative.</p>
+  <ol start="4">
+    <li>Now compute the document coordinates \(d_j = U_2^T\hat a_j\), the columns of \(\Sigma_2V_2^T\):</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l"></th><th>d1</th><th>d2</th><th>d3</th><th>d4</th><th>d5</th><th>d6</th><th>d7</th></tr></thead>
+    <tbody>
+      <tr><td class="l">topic 1</td><td>0.333</td><td>0.402</td><td>0.192</td><td>0.818</td><td>0.843</td><td>0.779</td><td>0.655</td></tr>
+      <tr><td class="l">topic 2</td><td>0.863</td><td>0.603</td><td>0.744</td><td>0.145</td><td>−0.366</td><td>−0.316</td><td>−0.361</td></tr>
+    </tbody>
+  </table></div>
+  <p>The pot recipes d1–d3 sit high on topic 2. The oven recipes d5–d7 sit below zero. The pasta bake d4 is in between, because it uses words from both groups.</p>
+</div>
+
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> Folding in the query "noodle" and ranking</h4>
+  <ol>
+    <li>First, write the query as a term vector: \(q = (1, 0, 0, 0, 0, 0, 0, 0)\), a single "noodle".</li>
+    <li>Next, give it topic coordinates. \(q_2 = U_2^Tq\) is just the noodle column of the table above: \(q_2 = (0.134,\ 0.569)\), with length \(0.584\).</li>
+    <li>Then score each document by cosine. For d2: \(q_2^Td_2 = 0.397\) and \(\|d_2\| = 0.725\), so \(\cos = 0.397/(0.584\times0.725)\approx0.937\).</li>
+    <li>Finally, compare all seven scores with plain word matching:</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">score</th><th>d1</th><th>d2</th><th>d3</th><th>d4</th><th>d5</th><th>d6</th><th>d7</th></tr></thead>
+    <tbody>
+      <tr><td class="l">plain cosine</td><td>0.577</td><td>0</td><td>0.894</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td class="l">LSI, \(k = 2\)</td><td>0.991</td><td>0.937</td><td>1.000</td><td>0.395</td><td>−0.177</td><td>−0.154</td><td>−0.270</td></tr>
+    </tbody>
+  </table></div>
+  <p>Plain matching finds only d3 and d1. LSI ranks d3, d1, then <strong>d2</strong>, the fresh-pasta recipe that never says "noodle". It got there because "pasta" shares "boil" and "sauce" with the noodle recipes. The pasta bake comes next, and the oven recipes score below zero.</p>
+</div>
+
+<div class="example" id="E2-4">
+  <h4><span class="tag">E2.4</span> How the number of topics changes the answer</h4>
+  <p>Same query, "noodle". We vary \(k\) and watch the cosines.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">\(k\)</th><th>share kept</th><th>d1</th><th>d2</th><th>d3</th><th>d4</th><th>d5</th><th>d6</th><th>d7</th></tr></thead>
+    <tbody>
+      <tr><td class="l">1</td><td>0.389</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><td class="l">2</td><td>0.682</td><td>0.991</td><td>0.937</td><td>1.000</td><td>0.395</td><td>−0.177</td><td>−0.154</td><td>−0.270</td></tr>
+      <tr><td class="l">3</td><td>0.845</td><td>0.860</td><td>0.086</td><td>0.991</td><td>−0.115</td><td>0.006</td><td>−0.056</td><td>0.143</td></tr>
+      <tr><td class="l">7 (full)</td><td>1</td><td>0.585</td><td>0</td><td>0.906</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>With \(k = 1\), every document is a positive multiple of \(u_1\). All cosines are 1, so the ranking is useless.</li>
+    <li>With \(k = 2\), the pot/oven split appears and the synonym effect is strong.</li>
+    <li>With \(k = 3\), the extra topic separates "noodle" from "pasta" again, and d2 drops to 0.086.</li>
+    <li>With all 7 topics, the scores are the plain cosines times \(1.013\) (Theorem 2.3). That is the same ranking as word matching.</li>
+  </ul>
+  <p>So \(k\) trades meaning for precision. Small \(k\) merges related words; large \(k\) goes back to exact matching. In practice, try several \(k\) on queries whose right answers you know. With \(k = 2\), the query "bread" gives the pizza-base recipe d6 a cosine of 0.981, though d6 never says "bread". Plain matching gives it 0.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-lsi"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · ★ Latent semantic indexing">
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In the term–document matrix of this section, entry \(a_{ij}\) is…</p>
+    <ol class="opts"><li>how much term \(i\) is used in document \(j\)</li><li>how much term \(j\) is used in document \(i\)</li><li>the cosine between documents \(i\) and \(j\)</li><li>the number of documents containing term \(i\)</li></ol>
+    <div class="explain">Rows are terms and columns are documents (Definition 2.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.6667" data-tol="0.001">
+    <p>A document has counts \((2, 1, 0, 2)\). After normalizing, what is its first entry (4 decimals)?</p>
+    <div class="explain">Length \(\sqrt{4 + 1 + 0 + 4} = 3\), so the entry is \(2/3\approx0.6667\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.5" data-tol="0.001">
+    <p>Cosine similarity of \((1, 1, 0)\) and \((1, 0, 1)\)?</p>
+    <div class="explain">\(1/(\sqrt2\sqrt2) = 0.5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>Cosine similarity of \((2, 0, 1)\) and \((4, 0, 2)\)?</p>
+    <div class="explain">The second is twice the first, so the angle is 0 and the cosine is 1. Length doesn't matter (Theorem 2.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Why normalize the document columns before the SVD?</p>
+    <ol class="opts"><li>It makes the matrix square</li><li>It makes the SVD unique</li><li>So that long documents don't dominate the topics; each document then contributes exactly 1 to \(\sum\sigma_i^2\)</li><li>It removes common words</li></ol>
+    <div class="explain">Normalizing gives every document equal weight (P2.1). Removing common words is a separate step (or the job of idf weighting).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>Five documents are normalized and placed as columns of \(\hat A\). What is \(\sigma_1^2 + \sigma_2^2 + \dots\)?</p>
+    <div class="explain">\(\|\hat A\|_F^2 = 5\), one per document.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.3863" data-tol="0.001">
+    <p>A term appears in 2 of 8 documents. What is its inverse document frequency \(\ln(m/\operatorname{df})\) (4 decimals)?</p>
+    <div class="explain">\(\ln(8/2) = \ln4\approx1.3863\). A term in every document would get \(\ln1 = 0\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>The \(k\)-dimensional coordinates of document \(j\) are…</p>
+    <ol class="opts"><li>row \(j\) of \(U_k\)</li><li>\(U_k^T\hat a_j\), which is column \(j\) of \(\Sigma_kV_k^T\)</li><li>\(\hat a_j\) itself</li><li>\(\Sigma_k^{-1}\hat a_j\)</li></ol>
+    <div class="explain">Theorem 2.2. (The other convention uses row \(j\) of \(V_k\); either way, be consistent.)</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>In the convention of Theorem 2.3, a query term vector \(q\) gets topic coordinates…</p>
+    <ol class="opts"><li>\(V_k^Tq\)</li><li>\(\Sigma_kq\)</li><li>\(\hat A_kq\)</li><li>\(U_k^Tq\)</li></ol>
+    <div class="explain">Treat the query like a document: multiply by \(U_k^T\). (\(V_k^Tq\) doesn't even have matching sizes: \(q\) has one entry per term.)</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.96" data-tol="0.001">
+    <p>A query has coordinates \((3, 4)\) and a document \((4, 3)\). What is the LSI score?</p>
+    <div class="explain">\(24/(5\times5) = 0.96\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>You keep all \(k = \operatorname{rank}\hat A\) topics. Compared with plain word matching, the ranking is…</p>
+    <ol class="opts"><li>the same</li><li>reversed</li><li>random</li><li>always better</li></ol>
+    <div class="explain">Every score is the plain cosine times one common factor (P2.3, E2.4). LSI helps only when topics are dropped.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Why can LSI match a query "noodle" to a document that only says "pasta"?</p>
+    <ol class="opts"><li>The SVD reads the dictionary</li><li>Because \(\hat A\) is normalized</li><li>Both words appear with the same neighbours (boil, sauce), so they load on the same top topics</li><li>Because cosines are always positive</li></ol>
+    <div class="explain">Shared neighbours shape the top singular vectors. In the reduced space, the two words point in nearly the same direction (E2.3).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Describe how a collection of documents becomes a matrix, and what one column means.</summary>
+    <p class="outline">Outline</p><ul><li>Fix a vocabulary; one row per term, one column per document.</li><li>Entries are counts, 0/1, or weighted counts.</li><li>A column is the document's word profile.</li></ul></details></li>
+  <li><details><summary>Explain why we normalize the columns, and what it does to the singular values.</summary>
+    <p class="outline">Outline</p><ul><li>Cosine compares proportions, not lengths.</li><li>Without it, long documents dominate \(\|A\|_F^2\) and the top topics.</li><li>With it, \(\sum\sigma_i^2 = m\): one unit per document.</li></ul></details></li>
+  <li><details><summary>Explain what weighting such as tf-idf is for.</summary>
+    <p class="outline">Outline</p><ul><li>Common words appear everywhere and tell documents apart poorly.</li><li>idf \(= \ln(m/\operatorname{df})\) shrinks them; a word in every document gets 0.</li><li>Damped counts stop one repeated word from taking over.</li></ul></details></li>
+  <li><details><summary>Explain how the truncated SVD gives each document a short list of coordinates.</summary>
+    <p class="outline">Outline</p><ul><li>Keep \(U_k, \Sigma_k, V_k\).</li><li>\(d_j = U_k^T\hat a_j\) = column \(j\) of \(\Sigma_kV_k^T\).</li><li>Dot products match those of the columns of \(\hat A_k\) (P2.2).</li></ul></details></li>
+  <li><details><summary>Walk through answering a query with LSI, step by step, as math.</summary>
+    <p class="outline">Outline</p><ul><li>Build \(q\) with the same vocabulary and weighting.</li><li>\(q_k = U_k^Tq\).</li><li>Score \(\cos(q_k, d_j)\) for every document and sort.</li><li>Return the top few.</li></ul></details></li>
+  <li><details><summary>Why does keeping only a few topics help with synonyms? What goes wrong with too few?</summary>
+    <p class="outline">Outline</p><ul><li>Synonyms share neighbours, so they load on the same strong topics.</li><li>Dropping small \(\sigma\)'s removes document-specific detail.</li><li>Too few topics: everything looks alike (\(k = 1\) in E2.4).</li></ul></details></li>
+  <li><details><summary>Explain why full-rank LSI gives the same ranking as word matching.</summary>
+    <p class="outline">Outline</p><ul><li>Scores are cosines of projections (P2.3).</li><li>With all topics, documents don't move; the query shrinks by one common factor.</li><li>Same order as plain cosines.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Folding in the query with \(V_k\) or with a different weighting than the documents. <span class="fix-l">Fix:</span> The query lives in term space, like a document. Weight it the same way and use \(U_k^Tq\).</li>
+  <li><span class="wrong-l">Wrong:</span> Mixing conventions: documents as rows of \(V_k\) but queries as \(U_k^Tq\). <span class="fix-l">Fix:</span> The two differ by a factor \(\sigma_i\) on each axis. Either use \(\Sigma_kV_k^T\) with \(U_k^Tq\), or \(V_k\) with \(\Sigma_k^{-1}U_k^Tq\).</li>
+  <li><span class="wrong-l">Wrong:</span> Ranking by the dot product \(q_k^Td_j\) instead of the cosine. <span class="fix-l">Fix:</span> A dot product rewards long coordinate vectors. Divide by both lengths.</li>
+  <li><span class="wrong-l">Wrong:</span> Choosing \(k = 1\) "to keep it simple". <span class="fix-l">Fix:</span> With one topic, every document points the same way and all cosines are \(\pm1\) (E2.4).</li>
+  <li><span class="wrong-l">Wrong:</span> Expecting full-rank LSI to find synonyms. <span class="fix-l">Fix:</span> All topics means plain word matching (Theorem 2.3). The synonym effect comes from dropping topics.</li>
+  <li><span class="wrong-l">Wrong:</span> Worrying that a negative entry in \(u_2\) means "a negative number of words". <span class="fix-l">Fix:</span> Only \(u_1\) of a nonnegative matrix is all-positive (Theorem 1.3). Later topics are contrasts between word groups, so they must have mixed signs.</li>
+</ul>
+
+<!-- §3 -->
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · ★ Orthogonal Procrustes">3 · Orthogonal Procrustes: the best rotation <span class="tier extra">★ extra depth</span></h2>
+
+<h3>Intuition</h3>
+<p>Lay a sheet of tracing paper over a map and mark five landmarks on it. Now someone hands you a second map of the same area, drawn at the same scale but turned and shifted. To line them up, you slide the tracing paper and turn it until the marks sit on the landmarks. You may not stretch or fold the paper.</p>
+<p>That is the <em>orthogonal Procrustes problem</em>. "Orthogonal" refers to the kind of matrix that turns without stretching. Procrustes was a figure in Greek myth who forced travellers to fit his bed. Here we make one point set fit another, but only by rigid moves.</p>
+<p>The answer comes in two clean steps. First, the best slide puts the centre of one set on the centre of the other. Second, the best turn comes straight out of the SVD of one small \(d\times d\) matrix.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (orthogonal matrices, rotations, reflections).</span> A square matrix \(Q\) is <em>orthogonal</em> if \(Q^TQ = I\). Then \(\|Qx\| = \|x\|\) for every \(x\), and \(\det Q = \pm1\). If \(\det Q = +1\), \(Q\) is a <em>rotation</em>. If \(\det Q = -1\), it includes a <em>reflection</em> (a mirror flip).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> orthogonal matrices move points without changing any distances. Rotations turn things; reflections also flip them over, like a mirror.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.2 (the alignment problem).</span> We have \(N\) matched pairs of points in \(\mathbb R^d\): a source point \(x_i\) and its target \(y_i\). Store them as columns: \(X = [x_1\cdots x_N]\) and \(Y = [y_1\cdots y_N]\), both \(d\times N\). Find an orthogonal \(Q\) (or a rotation) and a shift \(t\in\mathbb R^d\) that minimize
+  $$ E(Q, t) = \sum_{i=1}^N\|y_i - (Qx_i + t)\|^2 = \|Y - QX - t\mathbf 1^T\|_F^2. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> move every source point by the same turn and the same slide. Then add up the squared gaps to their targets. We want the move that makes this total as small as possible.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.3 (centroids, centering, cross-covariance).</span> The <em>centroids</em> are the average points \(\bar x = \tfrac1N\sum_ix_i\) and \(\bar y = \tfrac1N\sum_iy_i\). The <em>centered</em> sets are \(\tilde x_i = x_i - \bar x\) and \(\tilde y_i = y_i - \bar y\), stored in \(\tilde X\) and \(\tilde Y\). The <em>cross-covariance matrix</em> is
+  $$ M = \tilde Y\tilde X^T = \sum_{i=1}^N\tilde y_i\tilde x_i^T\qquad(d\times d). $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the centroid is the balance point of a point set. Centering moves each set so its balance point sits at the origin. \(M\) records, direction by direction, how the source coordinates line up with the target coordinates.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Three trace facts used below.</span> For matrices of matching sizes:</p>
+  <ul>
+    <li>\(\langle A, B\rangle = \sum_{ij}a_{ij}b_{ij} = \operatorname{tr}(A^TB)\), and \(\|A\|_F^2 = \operatorname{tr}(A^TA)\).</li>
+    <li>\(\operatorname{tr}(AB) = \operatorname{tr}(BA)\) and \(\operatorname{tr}(A^T) = \operatorname{tr}(A)\).</li>
+    <li>If \(Q\) is orthogonal, \(\|QA\|_F = \|A\|_F\).</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> the trace lets us write "dot product of two matrices" in a compact way. We may cycle the factors inside a trace, and turning a point set does not change its size.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (the best shift matches the centroids).</span> For any fixed \(Q\), the best shift is \(t^\ast = \bar y - Q\bar x\). With this shift, \(Q\bar x + t^\ast = \bar y\), and
+  $$ E(Q, t^\ast) = \|\tilde Y - Q\tilde X\|_F^2. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> whatever turn you choose, the best slide puts the moved source centre exactly on the target centre. After that, only the centered points matter.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (from gaps to a trace).</span> For orthogonal \(Q\),
+  $$ \|\tilde Y - Q\tilde X\|_F^2 = \|\tilde X\|_F^2 + \|\tilde Y\|_F^2 - 2\operatorname{tr}(Q^TM). $$
+  So minimizing the gaps is the same as maximizing \(\operatorname{tr}(Q^TM)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the sizes of the two point sets don't depend on the turn. Only one term does, and it measures how well the turned source "agrees" with the target. Make that agreement as large as possible.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (orthogonal Procrustes).</span> Let \(M = U\Sigma V^T\) be an SVD. Over all orthogonal \(Q\), \(\operatorname{tr}(Q^TM)\) is largest at
+  $$ Q^\ast = UV^T,\qquad \operatorname{tr}(Q^{\ast T}M) = \sigma_1 + \dots + \sigma_d. $$
+  The smallest total squared gap is \(\|\tilde X\|_F^2 + \|\tilde Y\|_F^2 - 2(\sigma_1 + \dots + \sigma_d)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> take the SVD of the small matrix \(M\), throw away the stretches \(\Sigma\), and keep only the two turns. Glued together, they are the best turn.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.4 (rotations only: the determinant fix).</span> \(UV^T\) can be a reflection. If only rotations are allowed, use
+  $$ Q^\ast = U\operatorname{diag}(1,\dots,1,\ \det(UV^T))\,V^T. $$
+  When \(\det(UV^T) = -1\), the largest trace is \(\sigma_1 + \dots + \sigma_{d-1} - \sigma_d\). P3.4 proves this for \(d = 2\); the same formula holds in every dimension.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> sometimes the best orthogonal move flips the shape over. If flips are not allowed, give up as little as possible: undo the flip along the direction with the smallest singular value.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.5 (a shortcut in the plane).</span> For \(d = 2\), let \(Q_\theta\) be the rotation by angle \(\theta\). Then
+  $$ \operatorname{tr}(Q_\theta^TM) = (m_{11} + m_{22})\cos\theta + (m_{21} - m_{12})\sin\theta. $$
+  It is largest at the angle \(\theta^\ast\) whose cosine and sine are proportional to \(m_{11} + m_{22}\) and \(m_{21} - m_{12}\). The largest value is \(\sqrt{(m_{11} + m_{22})^2 + (m_{21} - m_{12})^2}\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> in 2-D you can skip the SVD. Two numbers built from \(M\) point straight at the best angle.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">The whole method as math steps.</span></p>
+  <ol>
+    <li>Compute the centroids \(\bar x\) and \(\bar y\).</li>
+    <li>Center both sets: \(\tilde X\), \(\tilde Y\).</li>
+    <li>Form \(M = \tilde Y\tilde X^T\) (\(d\times d\)).</li>
+    <li>Find an SVD \(M = U\Sigma V^T\).</li>
+    <li>Set \(Q^\ast = UV^T\). If a rotation is required and \(\det(UV^T) = -1\), flip the sign of the last column of \(U\) first.</li>
+    <li>Set \(t^\ast = \bar y - Q^\ast\bar x\).</li>
+    <li>Check: the total squared gap equals \(\|\tilde X\|_F^2 + \|\tilde Y\|_F^2 - 2\operatorname{tr}(Q^{\ast T}M)\).</li>
+  </ol>
+  <p><span class="ttl">Where this is used.</span></p>
+  <ul>
+    <li><strong>Lining up 3-D scans.</strong> A robot or a scanner captures the same object twice from different positions. Matching features gives point pairs, and Procrustes gives the rigid move between the two views. When the pairs are unknown, the iterative closest point method alternates two steps: pair each point with its nearest neighbour, then solve Procrustes. Repeat until nothing changes.</li>
+    <li><strong>Where is the camera?</strong> Known landmarks, measured in a map and in a sensor's own coordinates, give the sensor's position and heading.</li>
+    <li><strong>Comparing molecules.</strong> Chemists superimpose two shapes of a molecule before measuring how different they are. In that field the method is often called the Kabsch algorithm.</li>
+    <li><strong>Comparing shapes.</strong> Biologists line up landmark points on skulls or leaves, so that only true shape differences remain.</li>
+    <li><strong>Matching two coordinate systems.</strong> For example, aligning two word-embedding spaces using a list of known translations.</li>
+  </ul>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Theorem 3.1.) For fixed \(Q\), \(\sum_i\|y_i - Qx_i - t\|^2\) is smallest at \(t^\ast = \bar y - Q\bar x\), and the minimum is \(\|\tilde Y - Q\tilde X\|_F^2\).</p></div>
+  <div class="proof-strategy">Once \(Q\) is fixed, the vectors \(r_i = y_i - Qx_i\) are just \(N\) fixed points. We want the single point \(t\) closest to all of them in total. Split each gap into "distance to the average" plus "average to \(t\)".</div>
+  <ol class="proof-steps">
+    <li>Write \(r_i = y_i - Qx_i\), so the objective is \(\sum_i\|r_i - t\|^2\). Their average is \(\bar r = \bar y - Q\bar x\). <div class="why">Averaging is linear: the average of \(Qx_i\) is \(Q\bar x\).</div></li>
+    <li>Insert the average: \(r_i - t = (r_i - \bar r) + (\bar r - t)\). <div class="why">We add and subtract the same vector, so nothing changes.</div></li>
+    <li>\(\sum_i\|r_i - t\|^2 = \sum_i\|r_i - \bar r\|^2 + 2(\bar r - t)^T\sum_i(r_i - \bar r) + N\|\bar r - t\|^2\). <div class="why">Expand each squared length. The middle vector \(\bar r - t\) is the same for every \(i\), so it comes out of the sum.</div></li>
+    <li>The middle term is zero, because \(\sum_i(r_i - \bar r) = 0\). <div class="why">Deviations from an average always add up to zero.</div></li>
+    <li>So the objective is \(\sum_i\|r_i - \bar r\|^2 + N\|\bar r - t\|^2\). Only the last term depends on \(t\), and it vanishes exactly at \(t^\ast = \bar r = \bar y - Q\bar x\). <div class="why">A squared length is never negative, and is zero only for the zero vector.</div></li>
+    <li>At \(t^\ast\): \(y_i - Qx_i - t^\ast = (y_i - \bar y) - Q(x_i - \bar x) = \tilde y_i - Q\tilde x_i\). So the minimum is \(\|\tilde Y - Q\tilde X\|_F^2\). <div class="why">Substitute \(t^\ast\) and regroup. Also \(Q\bar x + t^\ast = \bar y\): the moved source centroid lands on the target centroid.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Fix the rotation. Then each pair leaves a leftover vector \(r_i = y_i - Qx_i\), and the shift \(t\) has to be close to all of them at once. Add and subtract their average. The squared gaps split into spread around the average, plus \(N\) times the distance from the average to \(t\). The cross term drops because deviations from an average add to zero. So the best \(t\) is the average of the \(r_i\), which is \(\bar y - Q\bar x\). That's exactly the shift that puts the moved source centroid on the target centroid. Plugging it in leaves only the centered points."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Theorem 3.2.) For orthogonal \(Q\): \(\|\tilde Y - Q\tilde X\|_F^2 = \|\tilde X\|_F^2 + \|\tilde Y\|_F^2 - 2\operatorname{tr}(Q^TM)\), with \(M = \tilde Y\tilde X^T\).</p></div>
+  <div class="proof-strategy">Expand the square like \((a - b)^2 = a^2 - 2ab + b^2\), using the matrix dot product. Then use the trace facts to move \(Q\) next to \(M\).</div>
+  <ol class="proof-steps">
+    <li>\(\|\tilde Y - Q\tilde X\|_F^2 = \|\tilde Y\|_F^2 - 2\langle\tilde Y, Q\tilde X\rangle + \|Q\tilde X\|_F^2\). <div class="why">The Frobenius norm comes from the matrix dot product, so it expands like any squared length.</div></li>
+    <li>\(\|Q\tilde X\|_F^2 = \operatorname{tr}(\tilde X^TQ^TQ\tilde X) = \operatorname{tr}(\tilde X^T\tilde X) = \|\tilde X\|_F^2\). <div class="why">\(Q^TQ = I\). Turning the source set does not change its size.</div></li>
+    <li>\(\langle\tilde Y, Q\tilde X\rangle = \operatorname{tr}(\tilde Y^TQ\tilde X) = \operatorname{tr}(Q\tilde X\tilde Y^T) = \operatorname{tr}(QM^T)\). <div class="why">Cycle the factors: move \(\tilde Y^T\) from the front to the back. Then \(\tilde X\tilde Y^T = (\tilde Y\tilde X^T)^T = M^T\).</div></li>
+    <li>\(\operatorname{tr}(QM^T) = \operatorname{tr}\big((QM^T)^T\big) = \operatorname{tr}(MQ^T) = \operatorname{tr}(Q^TM)\). <div class="why">A matrix and its transpose have the same diagonal. Then cycle once more.</div></li>
+    <li>Putting it together gives the formula. The first two terms don't involve \(Q\), so minimizing the gaps means maximizing \(\operatorname{tr}(Q^TM)\). <div class="why">A minus sign turns "smallest" into "largest".</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Expand the squared Frobenius norm of \(\tilde Y - Q\tilde X\) like a binomial. The \(\tilde Y\) term is fixed. The \(Q\tilde X\) term equals the size of \(\tilde X\), because a rotation doesn't change lengths. The cross term is a trace, and by cycling factors and transposing, it becomes \(\operatorname{tr}(Q^TM)\) with \(M = \tilde Y\tilde X^T\). So the gap is a constant minus twice that trace. Minimizing the gap is maximizing the trace."</p></details>
+</div>
+
+<div class="proof" id="P3-3">
+  <div class="proof-claim"><p><span class="proof-id">P3.3</span> (Theorem 3.3.) If \(M = U\Sigma V^T\), then \(\operatorname{tr}(Q^TM)\le\sigma_1 + \dots + \sigma_d\) for every orthogonal \(Q\), with equality at \(Q = UV^T\).</p></div>
+  <div class="proof-strategy">Put the SVD into the trace and cycle \(U\) and \(V\) next to \(Q\). They combine into one orthogonal matrix \(Z\). Its diagonal entries are at most 1 in size, and that caps the trace.</div>
+  <ol class="proof-steps">
+    <li>\(\operatorname{tr}(Q^TM) = \operatorname{tr}(Q^TU\Sigma V^T) = \operatorname{tr}(V^TQ^TU\,\Sigma)\). <div class="why">Substitute the SVD, then cycle \(V^T\) from the back to the front.</div></li>
+    <li>Let \(Z = V^TQ^TU\). It is orthogonal: \(Z^TZ = U^TQVV^TQ^TU = I\). <div class="why">A product of orthogonal matrices is orthogonal.</div></li>
+    <li>\(\operatorname{tr}(Z\Sigma) = \sum_iz_{ii}\sigma_i\). <div class="why">\(\Sigma\) is diagonal, so it multiplies column \(i\) of \(Z\) by \(\sigma_i\). Only the diagonal entries \(z_{ii}\) reach the trace.</div></li>
+    <li>Each \(|z_{ii}|\le1\). So \(\sum_iz_{ii}\sigma_i\le\sum_i\sigma_i\). <div class="why">Every column of an orthogonal matrix has length 1, so no single entry can exceed 1 in size. And \(\sigma_i\ge0\).</div></li>
+    <li>Equality holds when \(Z = I\), that is \(V^TQ^TU = I\). Solving gives \(Q^T = VU^T\), so \(Q = UV^T\). <div class="why">Multiply by \(V\) on the left and \(U^T\) on the right. If all \(\sigma_i &gt; 0\), equality forces every \(z_{ii} = 1\), hence \(Z = I\): the answer is then unique.</div></li>
+    <li>With Theorem 3.2, the smallest total gap is \(\|\tilde X\|_F^2 + \|\tilde Y\|_F^2 - 2\sum_i\sigma_i\). <div class="why">Substitute the largest trace.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Write \(M\) as \(U\Sigma V^T\) inside \(\operatorname{tr}(Q^TM)\) and cycle the trace. It becomes \(\operatorname{tr}(Z\Sigma)\), where \(Z = V^TQ^TU\) is orthogonal. That trace is the sum of \(z_{ii}\) times \(\sigma_i\). The columns of \(Z\) are unit vectors, so each \(z_{ii}\) is at most one. So the trace is at most the sum of the singular values. Equality happens when \(Z\) is the identity, which means \(Q = UV^T\)."</p></details>
+  <details class="verbal"><summary>The whole Procrustes argument in 60 seconds</summary>
+  <p>"We want the turn \(Q\) and shift \(t\) that bring the source points closest to the targets. Step one: for any turn, the best shift puts the turned source centroid on the target centroid. That's because squared gaps split into spread plus distance to the average. So center both sets and forget \(t\). Step two: expand \(\|\tilde Y - Q\tilde X\|^2\). The two sizes don't depend on \(Q\), so we maximize \(\operatorname{tr}(Q^TM)\) with \(M = \tilde Y\tilde X^T\). Step three: put in the SVD of \(M\). The trace becomes a sum of \(z_{ii}\sigma_i\) with \(Z\) orthogonal, so it's at most the sum of the \(\sigma\)'s, reached at \(Q = UV^T\). If that's a reflection and we need a rotation, flip the sign belonging to the smallest singular value."</p></details>
+</div>
+
+<div class="proof" id="P3-4">
+  <div class="proof-claim"><p><span class="proof-id">P3.4</span> (Theorem 3.4 in the plane.) Let \(d = 2\) and \(\det(UV^T) = -1\). Among rotations, \(\operatorname{tr}(Q^TM)\) is largest at \(Q = U\operatorname{diag}(1, -1)V^T\), where it equals \(\sigma_1 - \sigma_2\).</p></div>
+  <div class="proof-strategy">Reuse \(Z = V^TQ^TU\) from P3.3. Requiring \(Q\) to be a rotation forces \(Z\) to be a reflection. In 2-D every reflection has a simple form, so the trace becomes a one-variable problem.</div>
+  <ol class="proof-steps">
+    <li>\(\det Z = \det V\cdot\det Q\cdot\det U = \det(UV^T)\cdot\det Q\). <div class="why">Determinants multiply, and \(\det V^T = \det V\).</div></li>
+    <li>If \(Q\) is a rotation (\(\det Q = 1\)), then \(\det Z = -1\). <div class="why">That is our assumption \(\det(UV^T) = -1\).</div></li>
+    <li>Every \(2\times2\) orthogonal matrix with determinant \(-1\) has the form \(Z = \begin{bmatrix}c&amp;s\\s&amp;-c\end{bmatrix}\) with \(c^2 + s^2 = 1\). <div class="why">Its first column is some unit vector \((c, s)\). The second column is a unit vector perpendicular to it, so it is \(\pm(s, -c)\); the sign is set by the determinant.</div></li>
+    <li>\(\operatorname{tr}(Z\Sigma) = c\sigma_1 - c\sigma_2 = c(\sigma_1 - \sigma_2)\le\sigma_1 - \sigma_2\). <div class="why">Read off the diagonal of \(Z\). Since \(\sigma_1\ge\sigma_2\) and \(c\le1\), the largest value is at \(c = 1\).</div></li>
+    <li>At \(c = 1\), \(Z = \operatorname{diag}(1, -1)\). From \(Z = V^TQ^TU\) we get \(Q = UZ^TV^T = U\operatorname{diag}(1, -1)V^T\). <div class="why">Solve for \(Q\) as in P3.3. The flip sits on the second (smallest) singular direction, which costs the least.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Same \(Z\) as before. Its determinant is \(\det(UV^T)\) times \(\det Q\). If \(UV^T\) is a reflection and \(Q\) must be a rotation, \(Z\) is forced to be a reflection. In two dimensions a reflection looks like \(c, s\) on top and \(s, -c\) below. So the trace is \(c\) times \(\sigma_1 - \sigma_2\), which is largest at \(c = 1\). That means \(Z = \operatorname{diag}(1, -1)\), and \(Q = U\operatorname{diag}(1, -1)V^T\). We undo the flip along the weakest direction, because that loses the least."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> Recovering an exact turn and shift</h4>
+  <p>Source points \(x_i\): \((0, 0)\), \((5, 0)\), \((5, 5)\), \((-2, 7)\). Target points \(y_i\): \((2, -1)\), \((6, 2)\), \((3, 6)\), \((-3.8, 3.4)\). (They were made with an exact rigid move. Let's recover it.)</p>
+  <ol>
+    <li>First, find the centroids: \(\bar x = (2, 3)\) and \(\bar y = (1.8, 2.6)\).</li>
+    <li>Next, center. Source: \((-2, -3)\), \((3, -3)\), \((3, 2)\), \((-4, 4)\). Target: \((0.2, -3.6)\), \((4.2, -0.6)\), \((1.2, 3.4)\), \((-5.6, 0.8)\).</li>
+    <li>Then build \(M = \sum_i\tilde y_i\tilde x_i^T\). For example \(m_{11} = 0.2(-2) + 4.2(3) + 1.2(3) + (-5.6)(-4) = 38.2\). In full,
+    $$ M = \begin{bmatrix}38.2&amp;-33.2\\12.4&amp;22.6\end{bmatrix}. $$</li>
+    <li>Now take the SVD of \(M\). Its singular values are \(51\) and \(25\), and \(UV^T = \begin{bmatrix}0.8&amp;-0.6\\0.6&amp;0.8\end{bmatrix}\), a rotation by \(36.87^\circ\).</li>
+    <li>Cross-check with the 2-D shortcut (Theorem 3.5): \(m_{11} + m_{22} = 60.8\) and \(m_{21} - m_{12} = 45.6\). These point at the same angle, \(36.87^\circ\), and \(\sqrt{60.8^2 + 45.6^2} = 76 = 51 + 25\).</li>
+    <li>Then the shift: \(t^\ast = \bar y - Q^\ast\bar x = (1.8, 2.6) - (-0.2, 3.6) = (2, -1)\).</li>
+    <li>Finally, the residual. \(\|\tilde X\|_F^2 = \|\tilde Y\|_F^2 = 76\) and \(\sigma_1 + \sigma_2 = 76\), so the total gap is \(76 + 76 - 2(76) = 0\). The fit is exact.</li>
+  </ol>
+  <p>Why are the singular values so tidy? Here \(M = Q(\tilde X\tilde X^T)\), and \(\tilde X\tilde X^T = \begin{bmatrix}38&amp;-13\\-13&amp;38\end{bmatrix}\) has eigenvalues \(38\pm13\).</p>
+</div>
+
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> Noisy data: the best rotation and what is left over</h4>
+  <p>Five landmarks were measured on a part, then measured again after it moved. The second set has small measurement errors.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">point</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+    <tbody>
+      <tr><td class="l">source \(x_i\)</td><td>(1, 0)</td><td>(4, 1)</td><td>(6, 4)</td><td>(3, 6)</td><td>(−1, 3)</td></tr>
+      <tr><td class="l">target \(y_i\)</td><td>(3.4, 4.3)</td><td>(6.2, 2.8)</td><td>(9.7, 3.2)</td><td>(9.6, 6.7)</td><td>(4.6, 7.6)</td></tr>
+    </tbody>
+  </table></div>
+  <ol>
+    <li>First, the centroids: \(\bar x = (2.6, 2.8)\) and \(\bar y = (6.7, 4.92)\).</li>
+    <li>Next, center and form \(M = \begin{bmatrix}23.5&amp;22.6\\-16.76&amp;9.72\end{bmatrix}\).</li>
+    <li>Then the SVD: \(\sigma = (33.2358,\ 18.2693)\), and \(\det(UV^T) = 1\), so no fix is needed. \(Q^\ast = \begin{bmatrix}0.6450&amp;0.7642\\-0.7642&amp;0.6450\end{bmatrix}\), a turn of \(-49.84^\circ\) (clockwise).</li>
+    <li>Cross-check in 2-D: \(m_{11} + m_{22} = 33.22\) and \(m_{21} - m_{12} = -39.36\) give the same angle, \(-49.84^\circ\).</li>
+    <li>Then the shift: \(t^\ast = \bar y - Q^\ast\bar x = (2.8833,\ 5.1010)\).</li>
+    <li>Finally, the leftover. \(\|\tilde X\|_F^2 = 52\), \(\|\tilde Y\|_F^2 = 51.148\) and \(\sigma_1 + \sigma_2 = 51.5051\). So the total squared gap is \(52 + 51.148 - 2(51.5051) = 0.1377\). Computing all five gaps directly gives the same number.</li>
+  </ol>
+  <p>The typical gap per point is \(\sqrt{0.1377/5}\approx0.1660\), the size of the measurement errors. A guess of exactly \(-50^\circ\) (with its best shift) gives \(0.1382\): close, but larger, as it must be.</p>
+</div>
+
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> A mirrored target and the determinant fix</h4>
+  <p>Source: \((1, 0)\), \((4, 0)\), \((4, 2)\), \((0, 3)\). Target: \((6, 1)\), \((3, 1)\), \((3, 3)\), \((7, 4)\). The target is a mirror image of the source, shifted.</p>
+  <ol>
+    <li>First, the centroids are \((2.25, 1.25)\) and \((4.75, 2.25)\). Center and form \(M = \begin{bmatrix}-12.75&amp;3.25\\-3.25&amp;6.75\end{bmatrix}\).</li>
+    <li>Next, the SVD gives \(\sigma = (14.1730,\ 5.3270)\) and \(UV^T = \begin{bmatrix}-1&amp;0\\0&amp;1\end{bmatrix}\). Its determinant is \(-1\): a mirror flip. If flips were allowed, the gap would be 0.</li>
+    <li>Now apply the fix for rotations only: \(Q^\ast = U\operatorname{diag}(1, -1)V^T = \begin{bmatrix}-0.6783&amp;0.7348\\-0.7348&amp;-0.6783\end{bmatrix}\), a turn of \(-132.71^\circ\).</li>
+    <li>Then the residual. The trace is \(\sigma_1 - \sigma_2 = 8.8459\). Both centered sets have \(\|\cdot\|_F^2 = 19.5\), so the gap is \(19.5 + 19.5 - 2(8.8459) = 21.3082\).</li>
+  </ol>
+  <p>That is a typical gap of \(\sqrt{21.3082/4}\approx2.3080\) per point, about as big as the shape itself. No rotation can turn a left hand into a right hand. A large leftover after the fix is a strong hint that the data were mirrored, or that the points were paired up wrongly.</p>
+</div>
+
+<div class="example" id="E3-4">
+  <h4><span class="tag">E3.4</span> The same recipe in three dimensions</h4>
+  <p>Source: the corners \((0,0,0)\), \((2,0,0)\), \((0,3,0)\), \((0,0,1)\). Target: \((1,2,3)\), \((1,4,3)\), \((-2,2,3)\), \((1,2,4)\).</p>
+  <ol>
+    <li>First, the centroids: \(\bar x = (0.5,\ 0.75,\ 0.25)\) and \(\bar y = (0.25,\ 2.5,\ 3.25)\).</li>
+    <li>Next, center and form the \(3\times3\) matrix
+    $$ M = \begin{bmatrix}1.5&amp;-6.75&amp;0.75\\3&amp;-1.5&amp;-0.5\\-0.5&amp;-0.75&amp;0.75\end{bmatrix}. $$</li>
+    <li>Then the SVD (by software): \(\sigma = (7.3216,\ 2.7277,\ 0.4506)\) and \(\det(UV^T) = 1\).</li>
+    <li>So \(Q^\ast = UV^T = \begin{bmatrix}0&amp;-1&amp;0\\1&amp;0&amp;0\\0&amp;0&amp;1\end{bmatrix}\): a quarter turn about the vertical axis. The shift is \(t^\ast = (1, 2, 3)\).</li>
+    <li>Check: \(\sigma_1 + \sigma_2 + \sigma_3 = 10.5 = \|\tilde X\|_F^2 = \|\tilde Y\|_F^2\), so the gap is 0.</li>
+  </ol>
+  <p>Nothing in the recipe depended on the dimension. Only the 2-D angle shortcut is special to the plane. In 3-D, the SVD route is the standard method.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-procrustes"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · ★ Orthogonal Procrustes">
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Source centroid \((1, 2)\), target centroid \((4, 0)\), and \(Q = I\). What is the first entry of the best shift \(t^\ast\)?</p>
+    <div class="explain">\(t^\ast = \bar y - Q\bar x = (4, 0) - (1, 2) = (3, -2)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>For a fixed \(Q\), the best shift…</p>
+    <ol class="opts"><li>moves the first source point onto the first target point</li><li>moves the turned source centroid onto the target centroid</li><li>is always zero</li><li>depends on the SVD of \(M\)</li></ol>
+    <div class="explain">\(Q\bar x + t^\ast = \bar y\) (Theorem 3.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>The matrix \(\begin{bmatrix}0&amp;1\\1&amp;0\end{bmatrix}\) is…</p>
+    <ol class="opts"><li>a rotation by \(90^\circ\)</li><li>not orthogonal</li><li>the identity</li><li>orthogonal with determinant \(-1\): a reflection</li></ol>
+    <div class="explain">It swaps the two coordinates: a mirror across the line \(y = x\). Its determinant is \(0 - 1 = -1\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="7" data-tol="0.001">
+    <p>\(M = \operatorname{diag}(5, 2)\). What is the largest value of \(\operatorname{tr}(Q^TM)\) over orthogonal \(Q\)?</p>
+    <div class="explain">Here \(U = V = I\) and \(\Sigma = M\). So \(Q^\ast = I\) and the maximum is \(5 + 2 = 7\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>\(\|\tilde X\|_F^2 = 20\), \(\|\tilde Y\|_F^2 = 22\), and \(M\) has singular values \(12\) and \(8\). What is the smallest total squared gap over orthogonal \(Q\)?</p>
+    <div class="explain">\(20 + 22 - 2(12 + 8) = 2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>With \(M = \tilde Y\tilde X^T = U\Sigma V^T\), the turn that maps the source onto the target is…</p>
+    <ol class="opts"><li>\(UV^T\)</li><li>\(VU^T\)</li><li>\(U\Sigma V^T\)</li><li>\(U^TV\)</li></ol>
+    <div class="explain">P3.3. \(VU^T\) is its inverse: it would map the targets back onto the sources.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>In 2-D, \(M\) has singular values \(6\) and \(2\), and \(\det(UV^T) = -1\). Over rotations only, what is the largest \(\operatorname{tr}(Q^TM)\)?</p>
+    <div class="explain">\(\sigma_1 - \sigma_2 = 6 - 2 = 4\) (Theorem 3.4).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="53.13" data-tol="0.05">
+    <p>In 2-D, \(M = \begin{bmatrix}3&amp;-4\\4&amp;3\end{bmatrix}\). What is the best rotation angle, in degrees (2 decimals)?</p>
+    <div class="explain">\(m_{11} + m_{22} = 6\) and \(m_{21} - m_{12} = 8\). The angle with cosine \(\propto6\) and sine \(\propto8\) is about \(53.13^\circ\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In P3.3, why is each diagonal entry of \(Z\) at most 1 in size?</p>
+    <ol class="opts"><li>Because \(\Sigma\) is diagonal</li><li>Because \(\det Z = 1\)</li><li>Because each column of an orthogonal matrix is a unit vector</li><li>Because \(Z\) is symmetric</li></ol>
+    <div class="explain">An entry of a unit vector can't be bigger than 1 in size. (\(Z\) need not be symmetric, and its determinant can be \(-1\).)</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>\(Q\) is orthogonal and \(x = (3, 4)\). What is \(\|Qx\|\)?</p>
+    <div class="explain">Orthogonal matrices keep lengths: \(\|Qx\| = \|x\| = 5\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which orthogonal matrix is closest (in the Frobenius norm) to \(G = \operatorname{diag}(3, -2)\)?</p>
+    <ol class="opts"><li>\(I\)</li><li>\(-I\)</li><li>\(\begin{bmatrix}0&amp;1\\1&amp;0\end{bmatrix}\)</li><li>\(\operatorname{diag}(1, -1)\)</li></ol>
+    <div class="explain">This is Procrustes with \(\tilde X = I\) and \(M = G\). An SVD is \(G = I\cdot\operatorname{diag}(3, 2)\cdot\operatorname{diag}(1, -1)\), so \(UV^T = \operatorname{diag}(1, -1)\). Keep the signs, drop the sizes (PP6).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In the iterative closest point method for lining up two scans, what does Procrustes do?</p>
+    <ol class="opts"><li>It finds which points belong together</li><li>Given the current pairing, it finds the best rigid move</li><li>It removes noise from each scan</li><li>It decides how many iterations to run</li></ol>
+    <div class="explain">The loop alternates: pair nearest neighbours, then solve Procrustes for that pairing.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>State the orthogonal Procrustes problem in everyday words, and say what is and isn't allowed.</summary>
+    <p class="outline">Outline</p><ul><li>Matched point pairs; one turn and one shift for all points.</li><li>No stretching or shearing: \(Q^TQ = I\).</li><li>Minimize the sum of squared gaps.</li></ul></details></li>
+  <li><details><summary>Prove that the best shift matches the centroids.</summary>
+    <p class="outline">Outline</p><ul><li>Fix \(Q\); \(r_i = y_i - Qx_i\).</li><li>\(\sum\|r_i - t\|^2 = \sum\|r_i - \bar r\|^2 + N\|\bar r - t\|^2\).</li><li>Best \(t = \bar r = \bar y - Q\bar x\), so \(Q\bar x + t = \bar y\).</li></ul></details></li>
+  <li><details><summary>Show how minimizing the gaps becomes maximizing \(\operatorname{tr}(Q^TM)\).</summary>
+    <p class="outline">Outline</p><ul><li>Expand \(\|\tilde Y - Q\tilde X\|^2\).</li><li>\(\|Q\tilde X\| = \|\tilde X\|\).</li><li>Cycle the trace: cross term \(= \operatorname{tr}(Q^TM)\), \(M = \tilde Y\tilde X^T\).</li></ul></details></li>
+  <li><details><summary>Prove that \(Q = UV^T\) is optimal.</summary>
+    <p class="outline">Outline</p><ul><li>\(\operatorname{tr}(Q^TU\Sigma V^T) = \operatorname{tr}(Z\Sigma)\), \(Z = V^TQ^TU\) orthogonal.</li><li>\(= \sum z_{ii}\sigma_i\le\sum\sigma_i\) since \(|z_{ii}|\le1\).</li><li>Equality at \(Z = I\), i.e. \(Q = UV^T\).</li></ul></details></li>
+  <li><details><summary>What goes wrong when \(\det(UV^T) = -1\), and how do you fix it?</summary>
+    <p class="outline">Outline</p><ul><li>\(UV^T\) is a reflection; not allowed for a physical motion.</li><li>Flip the sign attached to \(\sigma_d\): \(U\operatorname{diag}(1,\dots,1,-1)V^T\).</li><li>Trace drops to \(\sigma_1 + \dots - \sigma_d\); a big residual signals mirrored data (E3.3).</li></ul></details></li>
+  <li><details><summary>Give the residual formula and explain how you would use it as a check.</summary>
+    <p class="outline">Outline</p><ul><li>\(\|\tilde X\|^2 + \|\tilde Y\|^2 - 2\operatorname{tr}(Q^{\ast T}M)\).</li><li>Compare with the directly computed gaps.</li><li>Zero means an exact rigid match; per-point size \(\sqrt{\text{gap}/N}\) compares with measurement error.</li></ul></details></li>
+  <li><details><summary>Describe one real use of Procrustes alignment and where the SVD step sits in it.</summary>
+    <p class="outline">Outline</p><ul><li>Example: lining up two 3-D scans of an object.</li><li>Pair points (by features or nearest neighbours).</li><li>Center, form \(M\), SVD, \(Q = UV^T\) (rotation fix), shift; repeat if the pairing changes.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Forming \(M\) from the raw points instead of the centered ones. <span class="fix-l">Fix:</span> The trace reduction needs centered data (P3.1). Center first, and compute the shift last.</li>
+  <li><span class="wrong-l">Wrong:</span> Using \(VU^T\), or \(M = \tilde X\tilde Y^T\) with \(UV^T\). <span class="fix-l">Fix:</span> Both give the inverse turn. With \(M = \tilde Y\tilde X^T\) (target times source), the answer is \(UV^T\). Check by testing that \(Q\tilde x_i\approx\tilde y_i\).</li>
+  <li><span class="wrong-l">Wrong:</span> Reporting \(UV^T\) as "the rotation" without checking its determinant. <span class="fix-l">Fix:</span> If \(\det(UV^T) = -1\) it is a reflection. Apply the fix of Theorem 3.4 when only rotations make sense.</li>
+  <li><span class="wrong-l">Wrong:</span> Writing the shift as \(\bar y - \bar x\). <span class="fix-l">Fix:</span> The source centroid is turned too: \(t^\ast = \bar y - Q^\ast\bar x\).</li>
+  <li><span class="wrong-l">Wrong:</span> Fitting a general \(2\times2\) matrix by least squares and calling it the rotation. <span class="fix-l">Fix:</span> A general fit can stretch and shear. Procrustes keeps \(Q^TQ = I\). (The nearest orthogonal matrix to a general fit is not, in general, the Procrustes answer either.)</li>
+  <li><span class="wrong-l">Wrong:</span> Keeping \(\Sigma\) in the answer, as in \(Q = U\Sigma V^T\). <span class="fix-l">Fix:</span> \(\Sigma\) measures how well the sets agree. It belongs in the residual formula, not in the turn.</li>
+</ul>
+
+<!-- ===================================================================== Review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+<div class="quiz" data-title="Module 10 review · mixed">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>A rank-one model of a shop × product table predicts cell \((i, j)\) as…</p>
+    <ol class="opts"><li>\(s_i + q_j\)</li><li>\(\sigma_iu_iv_i^T\)</li><li>\(s_iq_j\)</li><li>the row mean plus the column mean</li></ol>
+    <div class="explain">Row score times column score (Definition 1.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="15.4919" data-tol="0.001">
+    <p>\(A = sq^T\) with \(s = (1, 3)\) and \(q = (2, 2, 4)\). What is \(\sigma_1\) (4 decimals)?</p>
+    <div class="explain">\(\|s\|\,\|q\| = \sqrt{10}\cdot\sqrt{24}\approx15.4919\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.7901" data-tol="0.001">
+    <p>Singular values \(8, 4, 1\). Share explained by the best rank-one model (4 decimals)?</p>
+    <div class="explain">\(64/81\approx0.7901\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.5" data-tol="0.001">
+    <p>A cell holds 12; the model has \(s_i = 3\) and \(q_j = 3.5\). What is the residual?</p>
+    <div class="explain">\(12 - 10.5 = 1.5\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>A raw table of daily temperatures gives a rank-one share of 96%. What is the most likely reason?</p>
+    <ol class="opts"><li>The common level dominates; center the columns to see how stations differ</li><li>The data contain an error</li><li>The table is exactly rank one</li><li>The singular values were not sorted</li></ol>
+    <div class="explain">E1.4: the first layer mostly copies the average row.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which change leaves a rank-one model \(sq^T\) unchanged?</p>
+    <ol class="opts"><li>\((s, -q)\)</li><li>\((s + q, q)\)</li><li>\((2s, 2q)\)</li><li>\((-s, -q)\)</li></ol>
+    <div class="explain">\((-s)(-q)^T = sq^T\). Flip both signs together.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.6667" data-tol="0.001">
+    <p>Cosine similarity of \((1, 0, 1, 1)\) and \((0, 1, 1, 1)\) (4 decimals)?</p>
+    <div class="explain">\(2/(\sqrt3\sqrt3) = 2/3\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="9" data-tol="0.001">
+    <p>Nine normalized documents form \(\hat A\). What is \(\sum\sigma_i^2\)?</p>
+    <div class="explain">One unit per document (Theorem 2.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2.3026" data-tol="0.001">
+    <p>A term appears in 1 of 10 documents. Its idf \(\ln(m/\operatorname{df})\) (4 decimals)?</p>
+    <div class="explain">\(\ln10\approx2.3026\). Rare terms get large weights.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>To compare a query with documents whose coordinates are the columns of \(\Sigma_kV_k^T\), the query gets coordinates…</p>
+    <ol class="opts"><li>\(\Sigma_k^{-1}U_k^Tq\)</li><li>\(U_k^Tq\)</li><li>\(V_k^Tq\)</li><li>\(q\) itself</li></ol>
+    <div class="explain">Same map as the documents: \(d_j = U_k^T\hat a_j\) (Theorems 2.2–2.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>As \(k\) grows from 1 to the full rank, LSI rankings move…</p>
+    <ol class="opts"><li>from exact word matching toward meaning</li><li>randomly</li><li>from "everything looks alike" toward exact word matching</li><li>nowhere: \(k\) doesn't matter</li></ol>
+    <div class="explain">E2.4: \(k = 1\) gives all cosines \(\pm1\); full rank reproduces plain matching.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-26.57" data-tol="0.05">
+    <p>In 2-D, \(M = \begin{bmatrix}2&amp;1\\-1&amp;2\end{bmatrix}\). Best rotation angle in degrees (2 decimals)?</p>
+    <div class="explain">\(m_{11} + m_{22} = 4\), \(m_{21} - m_{12} = -2\). The angle with cosine \(\propto4\) and sine \(\propto-2\) is about \(-26.57^\circ\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="12" data-tol="0.001">
+    <p>\(\|\tilde X\|_F^2 = 30\), \(\|\tilde Y\|_F^2 = 26\), \(\sigma(M) = (12, 10)\), and \(\det(UV^T) = 1\). Smallest total squared gap?</p>
+    <div class="explain">\(30 + 26 - 2(22) = 12\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="52" data-tol="0.001">
+    <p>Same sizes, but now \(\sigma(M) = (5, 3)\), \(\det(UV^T) = -1\), and only rotations are allowed. Smallest total squared gap?</p>
+    <div class="explain">\(30 + 26 - 2(5 - 3) = 52\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>You compute \(Q = VU^T\) by mistake. What does it do?</p>
+    <ol class="opts"><li>It turns the targets back onto the sources: the inverse of the right answer</li><li>Nothing different; it equals \(UV^T\)</li><li>It is always a reflection</li><li>It stretches the points</li></ol>
+    <div class="explain">\(VU^T = (UV^T)^T = (UV^T)^{-1}\).</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> The best rank-one model is \(\sigma_1u_1v_1^T\)</summary>
+    <ul><li>Make \(\|q\| = 1\).</li><li>Error \(= \|A\|^2 - \|Aq\|^2 + \|s - Aq\|^2\), so \(s = Aq\).</li><li>Maximize \(\|Aq\|\): \(q = v_1\), \(s = \sigma_1u_1\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> Nonnegative tables have nonnegative top singular vectors</summary>
+    <ul><li>\(\sigma_1 = \max x^TAy\) over unit vectors.</li><li>\(|x|^TA|y|\ge x^TAy\) when \(A\ge0\).</li><li>Any maximizing pair is a singular pair.</li></ul></details></li>
+  <li><details><summary><a href="#P1-3">P1.3</a> Model and residual are perpendicular</summary>
+    <ul><li>\(\langle xy^T, wz^T\rangle = (x^Tw)(y^Tz)\).</li><li>Cross terms contain \(u_1^Tu_i = 0\).</li><li>\(\|A\|^2 = \sigma_1^2 + \|A - A_1\|^2\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> Normalizing gives \(\sum\sigma_i^2 = m\)</summary>
+    <ul><li>Cosines ignore positive scaling.</li><li>\(\|\hat A\|_F^2 = \sum_j\|\hat a_j\|^2 = m\).</li><li>\(= \sum\sigma_i^2\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> Document coordinates \(U_k^T\hat a_j\)</summary>
+    <ul><li>\(U_k^TU = [I_k\ 0]\).</li><li>\(U_k^T\hat A = \Sigma_kV_k^T\).</li><li>Gram matrix \(V_k\Sigma_k^2V_k^T = \hat A_k^T\hat A_k\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> Folding in = projecting; full rank = word matching</summary>
+    <ul><li>\((U_k^Tx)^T(U_k^Ty) = (P_kx)^T(P_ky)\).</li><li>Full rank: \(P_r\hat a_j = \hat a_j\).</li><li>Scores scale by one common factor.</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> The best shift matches the centroids</summary>
+    <ul><li>\(r_i = y_i - Qx_i\).</li><li>Split around \(\bar r\); cross term vanishes.</li><li>\(t^\ast = \bar y - Q\bar x\); only centered data remain.</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> Reduction to \(\max\operatorname{tr}(Q^TM)\)</summary>
+    <ul><li>Expand the square.</li><li>\(\|Q\tilde X\| = \|\tilde X\|\).</li><li>Cycle: cross term \(\operatorname{tr}(Q^TM)\), \(M = \tilde Y\tilde X^T\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-3">P3.3</a> \(Q^\ast = UV^T\)</summary>
+    <ul><li>\(\operatorname{tr}(Z\Sigma)\) with \(Z = V^TQ^TU\) orthogonal.</li><li>\(|z_{ii}|\le1\Rightarrow\le\sum\sigma_i\).</li><li>Equality at \(Z = I\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-4">P3.4</a> The determinant fix in 2-D</summary>
+    <ul><li>\(\det Z = \det(UV^T)\det Q = -1\).</li><li>\(Z = [c\ s;\ s\ -c]\): trace \(c(\sigma_1 - \sigma_2)\).</li><li>Best at \(c = 1\): \(Q = U\operatorname{diag}(1,-1)V^T\).</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== Practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one on paper before opening the hint. Answers that aren't exact are rounded to 4 decimal places.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Factor a rank-one table</h4>
+  <p>Write \(A = \begin{bmatrix}2&amp;1\\4&amp;2\\4&amp;2\end{bmatrix}\) as \(sq^T\), then give \(\sigma_1\), \(u_1\) and \(v_1\).</p>
+  <details><summary>Hint</summary><p>Every row is a multiple of the first row. Then use \(\sigma_1 = \|s\|\,\|q\|\) (E1.1).</p></details>
+  <details><summary>Answer</summary><p>\(s = (1, 2, 2)\), \(q = (2, 1)\). \(\|s\| = 3\), \(\|q\| = \sqrt5\), so \(\sigma_1 = 3\sqrt5\approx6.7082\), \(u_1 = \tfrac13(1, 2, 2)\), \(v_1 = \tfrac1{\sqrt5}(2, 1)\).</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> A plain cosine</h4>
+  <p>Two documents have count vectors \((1, 2, 0)\) and \((2, 1, 2)\). Find their cosine similarity.</p>
+  <details><summary>Hint</summary><p>Dot product over the product of lengths.</p></details>
+  <details><summary>Answer</summary><p>\(4/(\sqrt5\cdot3)\approx0.5963\).</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Share and relative error</h4>
+  <p>A table has \(\|A\|_F^2 = 100\) and \(\sigma_1 = 9\). What share does the best rank-one model explain, and what is the relative error \(\|A - A_1\|_F/\|A\|_F\)?</p>
+  <details><summary>Hint</summary><p>Theorem 1.4.</p></details>
+  <details><summary>Answer</summary><p>Share \(81/100 = 0.81\). Relative error \(\sqrt{19/100} = \sqrt{0.19}\approx0.4359\).</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Centering lowers the rank</h4>
+  <p>Prove that if \(\tilde A\) (\(m\times n\)) has every column summing to zero, then \(\operatorname{rank}\tilde A\le m - 1\).</p>
+  <details><summary>Hint</summary><p>Write "every column sums to zero" as one matrix equation involving \(\mathbf 1\).</p></details>
+  <details><summary>Answer</summary><p>\(\mathbf 1^T\tilde A = 0\), so \(\mathbf 1\) is a nonzero vector in \(\mathcal N(\tilde A^T)\). Hence \(\dim\mathcal N(\tilde A^T)\ge1\), and \(\operatorname{rank}\tilde A = m - \dim\mathcal N(\tilde A^T)\le m - 1\).</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> Best rotation versus best reflection in 2-D</h4>
+  <p>Show that over rotations, \(\max\operatorname{tr}(Q^TM) = \sqrt{(m_{11} + m_{22})^2 + (m_{21} - m_{12})^2}\), and over reflections it is \(\sqrt{(m_{11} - m_{22})^2 + (m_{12} + m_{21})^2}\). Evaluate both for the \(M\) of E3.2 and compare with \(\sigma_1\pm\sigma_2\).</p>
+  <details><summary>Hint</summary><p>A reflection is \(\begin{bmatrix}c&amp;s\\s&amp;-c\end{bmatrix}\). In each case the trace has the form \(a\cos\theta + b\sin\theta\), whose maximum is \(\sqrt{a^2 + b^2}\).</p></details>
+  <details><summary>Answer</summary><p>Rotations: Theorem 3.5. Reflections: \(\operatorname{tr}(Q^TM) = c(m_{11} - m_{22}) + s(m_{12} + m_{21})\). For E3.2 the two maxima are \(51.5051\) and \(14.9664\). These are \(\sigma_1 + \sigma_2\) and \(\sigma_1 - \sigma_2\), as expected when \(\det M &gt; 0\).</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> The nearest orthogonal matrix</h4>
+  <p>Find the orthogonal matrix closest to \(G = \begin{bmatrix}2&amp;1\\-1&amp;2\end{bmatrix}\) in the Frobenius norm.</p>
+  <details><summary>Hint</summary><p>Minimize \(\|G - Q\|_F^2\): this is Procrustes with \(\tilde X = I\), \(\tilde Y = G\), so \(M = G\). Notice that \(G^TG = 5I\).</p></details>
+  <details><summary>Answer</summary><p>Both singular values are \(\sqrt5\approx2.2361\), and \(G/\sqrt5\) is already orthogonal. So \(Q^\ast = UV^T = G/\sqrt5 = \begin{bmatrix}0.8944&amp;0.4472\\-0.4472&amp;0.8944\end{bmatrix}\).</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> Allowing a change of scale</h4>
+  <p>Suppose the target may also be a scaled copy: minimize \(\|\tilde Y - cQ\tilde X\|_F^2\) over \(c &gt; 0\) and orthogonal \(Q\). Show that \(Q^\ast = UV^T\) still, and \(c^\ast = (\sigma_1 + \dots + \sigma_d)/\|\tilde X\|_F^2\). Test it on the source of E3.1 with targets \(y_i = 2Q_0x_i + t_0\), where \(Q_0\) and \(t_0\) are the turn and shift found in E3.1.</p>
+  <details><summary>Hint</summary><p>For fixed \(c\), the \(Q\)-dependent part is \(-2c\operatorname{tr}(Q^TM)\). Then the objective is a quadratic in \(c\).</p></details>
+  <details><summary>Answer</summary><p>Maximizing \(\operatorname{tr}(Q^TM)\) does not depend on \(c &gt; 0\), so \(Q^\ast = UV^T\). Then minimize \(\|\tilde Y\|^2 - 2c\sum\sigma_i + c^2\|\tilde X\|^2\) to get \(c^\ast = \sum\sigma_i/\|\tilde X\|^2\). For the test, \(c^\ast = 2\) exactly.</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> Neighbours of neighbours</h4>
+  <p>Using the raw count matrix \(A\) of E2.1, compute the noodle–pasta entry of \(AA^T\) and of \((AA^T)^2\). Explain what the change tells you.</p>
+  <details><summary>Hint</summary><p>Entry \((i, j)\) of \(AA^T\) counts shared use of terms \(i\) and \(j\) in the same documents. Squaring adds up paths "term → shared word → term".</p></details>
+  <details><summary>Answer</summary><p>\((AA^T)_{\text{noodle, pasta}} = 0\): the two words never meet. But noodle–boil is 3 and boil–pasta is 2, and \((AA^T)^2_{\text{noodle, pasta}} = 9\). The words are linked through shared neighbours. The top singular vectors of \(A\) are eigenvectors of \(AA^T\), so they pick up exactly these indirect links.</p></details>
+</div>
+
+<div class="example" id="PP9">
+  <h4><span class="tag">PP9</span> Centering a rank-one table</h4>
+  <p>Let \(A = sq^T\). Show that centering its columns gives \((s - \bar s\mathbf 1)q^T\), where \(\bar s\) is the mean of \(s\). What is its rank? When does it become zero?</p>
+  <details><summary>Hint</summary><p>Column \(j\) of \(A\) is \(q_js\), so its mean is \(q_j\bar s\).</p></details>
+  <details><summary>Answer</summary><p>Column \(j\) becomes \(q_j(s - \bar s\mathbf 1)\), so the centered table is \((s - \bar s\mathbf 1)q^T\): rank 1 (or 0). It is zero exactly when all row scores are equal, i.e. all rows of \(A\) are the same.</p></details>
+</div>
+
+<div class="example" id="PP10">
+  <h4><span class="tag">PP10</span> A table with only a level</h4>
+  <p>Let \(A\) be the \(3\times4\) table of all ones. Find its best rank-one model and share explained. Then center the columns. What is left?</p>
+  <details><summary>Hint</summary><p>\(A = \mathbf 1\mathbf 1^T\).</p></details>
+  <details><summary>Answer</summary><p>\(\sigma_1 = \sqrt3\cdot\sqrt4 = \sqrt{12}\approx3.4641\), \(u_1 = \tfrac1{\sqrt3}\mathbf 1\), \(v_1 = \tfrac12\mathbf 1\); the share is 100%. After centering, nothing is left: the zero table. A 100% share can mean "the table is all level and no pattern", which is why E1.4 centers first.</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>

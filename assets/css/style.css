@@ -147,6 +147,8 @@ main { min-width: 0; }
 .callout.thm { border-left-color: var(--good); }
 .callout.note { border-left-color: var(--muted); background: var(--surface-2); }
 .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.callout .plain { margin-top: 0.6rem; padding-top: 0.45rem; border-top: 1px dashed var(--border); }
+.callout .plain .lbl { font-weight: 700; color: var(--accent); }
 
 .example {
   border: 1px solid var(--border); border-radius: var(--radius);
