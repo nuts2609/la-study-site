@@ -39,6 +39,86 @@ def svd_ok(A, U, s, V):
 
 r2, r5, r10, r13 = np.sqrt(2), np.sqrt(5), np.sqrt(10), np.sqrt(13)
 
+# ====================================================================== §0 (start here)
+print("== §0 ==")
+# E0.1 a diagonal matrix with a negative entry, written as U Sigma V^T
+A01 = np.diag([-2.0, 5])
+show("E0.1 A e1, A e2", np.column_stack([A01 @ [1, 0], A01 @ [0, 1]]).T)
+s01 = np.linalg.svd(A01, compute_uv=False)
+show("E0.1 sigma", s01)
+U01 = np.array([[0.0, -1], [1, 0]])
+V01 = np.array([[0.0, 1], [1, 0]])
+check(svd_ok(A01, U01, s01, V01), "E0.1 U Sigma V^T")
+show("E0.1 Sigma V^T", np.diag(s01) @ V01.T)
+show("E0.1 U Sigma V^T", U01 @ np.diag(s01) @ V01.T)
+
+# E0.2 eigenvalue refresher on a symmetric 2x2
+S02 = np.array([[10.0, 3], [3, 2]])
+show("E0.2 char poly", [1, -np.trace(S02), np.linalg.det(S02)])
+show("E0.2 eigenvalues", np.linalg.eigvalsh(S02)[::-1])
+show("E0.2 S - 11I", S02 - 11 * np.eye(2))
+show("E0.2 S - I", S02 - 1 * np.eye(2))
+show("E0.2 S (3,1)", S02 @ [3, 1])
+show("E0.2 S (1,-3)", S02 @ [1, -3])
+show("E0.2 (3,1).(1,-3)", np.dot([3, 1], [1, -3]))
+Q02 = np.column_stack([[3, 1], [1, -3]]) / r10
+check(np.allclose(Q02 @ np.diag([11, 1]) @ Q02.T, S02), "E0.2 S = Q Lambda Q^T")
+check(is_orth(Q02), "E0.2 Q orthogonal")
+show("E0.2 det Q", np.linalg.det(Q02))
+
+# E0.3 build A from turn (V^T), stretch (Sigma), turn (U); then read it back
+V03 = np.array([[1.0, -1], [1, 1]]) / r2          # turn by +45 degrees
+S03 = np.diag([5 * r2, 2 * r2])
+U03 = np.array([[0.0, -1], [1, 0]])                # turn by +90 degrees
+show("E0.3 V^T * sqrt2", V03.T * r2)
+show("E0.3 Sigma V^T", S03 @ V03.T)
+A03 = U03 @ S03 @ V03.T
+show("E0.3 A", A03)
+x03 = np.array([1.0, 0])
+show("E0.3 V^T x", V03.T @ x03)
+show("E0.3 Sigma V^T x", S03 @ V03.T @ x03)
+show("E0.3 U Sigma V^T x", A03 @ x03)
+show("E0.3 AtA", A03.T @ A03)
+show("E0.3 eig AtA", np.linalg.eigvalsh(A03.T @ A03)[::-1])
+show("E0.3 sigma", np.sqrt(np.linalg.eigvalsh(A03.T @ A03)[::-1]))
+show("E0.3 A (1,1), A (-1,1)", np.column_stack([A03 @ [1, 1], A03 @ [-1, 1]]).T)
+check(svd_ok(A03, U03, np.diag(S03), V03), "E0.3 SVD")
+show("E0.3 det A", np.linalg.det(A03))
+show("E0.3 sigma1 sigma2", 5 * r2 * 2 * r2)
+
+# E0.4 singular values are not eigenvalues: a turn and a shear
+R04 = np.array([[0.0, -1], [1, 0]])
+show("E0.4 rotation char poly", [1, -np.trace(R04), np.linalg.det(R04)])
+show("E0.4 rotation RtR", R04.T @ R04)
+show("E0.4 rotation sigma", np.linalg.svd(R04, compute_uv=False))
+H04 = np.array([[1.0, 0], [2, 1]])
+show("E0.4 shear eigenvalues", np.linalg.eigvals(H04).real)
+show("E0.4 shear HtH", H04.T @ H04)
+show("E0.4 shear char poly HtH", [1, -np.trace(H04.T @ H04), np.linalg.det(H04.T @ H04)])
+show("E0.4 shear eig HtH", np.linalg.eigvalsh(H04.T @ H04)[::-1])
+s04 = np.linalg.svd(H04, compute_uv=False)
+show("E0.4 shear sigma", s04)
+check(np.allclose(s04, [r2 + 1, r2 - 1]), "E0.4 sigma = sqrt2 +- 1")
+show("E0.4 shear sigma1 sigma2", s04.prod())
+show("E0.4 shear H e1", H04 @ [1, 0])
+show("E0.4 shear |H e1|", np.linalg.norm(H04 @ [1, 0]))
+
+# Quiz §0
+show("Q0 sigma of diag(3,-8)", np.linalg.svd(np.diag([3.0, -8]), compute_uv=False))
+show("Q0 eig [[4,1],[1,4]]", np.linalg.eigvalsh(np.array([[4.0, 1], [1, 4]]))[::-1])
+show("Q0 (1,1).(1,-1)", np.dot([1, 1], [1, -1]))
+show("Q0 sigma from eig 36, 4", np.sqrt([36, 4]))
+show("Q0 |det| from sigmas", 6 * 2)
+th = np.deg2rad(30)
+show("Q0 sigma of 30-degree turn", np.linalg.svd(np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]]), compute_uv=False))
+Q45 = np.array([[4.0, 1], [1, 4]])
+show("Q0 trace, det of [[4,1],[1,4]]", [np.trace(Q45), np.linalg.det(Q45)])
+show("E0.3 turn angles V, U (deg)", [np.degrees(np.arctan2(V03[1, 0], V03[0, 0])), np.degrees(np.arctan2(U03[1, 0], U03[0, 0]))])
+D21 = np.diag([2.0, 1])
+check(not is_orth(D21) and D21[:, 0] @ D21[:, 1] == 0, "mistake: perpendicular columns but not orthogonal")
+QA = np.array([[2.0, 4], [1, 3]])
+show("Q0 A^T A for [[2,4],[1,3]]", QA.T @ QA)
+
 # ====================================================================== §1
 print("== §1 ==")
 # E1.1 2x2 by hand
@@ -345,6 +425,28 @@ check(np.allclose(U41[:, :2] @ U41[:, :2].T @ A41, A2), "PP10 A_k = U_k U_k^T A"
 
 # ---------------------------------------------------------------- compare with page
 EXPECTED = {
+    # §0
+    "E0.1 A e1, A e2": ([[-2, 0], [0, 5]], 0), "E0.1 sigma": ([5, 2], 0),
+    "E0.1 Sigma V^T": ([[0, 5], [2, 0]], 0), "E0.1 U Sigma V^T": ([[-2, 0], [0, 5]], 0),
+    "E0.2 char poly": ([1, -12, 11], 0), "E0.2 eigenvalues": ([11, 1], 0),
+    "E0.2 S - 11I": ([[-1, 3], [3, -9]], 0), "E0.2 S - I": ([[9, 3], [3, 1]], 0),
+    "E0.2 S (3,1)": ([33, 11], 0), "E0.2 S (1,-3)": ([1, -3], 0), "E0.2 (3,1).(1,-3)": (0, 0),
+    "E0.2 det Q": (-1, 4),
+    "E0.3 V^T * sqrt2": ([[1, 1], [-1, 1]], 4), "E0.3 Sigma V^T": ([[5, 5], [-2, 2]], 4),
+    "E0.3 A": ([[2, -2], [5, 5]], 4),
+    "E0.3 V^T x": ([0.7071, -0.7071], 4), "E0.3 Sigma V^T x": ([5, -2], 4), "E0.3 U Sigma V^T x": ([2, 5], 4),
+    "E0.3 AtA": ([[29, 21], [21, 29]], 4), "E0.3 eig AtA": ([50, 8], 4), "E0.3 sigma": ([7.0711, 2.8284], 4),
+    "E0.3 A (1,1), A (-1,1)": ([[0, 10], [-4, 0]], 4), "E0.3 det A": (20, 4), "E0.3 sigma1 sigma2": (20, 4),
+    "E0.4 rotation char poly": ([1, 0, 1], 4), "E0.4 rotation RtR": ([[1, 0], [0, 1]], 4),
+    "E0.4 rotation sigma": ([1, 1], 4), "E0.4 shear eigenvalues": ([1, 1], 4),
+    "E0.4 shear HtH": ([[5, 2], [2, 1]], 0), "E0.4 shear char poly HtH": ([1, -6, 1], 4),
+    "E0.4 shear eig HtH": ([5.8284, 0.1716], 4), "E0.4 shear sigma": ([2.4142, 0.4142], 4),
+    "E0.4 shear sigma1 sigma2": (1, 4), "E0.4 shear H e1": ([1, 2], 0), "E0.4 shear |H e1|": (2.2361, 4),
+    "Q0 sigma of diag(3,-8)": ([8, 3], 0), "Q0 eig [[4,1],[1,4]]": ([5, 3], 4), "Q0 (1,1).(1,-1)": (0, 0),
+    "Q0 sigma from eig 36, 4": ([6, 2], 0), "Q0 |det| from sigmas": (12, 0),
+    "Q0 sigma of 30-degree turn": ([1, 1], 4), "Q0 trace, det of [[4,1],[1,4]]": ([8, 15], 4),
+    "E0.3 turn angles V, U (deg)": ([45, 90], 4),
+    "Q0 A^T A for [[2,4],[1,3]]": ([[5, 11], [11, 25]], 0),
     # §1
     "E1.1 AtA": ([[25, -15], [-15, 25]], 0), "E1.1 eig AtA": ([40, 10], 0), "E1.1 sigma": ([6.3246, 3.1623], 4),
     "E1.1 U*sqrt5": ([[1, 2], [2, -1]], 4), "E1.1 det A": (-20, 4), "E1.1 sigma1*sigma2": (20, 4),

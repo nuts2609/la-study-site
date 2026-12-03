@@ -12,6 +12,7 @@
 <script defer src="../assets/js/quiz.js"></script>
 <script defer src="../assets/js/proof.js"></script>
 <script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/svd-steps.js"></script>
 <script defer src="../assets/js/demos/svd-2d.js"></script>
 <script defer src="../assets/js/demos/svd-aug.js"></script>
 <script defer src="../assets/js/demos/svd-lowrank.js"></script>
@@ -25,20 +26,326 @@
 
 <p class="module-kicker">Module 09</p>
 <h1>Singular Value Decomposition</h1>
-<p class="lead">Every matrix, square or not, symmetric or not, rotates, stretches along perpendicular axes, and rotates again. The singular value decomposition (SVD) makes this exact. This module computes the SVD by hand, reads it off for matrices with orthogonal columns, uses it to explain why ridge regularization stabilizes least squares, and proves that truncating it gives the best low-rank approximation of a matrix.</p>
+<p class="lead">Every matrix, of any shape, does the same three simple things. It turns, it stretches along perpendicular directions, and it turns again. The singular value decomposition (SVD) writes these three moves down exactly. This module first builds the idea from scratch (§0). Then it computes the SVD by hand (§1) and reads it off for matrices with perpendicular columns (§2). It uses the SVD to explain why ridge regression is stable (§3). Finally it proves that cutting the SVD short gives the best simpler copy of a matrix (§4).</p>
 
 <div class="callout note">
   <p class="ttl">How this module is organised</p>
-  <p>There are four topics, all marked <span class="tier extra">★ extra depth</span>. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
-  <p>Prerequisites: eigenvalues and eigenvectors of symmetric matrices (the spectral theorem: \(S = Q\Lambda Q^T\) with \(Q\) orthogonal), orthonormal bases and Gram–Schmidt, and ridge regression from <a href="06-least-squares.html#s6">Module 06 §6</a>. Notation: \(A\in\mathbb R^{m\times n}\), \(p = \min(m, n)\); a matrix \(Q\) is <em>orthogonal</em> if \(Q^TQ = I\) (square), and has <em>orthonormal columns</em> if \(Q^TQ = I\) (possibly tall). \(\|A\|_2 = \max_{\|x\|_2 = 1}\|Ax\|_2\) is the spectral norm and \(\|A\|_F = \big(\sum_{ij}a_{ij}^2\big)^{1/2}\) the Frobenius norm.</p>
+  <p><strong>New to the SVD? Start with §0.</strong> It explains what singular values, \(U\) and \(V\) are, with a picture and small examples. It also reviews eigenvalues and orthogonal matrices, which the rest of the module uses.</p>
+  <p>Topics §1–§4 are marked <span class="tier extra">★ extra depth</span>. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>What you need from before.</strong></p>
+  <ul>
+    <li>Multiplying matrices and vectors, and the transpose \(A^T\).</li>
+    <li>Dot products, perpendicular vectors and Gram–Schmidt (<a href="05-orthogonality-projections.html#s1">Module 05 §1</a> and <a href="05-orthogonality-projections.html#s4">§4</a>).</li>
+    <li>For §3 only: ridge regression (<a href="06-least-squares.html#s6">Module 06 §6</a>).</li>
+  </ul>
+  <p><strong>Notation.</strong></p>
+  <ul>
+    <li>\(A\in\mathbb R^{m	imes n}\) means \(A\) has \(m\) rows and \(n\) columns. We write \(p = \min(m, n)\), which is the number of singular values.</li>
+    <li>A matrix has <em>orthonormal columns</em> if \(Q^TQ = I\): the columns have length 1 and meet at right angles. If \(Q\) is also square, it is called <em>orthogonal</em> (Definition 0.1).</li>
+    <li>The <em>spectral norm</em> \(\|A\|_2 = \max_{\|x\|_2 = 1}\|Ax\|_2\) is the largest stretch: the most \(A\) can lengthen a vector of length 1.</li>
+    <li>The <em>Frobenius norm</em> \(\|A\|_F = \big(\sum_{ij}a_{ij}^2\big)^{1/2}\) is the square root of the sum of the squares of all entries.</li>
+  </ul>
   <p><a href="10-svd-applications.html">Module 10</a> builds on §4: rank-one models of data tables, latent semantic indexing and Procrustes alignment.</p>
 </div>
+
+<!-- ===================================================================== §0 -->
+<h2 id="s0" data-toc="0 · Start here: what U, Σ, V are">0 · Start here: what the SVD is, and what \(U\), \(\Sigma\), \(V\) mean</h2>
+<p>This section assumes nothing beyond multiplying a matrix by a vector. If you already know eigenvalues and orthogonal matrices, skim it and jump to §1.</p>
+
+<h3>Intuition</h3>
+<p>Picture a sheet of pizza dough with a circle drawn on it. You can do three simple things to it. You can turn it on the table. You can roll it, which stretches it in one direction and squeezes it in the other. Then you can turn it again. After these three moves, the circle has become an oval: an <em>ellipse</em>.</p>
+<p>A \(2\times2\) matrix \(A\) moves every point of the plane: the point \(x\) goes to \(Ax\). The central fact of this module is that <em>every</em> matrix acts like the dough. It turns, stretches along two perpendicular directions, and turns again. Nothing else ever happens. (A mirror flip counts as a kind of turn here.)</p>
+<figure class="figure">
+<svg viewBox="0 0 440 220" role="img" aria-label="Left: the unit circle with two perpendicular unit arrows v1 and v2. Right: the ellipse that A makes from it, with its long half-axis sigma1 u1 and its short half-axis sigma2 u2.">
+  <defs>
+    <marker id="ah9-fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--fg)"/></marker>
+    <marker id="ah9-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+    <marker id="ah9-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-2)"/></marker>
+  </defs>
+  <circle class="svg-fg" cx="90" cy="115" r="60" stroke-width="1.6"/>
+  <line class="svg-p" x1="90" y1="115" x2="146" y2="95" stroke-width="2.5" marker-end="url(#ah9-a)"/>
+  <text class="svg-txt" x="150" y="92">v<tspan dy="4" font-size="11">1</tspan></text>
+  <line class="svg-r" x1="90" y1="115" x2="70" y2="59" stroke-width="2.5" marker-end="url(#ah9-b)"/>
+  <text class="svg-txt" x="54" y="52">v<tspan dy="4" font-size="11">2</tspan></text>
+  <text class="svg-txt" x="48" y="205">unit circle</text>
+  <line class="svg-fg" x1="182" y1="115" x2="246" y2="115" stroke-width="1.6" marker-end="url(#ah9-fg)"/>
+  <text class="svg-txt" x="208" y="104">A</text>
+  <ellipse class="svg-fg" cx="340" cy="115" rx="85" ry="34" transform="rotate(-35 340 115)" stroke-width="1.6"/>
+  <line class="svg-p" x1="340" y1="115" x2="409" y2="67" stroke-width="2.5" marker-end="url(#ah9-a)"/>
+  <text class="svg-txt" x="400" y="56">σ<tspan dy="4" font-size="11">1</tspan><tspan dy="-4">u</tspan><tspan dy="4" font-size="11">1</tspan></text>
+  <line class="svg-r" x1="340" y1="115" x2="321" y2="88" stroke-width="2.5" marker-end="url(#ah9-b)"/>
+  <text class="svg-txt" x="282" y="80">σ<tspan dy="4" font-size="11">2</tspan><tspan dy="-4">u</tspan><tspan dy="4" font-size="11">2</tspan></text>
+  <text class="svg-txt" x="312" y="205">ellipse</text>
+</svg>
+<figcaption>\(A\) turns the unit circle into an ellipse. Two perpendicular input arrows \(v_1, v_2\) land exactly on the ellipse's two axes.</figcaption>
+</figure>
+<p>The singular value decomposition (SVD) writes the three moves as three matrices:
+$$ A = U\,\Sigma\,V^T. $$
+Read it from right to left. The matrix next to \(x\) acts first.</p>
+<ul>
+  <li>\(V^T\) is the first turn. It lines up two special input directions, \(v_1\) and \(v_2\), with the two axes.</li>
+  <li>\(\Sigma\) (capital "sigma") is the stretch. It stretches the first axis by a number \(\sigma_1\) and the second by \(\sigma_2\). These stretch factors are the <strong>singular values</strong>.</li>
+  <li>\(U\) is the second turn. It carries the stretched axes to their final directions, \(u_1\) and \(u_2\).</li>
+</ul>
+<p>So a singular value is a stretch factor. In the picture, \(\sigma_1\) and \(\sigma_2\) are the half-lengths of the ellipse's long and short axes. The \(v\)'s are the inputs that land on those axes. The \(u\)'s are the directions of those axes.</p>
+<p>Bigger matrices work the same way. A sphere becomes an "ellipsoid", a stretched sphere, and there are more \(\sigma\)'s, \(u\)'s and \(v\)'s. A non-square matrix also changes the number of dimensions, so \(U\) and \(V\) have different sizes.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout note">
+  <p class="ttl">Cheat sheet: the pieces of \(A = U\Sigma V^T\)</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Piece</th><th>Name</th><th>What it is</th><th>In the circle picture</th></tr></thead>
+    <tbody>
+      <tr><td>\(\sigma_1\ge\sigma_2\ge\dots\ge0\)</td><td>singular values</td><td>stretch factors, largest first, never negative</td><td>half-lengths of the ellipse's axes</td></tr>
+      <tr><td>\(v_1, v_2, \dots\) (columns of \(V\))</td><td>right singular vectors</td><td>special input directions: length 1, at right angles</td><td>the input arrows that land on the axes</td></tr>
+      <tr><td>\(u_1, u_2, \dots\) (columns of \(U\))</td><td>left singular vectors</td><td>output directions: length 1, at right angles</td><td>the directions of the axes</td></tr>
+      <tr><td>\(\Sigma\)</td><td>—</td><td>the \(\sigma\)'s on the diagonal, zeros elsewhere</td><td>the stretch</td></tr>
+      <tr><td>\(V^T\) and \(U\)</td><td>—</td><td>orthogonal matrices (Definition 0.1)</td><td>the first and the second turn</td></tr>
+    </tbody>
+  </table></div>
+  <p>The whole table fits in one line: \(Av_i = \sigma_iu_i\). In words: \(A\) sends input direction \(v_i\) to output direction \(u_i\), stretched by \(\sigma_i\). "Right" and "left" only say on which side of \(\Sigma\) the matrix sits.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 0.1 (length, orthonormal vectors, orthogonal matrix).</span> The length of \(x\in\mathbb R^n\) is \(\|x\| = \sqrt{x_1^2 + \dots + x_n^2} = \sqrt{x^Tx}\). Two vectors are <em>perpendicular</em> (orthogonal) when \(x^Ty = 0\). Vectors \(q_1,\dots,q_k\) are <em>orthonormal</em> when
+  $$ q_i^Tq_j = 0\ (i\ne j),\qquad q_i^Tq_i = 1. $$
+  A square matrix \(Q\) is <em>orthogonal</em> when its columns are orthonormal. In one equation: \(Q^TQ = I\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> orthonormal means "each arrow has length one, and every pair meets at a right angle". An orthogonal matrix is a turn or a mirror flip of space.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 0.1 (what orthogonal matrices do).</span> If \(Q\) is orthogonal, then for all \(x, y\)
+  $$ \|Qx\| = \|x\|,\qquad (Qx)^T(Qy) = x^Ty,\qquad Q^{-1} = Q^T. $$
+  In the plane, every orthogonal matrix is a turn \(\begin{bmatrix}c&amp;-s\\s&amp;c\end{bmatrix}\) or a flip \(\begin{bmatrix}c&amp;s\\s&amp;-c\end{bmatrix}\), with \(c = \cos\theta\) and \(s = \sin\theta\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> an orthogonal matrix never changes lengths or angles. To undo it, use its transpose.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 0.2 (eigenvalue and eigenvector).</span> Let \(S\) be a square matrix. A nonzero vector \(v\) with
+  $$ Sv = \lambda v $$
+  is an <em>eigenvector</em> of \(S\), and the number \(\lambda\) ("lambda") is its <em>eigenvalue</em>. For \(S = \begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix}\), the eigenvalues solve the <em>characteristic equation</em>
+  $$ \lambda^2 - (a + d)\lambda + (ad - bc) = 0. $$
+  Here \(a + d\) is the <em>trace</em> (sum of the diagonal) and \(ad - bc\) is the <em>determinant</em>. For each \(\lambda\), solve \((S - \lambda I)v = 0\) to get \(v\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> an eigenvector is a direction that the matrix does not turn. The matrix only stretches it, shrinks it or flips it, by the factor \(\lambda\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 0.2 (spectral theorem for symmetric matrices).</span> If \(S = S^T\) is \(n\times n\), its eigenvalues are real numbers. Its eigenvectors can be chosen orthonormal, \(q_1,\dots,q_n\). With \(Q = [q_1\cdots q_n]\) and \(\Lambda = \operatorname{diag}(\lambda_1,\dots,\lambda_n)\),
+  $$ S = Q\Lambda Q^T. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a symmetric matrix does no turning at all. It stretches along perpendicular directions, with a flip wherever an eigenvalue is negative.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 0.3 (every matrix is turn, stretch, turn).</span> Every \(A\in\mathbb R^{m\times n}\) can be written \(A = U\Sigma V^T\). Here \(U\) (\(m\times m\)) and \(V\) (\(n\times n\)) are orthogonal. \(\Sigma\) (\(m\times n\)) is zero off its diagonal, and its diagonal holds \(\sigma_1\ge\sigma_2\ge\dots\ge0\). Column by column, \(Av_i = \sigma_iu_i\). For a \(2\times2\) matrix with \(\sigma_2 &gt; 0\), \(A\) maps the unit circle onto the ellipse with half-axes \(\sigma_1u_1\) and \(\sigma_2u_2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> any matrix is a turn, then a stretch along the axes, then another turn. The stretch factors are the singular values. §1 proves this and shows how to find every piece.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Singular values are not eigenvalues.</span> They answer different questions.</p>
+  <ul>
+    <li><strong>Eigenvalues</strong> exist only for square matrices. They describe directions that keep their line. They can be negative, and some matrices have no real ones at all (E0.4).</li>
+    <li><strong>Singular values</strong> exist for every matrix, of any shape. They describe how much the matrix stretches. They are never negative, and we always list them largest first.</li>
+    <li>The link: the \(\sigma_i\) are the square roots of the eigenvalues of \(A^TA\) (§1 explains why). They equal the eigenvalues of \(A\) only when \(A\) is symmetric with no negative eigenvalues.</li>
+  </ul>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P0-1">
+  <div class="proof-claim"><p><span class="proof-id">P0.1</span> (Theorem 0.1.) If \(Q^TQ = I\), then \(\|Qx\| = \|x\|\) and \((Qx)^T(Qy) = x^Ty\) for all \(x, y\). If \(Q\) is square, \(Q^{-1} = Q^T\).</p></div>
+  <div class="proof-strategy">Write a squared length as a dot product of a vector with itself. Then let \(Q^TQ = I\) cancel.</div>
+  <ol class="proof-steps">
+    <li>\(\|Qx\|^2 = (Qx)^T(Qx)\). <div class="why">The squared length of any vector is its dot product with itself.</div></li>
+    <li>\(= x^TQ^TQx\). <div class="why">Transposing a product flips the order: \((Qx)^T = x^TQ^T\).</div></li>
+    <li>\(= x^Tx = \|x\|^2\). Taking square roots, \(\|Qx\| = \|x\|\). <div class="why">\(Q^TQ\) is the identity, and multiplying by \(I\) changes nothing.</div></li>
+    <li>The same three moves give \((Qx)^T(Qy) = x^TQ^TQy = x^Ty\). <div class="why">Dot products measure angles, so angles are kept as well as lengths.</div></li>
+    <li>\(Q^TQ = I\) says that \(Q^T\) undoes \(Q\). For a square matrix this also gives \(QQ^T = I\), so \(Q^{-1} = Q^T\). <div class="why">For square matrices, a one-sided inverse is automatically a two-sided inverse.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The squared length of \(Qx\) is \(Qx\) dotted with itself, which is \(x^TQ^TQx\). Since \(Q^TQ\) is the identity, that's just \(x^Tx\), the squared length of \(x\). So \(Q\) keeps lengths. The same trick with two different vectors shows it keeps dot products, so it keeps angles too. And \(Q^TQ = I\) literally says the transpose undoes \(Q\), so the inverse of an orthogonal matrix is its transpose. That's why we think of it as a turn or a flip."</p></details>
+</div>
+
+<div class="proof" id="P0-2">
+  <div class="proof-claim"><p><span class="proof-id">P0.2</span> (Part of Theorem 0.2.) Let \(S = S^T\). If \(Sv = \lambda v\) and \(Sw = \mu w\) with \(\lambda\ne\mu\), then \(v^Tw = 0\).</p></div>
+  <div class="proof-strategy">Compute the single number \(v^TSw\) in two ways, once using each eigenvector. Then compare.</div>
+  <ol class="proof-steps">
+    <li>\(v^T(Sw) = v^T(\mu w) = \mu\,v^Tw\). <div class="why">\(w\) is an eigenvector with eigenvalue \(\mu\).</div></li>
+    <li>\(v^TSw = v^TS^Tw = (Sv)^Tw\). <div class="why">This is the only place we use symmetry: \(S = S^T\).</div></li>
+    <li>\((Sv)^Tw = (\lambda v)^Tw = \lambda\,v^Tw\). <div class="why">\(v\) is an eigenvector with eigenvalue \(\lambda\).</div></li>
+    <li>So \(\lambda\,v^Tw = \mu\,v^Tw\), which means \((\lambda - \mu)\,v^Tw = 0\). Since \(\lambda - \mu\ne0\), we get \(v^Tw = 0\). <div class="why">A product of two numbers is zero only if one of them is zero.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Look at the number \(v^TSw\). Let \(S\) act on \(w\) and you get \(\mu\) times \(v^Tw\). Because \(S\) is symmetric, you can instead let \(S\) act on \(v\), and you get \(\lambda\) times \(v^Tw\). The same number can't be two different multiples of \(v^Tw\) unless \(v^Tw\) is zero. So eigenvectors of a symmetric matrix that belong to different eigenvalues are perpendicular. That's the heart of the spectral theorem."</p></details>
+</div>
+
+<div class="proof" id="P0-3">
+  <div class="proof-claim"><p><span class="proof-id">P0.3</span> (Theorem 0.3, the picture.) Let \(A = U\Sigma V^T\) be \(2\times2\) with \(\sigma_1\ge\sigma_2 &gt; 0\). Then \(A\) maps the unit circle onto the ellipse with half-axes \(\sigma_1u_1\) and \(\sigma_2u_2\).</p></div>
+  <div class="proof-strategy">Describe each unit vector using \(v_1, v_2\) as axes. Push it through \(A\), and read the answer using \(u_1, u_2\) as axes.</div>
+  <ol class="proof-steps">
+    <li>Any unit vector can be written \(x = c_1v_1 + c_2v_2\) with \(c_1^2 + c_2^2 = 1\). <div class="why">\(v_1, v_2\) are orthonormal, so they work like a new pair of axes. Lengths are measured the same way in these axes (P0.1), so \(c_1^2 + c_2^2 = \|x\|^2 = 1\).</div></li>
+    <li>\(Ax = c_1Av_1 + c_2Av_2 = c_1\sigma_1u_1 + c_2\sigma_2u_2\). <div class="why">\(A\) respects sums and multiples, and \(Av_i = \sigma_iu_i\).</div></li>
+    <li>In the axes \(u_1, u_2\), the point \(Ax\) has coordinates \(y_1 = \sigma_1c_1\) and \(y_2 = \sigma_2c_2\). <div class="why">\(u_1, u_2\) are orthonormal too, so they serve as axes for the output.</div></li>
+    <li>So \(\big(y_1/\sigma_1\big)^2 + \big(y_2/\sigma_2\big)^2 = c_1^2 + c_2^2 = 1\). <div class="why">That is the standard ellipse equation, with half-axis \(\sigma_1\) along \(u_1\) and \(\sigma_2\) along \(u_2\).</div></li>
+    <li>Every point of that ellipse is reached. <div class="why">Each point \((y_1, y_2)\) on it comes from \(c_i = y_i/\sigma_i\), which is a point on the circle.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Use \(v_1\) and \(v_2\) as axes for the input. A point on the unit circle is \(c_1v_1 + c_2v_2\) with \(c_1^2 + c_2^2 = 1\). The matrix sends \(v_i\) to \(\sigma_iu_i\), so the point goes to \(c_1\sigma_1u_1 + c_2\sigma_2u_2\). Now use \(u_1\) and \(u_2\) as axes for the output. The coordinates are \(\sigma_1c_1\) and \(\sigma_2c_2\). Divide each by its \(\sigma\), square and add, and you get 1. That's an ellipse whose half-axes are \(\sigma_1\) along \(u_1\) and \(\sigma_2\) along \(u_2\)."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E0-1">
+  <h4><span class="tag">E0.1</span> A diagonal matrix: the SVD you can see</h4>
+  <p>\(A = \begin{bmatrix}-2&amp;0\\0&amp;5\end{bmatrix}\).</p>
+  <ol>
+    <li>First, see what \(A\) does to the two axis directions. \(Ae_1 = (-2, 0)\) and \(Ae_2 = (0, 5)\). So \(A\) flips the horizontal direction and stretches it by 2. It stretches the vertical direction by 5.</li>
+    <li>Next, read off the stretch factors and sort them. The stretches are 5 and 2, so \(\sigma_1 = 5\) and \(\sigma_2 = 2\). The minus sign is a flip, not a stretch, so it does not appear in \(\Sigma\).</li>
+    <li>Now take the input directions in the same order. The biggest stretch is vertical, so \(v_1 = e_2 = (0, 1)\) and \(v_2 = e_1 = (1, 0)\). The outputs are \(u_1 = Av_1/\sigma_1 = (0, 1)\) and \(u_2 = Av_2/\sigma_2 = (-1, 0)\). The flip now lives in \(u_2\).</li>
+    <li>Finally, check that the three pieces multiply back to \(A\).
+    $$ \underbrace{\begin{bmatrix}0&amp;-1\\1&amp;0\end{bmatrix}}_{U}\underbrace{\begin{bmatrix}5&amp;0\\0&amp;2\end{bmatrix}}_{\Sigma}\underbrace{\begin{bmatrix}0&amp;1\\1&amp;0\end{bmatrix}}_{V^T} $$
+    First \(\Sigma V^T = \begin{bmatrix}0&amp;5\\2&amp;0\end{bmatrix}\). Then \(U\) times that gives \(\begin{bmatrix}-2&amp;0\\0&amp;5\end{bmatrix} = A\) ✓.</li>
+  </ol>
+  <p>The unit circle becomes an ellipse with half-axes 5 (up and down) and 2 (left and right). Even for a diagonal matrix, the SVD may swap the axes (here \(V\) swaps them) and move minus signs into \(U\).</p>
+</div>
+<div class="example" id="E0-2">
+  <h4><span class="tag">E0.2</span> Eigenvalue refresher: a symmetric matrix</h4>
+  <p>\(S = \begin{bmatrix}10&amp;3\\3&amp;2\end{bmatrix}\). We need this skill in §1, where we find the eigenvalues of \(A^TA\).</p>
+  <ol>
+    <li>Write down the characteristic equation. The trace is \(10 + 2 = 12\) and the determinant is \(10\cdot2 - 3\cdot3 = 11\). So \(\lambda^2 - 12\lambda + 11 = 0\).</li>
+    <li>Solve it by factoring. \((\lambda - 11)(\lambda - 1) = 0\), so \(\lambda_1 = 11\) and \(\lambda_2 = 1\).</li>
+    <li>For each eigenvalue, find its direction. For 11: \(S - 11I = \begin{bmatrix}-1&amp;3\\3&amp;-9\end{bmatrix}\). Its first row says \(-a + 3b = 0\), so \(v = (3, 1)\) works.</li>
+    <li>Do the same for the other eigenvalue. \(S - I = \begin{bmatrix}9&amp;3\\3&amp;1\end{bmatrix}\). Its second row says \(3a + b = 0\), so \(v = (1, -3)\) works.</li>
+    <li>Check by multiplying. \(S(3, 1) = (33, 11)\), which is 11 times \((3, 1)\) ✓. And \(S(1, -3) = (1, -3)\), which is 1 times itself ✓.</li>
+    <li>See the spectral theorem at work. The dot product of the two directions is zero, so they are perpendicular (P0.2). Divide each by its length \(\sqrt{10}\) to get \(Q\). Then \(S = Q\Lambda Q^T\) with \(\Lambda = \operatorname{diag}(11, 1)\) and
+    $$ Q = \tfrac1{\sqrt{10}}\begin{bmatrix}3&amp;1\\1&amp;-3\end{bmatrix}. $$</li>
+  </ol>
+  <p>So \(S\) only stretches: by 11 along one direction and by 1 along the perpendicular one. Both eigenvalues are positive, so this is already an SVD, with \(U = V = Q\) and singular values 11 and 1. (This \(Q\) happens to be a flip: its determinant is \(-1\). That is allowed.)</p>
+</div>
+<div class="example" id="E0-3">
+  <h4><span class="tag">E0.3</span> Build a matrix from turn, stretch, turn</h4>
+  <p>We choose the three pieces ourselves, multiply them out, and then check that the SVD gives them back.</p>
+  <ul>
+    <li>\(V = \tfrac1{\sqrt2}\begin{bmatrix}1&amp;-1\\1&amp;1\end{bmatrix}\), a turn by 45°. Its columns are \(v_1 = \tfrac1{\sqrt2}(1, 1)\) and \(v_2 = \tfrac1{\sqrt2}(-1, 1)\).</li>
+    <li>\(\Sigma = \operatorname{diag}(5\sqrt2,\ 2\sqrt2)\).</li>
+    <li>\(U = \begin{bmatrix}0&amp;-1\\1&amp;0\end{bmatrix}\), a turn by 90°. Its columns are \(u_1 = (0, 1)\) and \(u_2 = (-1, 0)\).</li>
+  </ul>
+  <ol>
+    <li>Multiply the right two pieces first. \(V^T = \tfrac1{\sqrt2}\begin{bmatrix}1&amp;1\\-1&amp;1\end{bmatrix}\), and the \(\sqrt2\)'s cancel: \(\Sigma V^T = \begin{bmatrix}5&amp;5\\-2&amp;2\end{bmatrix}\).</li>
+    <li>Then apply the last turn. \(A = U(\Sigma V^T) = \begin{bmatrix}2&amp;-2\\5&amp;5\end{bmatrix}\). Nothing about these entries hints at 45°, 90° or \(\sqrt2\).</li>
+    <li>Follow one point through the three moves. Take \(x = (1, 0)\). The first turn gives \(V^Tx\approx(0.7071, -0.7071)\). The stretch gives \((5, -2)\). The second turn gives \((2, 5)\). Directly, \(Ax\) is the first column of \(A\), which is \((2, 5)\) ✓.</li>
+    <li>Recover the stretches by a second route (a preview of §1). \(A^TA = \begin{bmatrix}29&amp;21\\21&amp;29\end{bmatrix}\) has eigenvalues 50 and 8. Their square roots are \(\sqrt{50} = 5\sqrt2\approx7.0711\) and \(\sqrt8 = 2\sqrt2\approx2.8284\), exactly the stretches we chose.</li>
+    <li>Check the special directions. \(A(1, 1) = (0, 10)\), so \(Av_1 = 5\sqrt2\,(0, 1) = \sigma_1u_1\) ✓. \(A(-1, 1) = (-4, 0)\), so \(Av_2 = 2\sqrt2\,(-1, 0) = \sigma_2u_2\) ✓.</li>
+  </ol>
+  <p>One more check: \(\det A = 2\cdot5 - (-2)\cdot5 = 20\), and \(\sigma_1\sigma_2 = 5\sqrt2\cdot2\sqrt2 = 20\). Turns do not change area, so all of the area change comes from the stretch.</p>
+</div>
+<div class="example" id="E0-4">
+  <h4><span class="tag">E0.4</span> Eigenvalues and singular values answer different questions</h4>
+  <p><strong>A quarter turn.</strong> \(R = \begin{bmatrix}0&amp;-1\\1&amp;0\end{bmatrix}\).</p>
+  <ol>
+    <li>Look for eigenvalues. The characteristic equation is \(\lambda^2 + 1 = 0\), which has no real solution. That makes sense: a quarter turn moves every direction off its line.</li>
+    <li>Now look for stretches. \(R^TR = I\), so \(R\) is orthogonal and keeps every length. Both singular values are 1.</li>
+  </ol>
+  <p><strong>A shear.</strong> \(H = \begin{bmatrix}1&amp;0\\2&amp;1\end{bmatrix}\). It slides each point upward by twice its horizontal coordinate.</p>
+  <ol>
+    <li>Find the eigenvalues. \(\det(H - \lambda I) = (1 - \lambda)(1 - \lambda) - 0\cdot2\), so both eigenvalues are 1.</li>
+    <li>See that \(H\) still stretches some vectors. \(He_1 = (1, 2)\), which has length \(\sqrt5\approx2.2361\), not 1.</li>
+    <li>Find the true stretch factors through \(H^TH = \begin{bmatrix}5&amp;2\\2&amp;1\end{bmatrix}\). Its characteristic equation is \(\lambda^2 - 6\lambda + 1 = 0\), so \(\lambda = 3\pm2\sqrt2\approx5.8284\) and \(0.1716\).</li>
+    <li>Take square roots. \(\sigma_1 = \sqrt2 + 1\approx2.4142\) and \(\sigma_2 = \sqrt2 - 1\approx0.4142\). Their product is 1, which matches \(|\det H| = 1\).</li>
+  </ol>
+  <p>Eigenvalues say which directions keep their line. Singular values say how much the matrix stretches, at most and at least. The shear has eigenvalues 1 and 1, yet it stretches one direction by about 2.4142.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-svdsteps"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 0 · Start here: U, Σ and V">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>A square matrix \(Q\) has \(Q^TQ = I\). What does \(Q\) do to the length of a vector?</p>
+    <ol class="opts"><li>It doubles it</li><li>It keeps it the same</li><li>It makes it 1</li><li>It depends on the vector</li></ol>
+    <div class="explain">\(\|Qx\|^2 = x^TQ^TQx = x^Tx\), so lengths never change (P0.1). That's why orthogonal matrices are "turns or flips".</div>
+  </div>
+  <div class="q" data-type="num" data-answer="8" data-tol="0.001">
+    <p>What is \(\sigma_1\) for \(A = \begin{bmatrix}3&amp;0\\0&amp;-8\end{bmatrix}\)?</p>
+    <div class="explain">The stretches are 3 and 8. The minus sign is a flip, and it moves into \(U\). Sorted largest first: \(\sigma_1 = 8\) and \(\sigma_2 = 3\) (compare E0.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In \(A = U\Sigma V^T\), where do you find the special input directions \(v_1, v_2, \dots\)?</p>
+    <ol class="opts"><li>In the columns of \(U\)</li><li>On the diagonal of \(\Sigma\)</li><li>In the columns of \(V\) (the rows of \(V^T\))</li><li>In the rows of \(A\)</li></ol>
+    <div class="explain">\(V\) holds the inputs, \(U\) the outputs, and \(\Sigma\) the stretches. Because the formula uses \(V^T\), the \(v\)'s show up there as rows.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In the product \(U\Sigma V^Tx\), which matrix acts on \(x\) first?</p>
+    <ol class="opts"><li>\(U\)</li><li>\(\Sigma\)</li><li>\(V^T\)</li><li>They all act at once, so order does not matter</li></ol>
+    <div class="explain">Matrices act from right to left: the one next to \(x\) goes first. So the first turn is \(V^T\), then comes the stretch \(\Sigma\), then the turn \(U\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>What is the larger eigenvalue of \(\begin{bmatrix}4&amp;1\\1&amp;4\end{bmatrix}\)?</p>
+    <div class="explain">Trace 8, determinant 15, so \(\lambda^2 - 8\lambda + 15 = 0\). That factors as \((\lambda - 5)(\lambda - 3) = 0\), so the eigenvalues are 5 and 3.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>The eigenvectors of \(\begin{bmatrix}4&amp;1\\1&amp;4\end{bmatrix}\) are along \((1, 1)\) and \((1, -1)\). What is their dot product?</p>
+    <ol class="opts"><li>0, as the spectral theorem promises</li><li>2</li><li>1</li><li>It depends on how long you make them</li></ol>
+    <div class="explain">\((1)(1) + (1)(-1) = 0\). The matrix is symmetric and the eigenvalues differ, so the eigenvectors must be perpendicular (P0.2). Rescaling them can't make the dot product nonzero.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="6" data-tol="0.001">
+    <p>For a \(2\times2\) matrix \(A\), the matrix \(A^TA\) has eigenvalues 36 and 4. What is \(\sigma_1\)?</p>
+    <div class="explain">Singular values are square roots of the eigenvalues of \(A^TA\): \(\sqrt{36} = 6\) and \(\sqrt4 = 2\) (compare E0.3, step 4).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="12" data-tol="0.001">
+    <p>Same matrix as the last question. What is \(|\det A|\)?</p>
+    <div class="explain">\(|\det A|\) is the factor by which \(A\) changes areas. The two turns keep areas, and the stretch multiplies them by \(\sigma_1\sigma_2 = 6\cdot2 = 12\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>What are the singular values of a turn by 30°?</p>
+    <ol class="opts"><li>\(\cos30°\) and \(\sin30°\)</li><li>30 and 0</li><li>There are none, since a turn has no real eigenvalues</li><li>1 and 1</li></ol>
+    <div class="explain">A turn keeps every length, so every stretch factor is 1. Singular values always exist, even when real eigenvalues don't (E0.4).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which equation says "\(A\) sends \(v_i\) to the direction \(u_i\), stretched by \(\sigma_i\)"?</p>
+    <ol class="opts"><li>\(Au_i = \sigma_iv_i\)</li><li>\(Av_i = \sigma_iu_i\)</li><li>\(Av_i = \sigma_iv_i\)</li><li>\(Uv_i = \sigma_iu_i\)</li></ol>
+    <div class="explain">Input \(v_i\) goes in, and output \(\sigma_iu_i\) comes out. The third option is the eigenvector equation, which asks for no turning at all.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which statement is true for <em>every</em> real matrix?</p>
+    <ol class="opts"><li>Its eigenvalues are real</li><li>Its eigenvalues are \(\ge0\)</li><li>Its singular values are real and \(\ge0\)</li><li>Its singular values equal its eigenvalues</li></ol>
+    <div class="explain">Singular values are lengths of stretches, so they are real and never negative. Eigenvalues can be negative (E1.4), or not real at all (E0.4).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>Let \(A = \begin{bmatrix}2&amp;4\\1&amp;3\end{bmatrix}\). What is the top-left entry of \(A^TA\)?</p>
+    <div class="explain">Entry \((i, j)\) of \(A^TA\) is column \(i\) of \(A\) dotted with column \(j\). Column 1 is \((2, 1)\), so the entry is \(4 + 1 = 5\). The whole matrix is \(\begin{bmatrix}5&amp;11\\11&amp;25\end{bmatrix}\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>In plain words, what do \(V^T\), \(\Sigma\) and \(U\) each do to a picture?</summary>
+    <p class="outline">Outline</p><ul><li>\(V^T\) turns (or flips) the picture so the special inputs \(v_1, v_2\) lie on the axes.</li><li>\(\Sigma\) stretches the axes by \(\sigma_1, \sigma_2\).</li><li>\(U\) turns the stretched picture into its final place.</li><li>Read right to left: the matrix next to \(x\) acts first.</li></ul></details></li>
+  <li><details><summary>Why does a matrix turn a circle into an ellipse?</summary>
+    <p class="outline">Outline</p><ul><li>Turns keep circles as circles.</li><li>A stretch along the axes turns a circle into an ellipse.</li><li>A final turn just rotates that ellipse.</li><li>Its half-axes are \(\sigma_1u_1\) and \(\sigma_2u_2\) (P0.3).</li></ul></details></li>
+  <li><details><summary>What is an eigenvector, and how do you find the eigenvalues of a \(2\times2\) matrix?</summary>
+    <p class="outline">Outline</p><ul><li>A direction the matrix doesn't turn: \(Sv = \lambda v\).</li><li>Solve \(\lambda^2 - (\text{trace})\lambda + \det = 0\).</li><li>For each \(\lambda\), solve \((S - \lambda I)v = 0\).</li><li>Check by multiplying \(Sv\).</li></ul></details></li>
+  <li><details><summary>Why are the eigenvectors of a symmetric matrix perpendicular?</summary>
+    <p class="outline">Outline</p><ul><li>Compute \(v^TSw\) two ways: it equals \(\mu v^Tw\) and \(\lambda v^Tw\).</li><li>Symmetry \(S = S^T\) is what allows the second way.</li><li>\(\lambda\ne\mu\) forces \(v^Tw = 0\) (P0.2).</li></ul></details></li>
+  <li><details><summary>Why can singular values never be negative, when eigenvalues can?</summary>
+    <p class="outline">Outline</p><ul><li>A singular value is a stretch factor, a length ratio \(\|Av_i\|/\|v_i\|\).</li><li>Any flip is put into \(U\) or \(V\) instead.</li><li>An eigenvalue must also record a flip of its own direction, so it can be negative.</li></ul></details></li>
+  <li><details><summary>A quarter turn has no real eigenvalues. What are its singular values, and what does that teach you?</summary>
+    <p class="outline">Outline</p><ul><li>\(R^TR = I\), so every length is kept: \(\sigma_1 = \sigma_2 = 1\).</li><li>Eigenvalues ask "which directions keep their line?"; singular values ask "how much does it stretch?"</li><li>Every matrix has singular values; not every matrix has real eigenvalues.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "The singular values are the eigenvalues of \(A\)." <span class="fix-l">Fix:</span> They are the square roots of the eigenvalues of \(A^TA\). The two lists agree only when \(A\) is symmetric with no negative eigenvalues (E0.4, E1.4).</li>
+  <li><span class="wrong-l">Wrong:</span> Mixing up which side is the input. <span class="fix-l">Fix:</span> \(V\) is the input side and \(U\) is the output side: \(Av_i = \sigma_iu_i\). In \(U\Sigma V^Tx\), the factor \(V^T\) touches \(x\) first.</li>
+  <li><span class="wrong-l">Wrong:</span> Reading the \(v\)'s off the columns of \(V^T\). <span class="fix-l">Fix:</span> The \(v_i\) are the <em>columns</em> of \(V\), which are the <em>rows</em> of \(V^T\).</li>
+  <li><span class="wrong-l">Wrong:</span> Writing a negative entry on the diagonal of \(\Sigma\), such as \(\sigma_1 = -2\). <span class="fix-l">Fix:</span> Singular values are \(\ge0\). Put the minus sign into \(u_i\) instead, as in E0.1.</li>
+  <li><span class="wrong-l">Wrong:</span> Calling a matrix orthogonal because its columns are perpendicular. <span class="fix-l">Fix:</span> The columns must also have length 1. \(\begin{bmatrix}2&amp;0\\0&amp;1\end{bmatrix}\) has perpendicular columns but stretches, so it is not orthogonal.</li>
+  <li><span class="wrong-l">Wrong:</span> Forgetting to sort, for example writing \(\Sigma = \operatorname{diag}(2, 5)\). <span class="fix-l">Fix:</span> List \(\sigma_1\ge\sigma_2\ge\dots\), and move each \(v_i\) and \(u_i\) along with its \(\sigma_i\).</li>
+</ul>
 
 <!-- ===================================================================== §1 -->
 <h2 id="s1" data-toc="1 · ★ Computing the SVD">1 · Computing the SVD from \(A^TA\) <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
-<p>Feed the unit circle (or sphere) into \(A\) and you get an ellipse (or ellipsoid). Its longest semi-axis has length \(\sigma_1\) and direction \(u_1\); it is the image of some unit input direction \(v_1\). The next semi-axis, perpendicular to the first, is \(\sigma_2u_2 = Av_2\), and so on. The surprise is that the input directions \(v_1, v_2, \dots\) are <em>also</em> perpendicular. So in the right coordinates, on both sides, \(A\) is just a diagonal stretch. To find those coordinates, look at \(A^TA\): \(\|Ax\|^2 = x^TA^TAx\), so the directions that \(A\) stretches most are eigenvectors of the symmetric matrix \(A^TA\), and the stretch factors are square roots of its eigenvalues.</p>
+<p>In §0 we picked the two turns and the stretch, then multiplied them. Now we go the other way. We are handed \(A\), and we must find the pieces.</p>
+<p>Think of a hiker with a map who wants the steepest path, but whose compass is broken. Distances still make sense without a compass. In the same way, we look at <em>how long</em> each output is, and ignore which way it points. The final turn \(U\) never changes lengths, so these lengths depend only on \(V\) and \(\Sigma\).</p>
+<p>A squared length is a product: \(\|Ax\|^2 = (Ax)^T(Ax) = x^TA^TAx\). So the square matrix \(A^TA\) holds everything about \(V\) and \(\Sigma\), with \(U\) wiped out. It is symmetric, so by the spectral theorem (Theorem 0.2) it stretches along perpendicular directions without turning. Those directions are the inputs \(v_i\). Its stretch factors, the eigenvalues, are the squares \(\sigma_i^2\). Once we know \(v_i\) and \(\sigma_i\), the outputs follow from \(u_i = Av_i/\sigma_i\).</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
@@ -48,6 +355,7 @@
     <li>Column by column: \(Av_i = \sigma_iu_i\) and \(A^Tu_i = \sigma_iv_i\).</li>
     <li><strong>Thin SVD:</strong> keep only the first \(p\) columns of \(U\) and \(V\) and the square \(p\times p\) block of \(\Sigma\). <strong>Compact form:</strong> keep only the \(r\) terms with \(\sigma_i &gt; 0\): \(A = \sum_{i=1}^r\sigma_iu_iv_i^T\).</li>
   </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> this is §0's "turn, stretch, turn", written for any size. \(\Sigma\) holds the stretch factors, \(V\) the input directions, \(U\) the output directions. The thin and compact forms just drop columns that only ever get multiplied by zero.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 1.1 (\(A^TA\) and \(AA^T\)).</span> \(A^TA\) (\(n\times n\)) and \(AA^T\) (\(m\times m\)) are symmetric and positive semidefinite. \(A^TA\) is positive definite if and only if \(A\) has linearly independent columns.</p>
@@ -62,6 +370,7 @@
     <li>\(AA^Tu_i = \sigma_i^2u_i\), so the nonzero eigenvalues of \(AA^T\) and \(A^TA\) agree.</li>
     <li>For square \(A\), \(|\det A| = \sigma_1\cdots\sigma_n\). For symmetric \(A\), the singular values are the \(|\lambda_i|\).</li>
   </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> "positive semidefinite" means \(x^TSx\ge0\) for every \(x\). For \(A^TA\) that number is a squared length, so it can't be negative, and the eigenvalues have real square roots: the singular values. The recipe is short. The eigenvectors of \(A^TA\) are the inputs \(v_i\). Dividing \(Av_i\) by \(\sigma_i\) gives the outputs \(u_i\). Once you have the SVD, you can read off the rank (count the nonzero \(\sigma\)'s) and the largest stretch (\(\sigma_1\)). The sum of all squared entries of \(A\) equals the sum of the \(\sigma_i^2\).</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">How unique is it?</span> The singular values are unique. Singular vectors are not: you may flip the sign of a <em>pair</em> \((u_i, v_i)\) together. When singular values repeat, any orthonormal basis of the corresponding subspace works, and the completion vectors \(u_{r+1},\dots\) can be any orthonormal basis of \(\mathcal N(A^T)\).</p>
@@ -128,10 +437,10 @@
   <h4><span class="tag">E1.1</span> A full SVD of a \(2\times2\) matrix</h4>
   <p>\(A = \begin{bmatrix}4&amp;0\\3&amp;-5\end{bmatrix}\).</p>
   <ol>
-    <li>\(A^TA = \begin{bmatrix}25&amp;-15\\-15&amp;25\end{bmatrix}\). Characteristic equation \((25 - \lambda)^2 = 225\), so \(\lambda_1 = 40\), \(\lambda_2 = 10\).</li>
-    <li>Eigenvectors: \(v_1 = \tfrac1{\sqrt2}(1, -1)\) for 40 and \(v_2 = \tfrac1{\sqrt2}(1, 1)\) for 10.</li>
-    <li>\(\sigma_1 = \sqrt{40}\approx6.3246\), \(\sigma_2 = \sqrt{10}\approx3.1623\).</li>
-    <li>\(u_1 = Av_1/\sigma_1 = \dfrac{(4,\,8)}{\sqrt2\cdot\sqrt{40}} = \tfrac1{\sqrt5}(1, 2)\) and \(u_2 = Av_2/\sigma_2 = \dfrac{(4,\,-2)}{\sqrt2\cdot\sqrt{10}} = \tfrac1{\sqrt5}(2, -1)\).</li>
+    <li>First form \(A^TA\) and find its eigenvalues. \(A^TA = \begin{bmatrix}25&amp;-15\\-15&amp;25\end{bmatrix}\). Characteristic equation \((25 - \lambda)^2 = 225\), so \(\lambda_1 = 40\), \(\lambda_2 = 10\).</li>
+    <li>Next find a unit eigenvector for each eigenvalue: these are the inputs. \(v_1 = \tfrac1{\sqrt2}(1, -1)\) for 40 and \(v_2 = \tfrac1{\sqrt2}(1, 1)\) for 10.</li>
+    <li>Take square roots to get the stretch factors. \(\sigma_1 = \sqrt{40}\approx6.3246\), \(\sigma_2 = \sqrt{10}\approx3.1623\).</li>
+    <li>Finally push each input through \(A\) and rescale to length 1: these are the outputs. \(u_1 = Av_1/\sigma_1 = \dfrac{(4,\,8)}{\sqrt2\cdot\sqrt{40}} = \tfrac1{\sqrt5}(1, 2)\) and \(u_2 = Av_2/\sigma_2 = \dfrac{(4,\,-2)}{\sqrt2\cdot\sqrt{10}} = \tfrac1{\sqrt5}(2, -1)\).</li>
   </ol>
   <p>$$ A = \underbrace{\tfrac1{\sqrt5}\begin{bmatrix}1&amp;2\\2&amp;-1\end{bmatrix}}_{U}\underbrace{\begin{bmatrix}\sqrt{40}&amp;\\&amp;\sqrt{10}\end{bmatrix}}_{\Sigma}\underbrace{\tfrac1{\sqrt2}\begin{bmatrix}1&amp;-1\\1&amp;1\end{bmatrix}}_{V^T}. $$</p>
   <p>Checks: \(\sigma_1\sigma_2 = \sqrt{400} = 20 = |\det A|\), and \(\sigma_1^2 + \sigma_2^2 = 50 = 16 + 9 + 25 = \|A\|_F^2\).</p>
@@ -140,10 +449,10 @@
   <h4><span class="tag">E1.2</span> A tall matrix: completing \(U\)</h4>
   <p>\(A = \begin{bmatrix}3&amp;-4\\-2&amp;-4\\4&amp;3\end{bmatrix}\) (\(3\times2\)), so \(U\) must be \(3\times3\) and \(\Sigma\) is \(3\times2\).</p>
   <ol>
-    <li>\(A^TA = \begin{bmatrix}29&amp;8\\8&amp;41\end{bmatrix}\), with \(\lambda^2 - 70\lambda + 1125 = 0\), so \(\lambda = 45,\ 25\). Then \(\sigma_1 = \sqrt{45} = 3\sqrt5\approx6.7082\) and \(\sigma_2 = 5\).</li>
-    <li>\(v_1 = \tfrac1{\sqrt5}(1, 2)\) and \(v_2 = \tfrac1{\sqrt5}(2, -1)\).</li>
-    <li>\(Av_1 = \tfrac1{\sqrt5}(-5, -10, 10)\), so \(u_1 = Av_1/(3\sqrt5) = \tfrac13(-1, -2, 2)\). \(Av_2 = \tfrac1{\sqrt5}(10, 0, 5)\), so \(u_2 = Av_2/5 = \tfrac1{\sqrt5}(2, 0, 1)\). Check: \(u_1^Tu_2\propto-2 + 0 + 2 = 0\) ✓.</li>
-    <li>Complete with a unit vector orthogonal to both. In \(\mathbb R^3\) the cross product does it: \(u_3 = u_1\times u_2 = \tfrac1{3\sqrt5}(-2, 5, 4)\), a unit vector since \(4 + 25 + 16 = 45\).</li>
+    <li>Form \(A^TA\) (only \(2\times2\), since \(A\) has two columns) and solve for its eigenvalues. \(A^TA = \begin{bmatrix}29&amp;8\\8&amp;41\end{bmatrix}\), with \(\lambda^2 - 70\lambda + 1125 = 0\), so \(\lambda = 45,\ 25\). Then \(\sigma_1 = \sqrt{45} = 3\sqrt5\approx6.7082\) and \(\sigma_2 = 5\).</li>
+    <li>Find the unit eigenvectors, the inputs. \(v_1 = \tfrac1{\sqrt5}(1, 2)\) and \(v_2 = \tfrac1{\sqrt5}(2, -1)\).</li>
+    <li>Push each input through \(A\) and divide by its \(\sigma\) to get the outputs. \(Av_1 = \tfrac1{\sqrt5}(-5, -10, 10)\), so \(u_1 = Av_1/(3\sqrt5) = \tfrac13(-1, -2, 2)\). \(Av_2 = \tfrac1{\sqrt5}(10, 0, 5)\), so \(u_2 = Av_2/5 = \tfrac1{\sqrt5}(2, 0, 1)\). Check: \(u_1^Tu_2\propto-2 + 0 + 2 = 0\) ✓.</li>
+    <li>\(U\) must be \(3\times3\), so it needs a third column. Complete with a unit vector orthogonal to both. In \(\mathbb R^3\) the cross product does it: \(u_3 = u_1\times u_2 = \tfrac1{3\sqrt5}(-2, 5, 4)\), a unit vector since \(4 + 25 + 16 = 45\).</li>
   </ol>
   <p>\(\Sigma\) is \(3\times2\) with diagonal \((3\sqrt5, 5)\) and a zero third row. The extra column \(u_3\) spans \(\mathcal N(A^T)\). Check: \(A^Tu_3\propto(-6 - 10 + 16,\ 8 - 20 + 12) = (0, 0)\) ✓. Also \(AA^T\) (\(3\times3\)) has eigenvalues \(45, 25, 0\), as Theorem 1.3 predicts.</p>
 </div>
@@ -151,9 +460,9 @@
   <h4><span class="tag">E1.3</span> A wide matrix: use \(AA^T\), then complete \(V\)</h4>
   <p>\(A = \begin{bmatrix}3&amp;3&amp;0\\2&amp;0&amp;3\end{bmatrix}\) (\(2\times3\)). \(AA^T\) is only \(2\times2\), so start there (P1.4).</p>
   <ol>
-    <li>\(AA^T = \begin{bmatrix}18&amp;6\\6&amp;13\end{bmatrix}\), with \(\lambda^2 - 31\lambda + 198 = 0\), so \(\lambda = 22,\ 9\). Then \(\sigma_1 = \sqrt{22}\approx4.6904\) and \(\sigma_2 = 3\).</li>
-    <li>\(u_1 = \tfrac1{\sqrt{13}}(3, 2)\) and \(u_2 = \tfrac1{\sqrt{13}}(2, -3)\).</li>
-    <li>\(v_1 = A^Tu_1/\sigma_1 = \tfrac1{\sqrt{286}}(13, 9, 6)\) and \(v_2 = A^Tu_2/\sigma_2 = \tfrac1{\sqrt{13}}(0, 2, -3)\).</li>
+    <li>Form the small matrix \(AA^T\) and find its eigenvalues. \(AA^T = \begin{bmatrix}18&amp;6\\6&amp;13\end{bmatrix}\), with \(\lambda^2 - 31\lambda + 198 = 0\), so \(\lambda = 22,\ 9\). Then \(\sigma_1 = \sqrt{22}\approx4.6904\) and \(\sigma_2 = 3\).</li>
+    <li>Its unit eigenvectors are now the <em>outputs</em>. \(u_1 = \tfrac1{\sqrt{13}}(3, 2)\) and \(u_2 = \tfrac1{\sqrt{13}}(2, -3)\).</li>
+    <li>Recover the inputs by going backwards through \(A^T\). \(v_1 = A^Tu_1/\sigma_1 = \tfrac1{\sqrt{286}}(13, 9, 6)\) and \(v_2 = A^Tu_2/\sigma_2 = \tfrac1{\sqrt{13}}(0, 2, -3)\).</li>
     <li>\(V\) must be \(3\times3\): add a unit vector of \(\mathcal N(A)\). The cross product of the two rows gives \((3,3,0)\times(2,0,3) = (9,-9,-6)\), so \(v_3 = \tfrac1{\sqrt{22}}(3, -3, -2)\).</li>
   </ol>
   <p>\(\Sigma = \begin{bmatrix}\sqrt{22}&amp;0&amp;0\\0&amp;3&amp;0\end{bmatrix}\). The \(3\times3\) matrix \(A^TA\) has eigenvalues \(22, 9, 0\). Going through it would have meant a cubic characteristic polynomial instead of a quadratic.</p>
@@ -260,6 +569,7 @@
 <h2 id="s2" data-toc="2 · ★ Orthogonal columns">2 · Matrices with orthogonal columns <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
+<p>Picture the columns of \(A\) as arrows. Usually they lean on each other at odd angles. Sometimes they already meet at right angles, like the edges of a box. Then the SVD is almost finished before you start: you only need to measure the edges and sort them.</p>
 <p>If the columns of \(A\) are already perpendicular, most of the SVD's work is done. \(Ae_j = a_j\), so \(A\) sends the standard basis vectors (orthonormal inputs) to perpendicular outputs. That is exactly the defining property of right singular vectors. The stretch factors are the column lengths, and the output directions are the normalized columns. Two details remain. The singular values must be <em>sorted</em>, which may permute the columns. And for a full SVD, the normalized columns must be <em>completed</em> to an orthonormal basis of the whole output space.</p>
 
 <h3>Definitions &amp; theorems</h3>
@@ -273,6 +583,7 @@
     <li>\(u_i = a_{\pi(i)}/\|a_{\pi(i)}\|\) for \(i\le n\), completed by Theorem 2.3;</li>
     <li>\(v_i = e_{\pi(i)}\), so \(V\) is a <em>permutation matrix</em> (\(V = I\) if the columns are already in decreasing length).</li>
   </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> when the columns are perpendicular, the singular values are just the column lengths, sorted largest first. The \(u\)'s are the columns shrunk to length 1. \(V\) only records the sorting: a <em>permutation matrix</em> is the identity with its columns shuffled. For a full SVD, top up \(U\) with extra length-1 vectors at right angles to everything so far.</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">Two ways to complete by hand.</span></p>
@@ -443,7 +754,9 @@
 <h2 id="s3" data-toc="3 · ★ Augmented [A; βI] & ridge">3 · The augmented matrix \(\begin{bmatrix}A\\ \beta I\end{bmatrix}\) and ridge stability <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
-<p>Ridge regression (<a href="06-least-squares.html#s6">Module 06 §6</a>) can be written as ordinary least squares with \(n\) extra rows: stack \(\beta I\) under \(A\) and zeros under \(b\). Those extra rows are "fake observations" that say "each coefficient should be 0", each with weight \(\beta\). In SVD terms they do something very clean. For any unit input \(x\),
+<p>Think of a table with one very short leg. A tiny push makes it rock wildly. A matrix with a tiny singular value behaves the same way. Least squares divides by each \(\sigma_i\), so a small change in the data gets multiplied by \(1/\sigma_i\), which is huge. Ridge regression is like gluing a pad under every leg. The short leg gains the most, and the table stops rocking.</p>
+<p>The <em>condition number</em> \(\kappa(A) = \sigma_1/\sigma_n\) measures this rocking. It compares the largest stretch with the smallest one. A large \(\kappa\) means small changes in \(b\) can cause large changes in the solution.</p>
+<p>Ridge regression (<a href="06-least-squares.html#s6">Module 06 §6</a>) can be written as ordinary least squares with \(n\) extra rows. Stack \(\beta I\) under \(A\), and zeros under \(b\). Those extra rows are "fake observations" that say "each coefficient should be 0", each with weight \(\beta\). In SVD terms they do something very clean. For any unit input \(x\),
 $$ \Big\|\begin{bmatrix}A\\ \beta I\end{bmatrix}x\Big\|^2 = \|Ax\|^2 + \beta^2, $$
 so no direction can be squashed below length \(\beta\). The input directions \(v_i\) stay the same, and each stretch factor grows by Pythagoras from \(\sigma_i\) to \(\sqrt{\sigma_i^2 + \beta^2}\). Small singular values, which cause instability, are lifted a lot; large ones barely move. That is the whole story of why ridge stabilizes least squares.</p>
 
@@ -452,6 +765,7 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
   <p><span class="ttl">Augmented matrix.</span> For \(A\in\mathbb R^{m\times n}\) and \(\beta &gt; 0\), let
   $$ \tilde A = \begin{bmatrix}A\\ \beta I_n\end{bmatrix}\in\mathbb R^{(m+n)\times n}. $$
   Write the singular values of \(A\) as \(\sigma_1\ge\dots\ge\sigma_n\), padding with \(\sigma_i = 0\) for \(i &gt; p\) when \(A\) is wide (these are the eigenvalues of \(A^TA\), which is always \(n\times n\)).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> \(\tilde A\) is \(A\) with \(n\) extra rows stacked underneath. Each extra row says "this coefficient should be zero", with weight \(\beta\).</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 3.1 (singular values of \(\tilde A\)).</span> \(\tilde A^T\tilde A = A^TA + \beta^2I\). The singular values of \(\tilde A\) are
@@ -468,6 +782,7 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
   The <em>filter factors</em> \(\varphi_i\in[0, 1)\) shrink each least-squares component, most strongly where \(\sigma_i\) is small. The <em>amplification</em> \(g(\sigma) = \sigma/(\sigma^2 + \beta^2)\) satisfies
   $$ g(\sigma)\le\frac1{2\beta}\quad\text{(equality at }\sigma = \beta), $$
   so a change \(\delta b\) in the data changes the ridge solution by at most \(\|\delta b\|/(2\beta)\), however small the \(\sigma_i\) are.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the extra rows keep every input direction \(v_i\) and lift every stretch factor from \(\sigma_i\) to \(\sqrt{\sigma_i^2 + \beta^2}\). Small stretches get lifted a lot, and big ones barely move. So the condition number shrinks. The ridge answer keeps each piece of the ordinary least-squares answer, but shrinks it by a factor \(\varphi_i\) between 0 and 1. The shrinking is strongest where \(\sigma_i\) is small, so noise in the data can only move the answer a limited amount.</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">The limits.</span> As \(\beta\to\infty\), every \(\varphi_i\to0\) and \(x_\beta\to0\). As \(\beta\to0^+\), \(x_\beta\to\sum_{\sigma_i &gt; 0}(u_i^Tb/\sigma_i)v_i\), the <em>minimum-norm</em> least-squares solution. When \(A\) has independent rows this is \(A^T(AA^T)^{-1}b\), the least-norm formula of <a href="08-constrained-ls.html#s2">Module 08 §2</a>.</p>
@@ -661,13 +976,16 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
 <h2 id="s4" data-toc="4 · ★ Eckart–Young">4 · Best low-rank approximation: the Eckart–Young theorem <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
-<p>The compact SVD writes any matrix as a sum of rank-one layers, \(A = \sigma_1u_1v_1^T + \sigma_2u_2v_2^T + \dots + \sigma_ru_rv_r^T\), sorted from most to least important. Each layer is an outer product: one column pattern times one row pattern. Keeping the first \(k\) layers gives a rank-\(k\) matrix \(A_k\). The Eckart–Young theorem says this greedy choice is <em>optimal</em>: no matrix of rank \(k\) or less is closer to \(A\), whether distance is measured in the spectral norm or the Frobenius norm. The error is exactly what was thrown away: \(\sigma_{k+1}\) in the 2-norm, and the root-sum-square of the discarded \(\sigma\)'s in the Frobenius norm. This is the mathematics behind compression, denoising and the "latent factor" models of <a href="10-svd-applications.html">Module 10</a>.</p>
+<p>Think of saving a photo at lower quality. You keep the broad shapes and drop the fine detail, and the file gets much smaller. A matrix can be compressed the same way. The SVD sorts its "detail" from most to least important, so you know exactly what to keep.</p>
+<p>Two words first. The <em>rank</em> of a matrix is the number of independent columns it has. A <em>rank-one</em> matrix is a column times a row, \(uv^T\): every row is a multiple of the same row pattern.</p>
+<p>The compact SVD writes any matrix as a sum of rank-one layers, \(A = \sigma_1u_1v_1^T + \sigma_2u_2v_2^T + \dots + \sigma_ru_rv_r^T\), sorted from most to least important. Each layer is an outer product: one column pattern times one row pattern. Keeping the first \(k\) layers gives a rank-\(k\) matrix \(A_k\). The Eckart–Young theorem says this greedy choice is <em>optimal</em>. No matrix of rank \(k\) or less is closer to \(A\). This holds whether you measure distance by the largest stretch (spectral norm) or entry by entry (Frobenius norm). The error is exactly what was thrown away: \(\sigma_{k+1}\) in the 2-norm, and the root-sum-square of the discarded \(\sigma\)'s in the Frobenius norm. This is the mathematics behind compression, denoising and the "latent factor" models of <a href="10-svd-applications.html">Module 10</a>.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
   <p><span class="ttl">Truncated SVD.</span> For \(0\le k &lt; r = \operatorname{rank}A\),
   $$ A_k = \sum_{i=1}^k\sigma_iu_iv_i^T = U_k\Sigma_kV_k^T, $$
   where \(U_k, V_k\) hold the first \(k\) singular vectors and \(\Sigma_k = \operatorname{diag}(\sigma_1,\dots,\sigma_k)\). Storing \(A_k\) this way takes \(k(m + n + 1)\) numbers instead of \(mn\). The fraction \(\sum_{i\le k}\sigma_i^2/\sum_i\sigma_i^2\) is the share of \(\|A\|_F^2\) ("energy") that \(A_k\) captures.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> keep the \(k\) biggest layers of the SVD and throw the rest away. That needs far fewer numbers than the whole matrix. The "energy" is the share of the sum of all \(\sigma_i^2\) that the kept layers carry.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 4.1 (error of truncation).</span> \(\operatorname{rank}A_k = k\), \(A_k = U_kU_k^TA\), and
@@ -675,6 +993,7 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
   <p><span class="ttl">Theorem 4.2 (Eckart–Young, spectral norm).</span> If \(\operatorname{rank}B\le k\), then \(\|A - B\|_2\ge\sigma_{k+1}\). So \(A_k\) is a best rank-\(k\) approximation in the 2-norm.</p>
   <p><span class="ttl">Theorem 4.3 (Weyl's inequality for singular values).</span> For \(X, Y\) of the same size and \(i, j\ge1\): \(\sigma_{i+j-1}(X + Y)\le\sigma_i(X) + \sigma_j(Y)\).</p>
   <p><span class="ttl">Theorem 4.4 (Eckart–Young, Frobenius norm).</span> If \(\operatorname{rank}B\le k\), then \(\|A - B\|_F^2\ge\sigma_{k+1}^2 + \dots + \sigma_p^2\). So \(A_k\) is also a best rank-\(k\) approximation in the Frobenius norm. It is the unique best one when \(\sigma_k &gt; \sigma_{k+1}\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the error of cutting the SVD short is exactly what you threw away. It is \(\sigma_{k+1}\) if you measure by the largest stretch. It is the square root of the sum of the dropped \(\sigma_i^2\) if you measure entry by entry. No other matrix of rank \(k\) or less does better, by either measure. Weyl's inequality is a tool for the proof. It says a sum of two matrices can't stretch more than the two stretches added up (with the indices shifted).</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">Reading the theorem.</span> Both norms give the same optimal \(A_k\), but different error values. In the 2-norm the minimizer is not unique (other rank-\(k\) matrices can also reach \(\sigma_{k+1}\)); in the Frobenius norm it is, given a gap \(\sigma_k &gt; \sigma_{k+1}\). If \(\sigma_k = \sigma_{k+1}\), the choice of which layer to keep is ambiguous and there are several best approximations.</p>
@@ -949,6 +1268,12 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
 <h3>Verbal-proof drill</h3>
 <p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
 <ol class="prompts">
+  <li><details><summary><a href="#P0-1">P0.1</a> An orthogonal matrix keeps lengths and angles, and \(Q^{-1} = Q^T\)</summary>
+    <ul><li>\(\|Qx\|^2 = x^TQ^TQx\).</li><li>\(Q^TQ = I\), so this is \(x^Tx = \|x\|^2\).</li><li>Same with two vectors for dot products, so angles are kept.</li><li>\(Q^TQ = I\) says \(Q^T\) undoes \(Q\).</li></ul></details></li>
+  <li><details><summary><a href="#P0-2">P0.2</a> Eigenvectors of a symmetric matrix for different eigenvalues are perpendicular</summary>
+    <ul><li>Compute \(v^TSw\) as \(\mu\,v^Tw\).</li><li>Use \(S = S^T\) to compute it as \(\lambda\,v^Tw\).</li><li>\((\lambda - \mu)v^Tw = 0\) with \(\lambda\ne\mu\), so \(v^Tw = 0\).</li></ul></details></li>
+  <li><details><summary><a href="#P0-3">P0.3</a> A \(2\times2\) matrix maps the unit circle onto an ellipse with half-axes \(\sigma_1u_1\), \(\sigma_2u_2\)</summary>
+    <ul><li>Write \(x = c_1v_1 + c_2v_2\) with \(c_1^2 + c_2^2 = 1\).</li><li>\(Ax = c_1\sigma_1u_1 + c_2\sigma_2u_2\).</li><li>Coordinates \(y_i = \sigma_ic_i\) satisfy \((y_1/\sigma_1)^2 + (y_2/\sigma_2)^2 = 1\).</li></ul></details></li>
   <li><details><summary><a href="#P1-1">P1.1</a> \(A^TA\) is positive semidefinite, and definite iff the columns are independent</summary>
     <ul><li>Symmetric: \((A^TA)^T = A^TA\).</li><li>\(x^TA^TAx = \|Ax\|^2\ge0\).</li><li>Zero only if \(Ax = 0\), i.e. \(x = 0\) when \(\mathcal N(A) = \{0\}\).</li></ul></details></li>
   <li><details><summary><a href="#P1-2">P1.2</a> The vectors \(u_i = Av_i/\sigma_i\) are orthonormal</summary>
