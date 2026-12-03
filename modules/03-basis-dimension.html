@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 03 · Basis &amp; Dimension — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/dsum-2d.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="03">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 03</p>
+<h1>Basis &amp; Dimension</h1>
+<p class="lead">A subspace usually contains infinitely many vectors. Yet a short list of them is enough to build all the rest. The smallest such list is a <em>basis</em>, and its length is the <em>dimension</em>. This module shows how to find bases. It explains why every basis of a space has the same length. It also shows how dimensions behave when two subspaces are combined. The last two topics are the dimension formula for sums and the idea of a direct sum.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are six topics, all at the <span class="tier">standard</span> tier. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. §6 also has an interactive demo. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>What you need from before.</strong> Vectors in \(\mathbb R^n\), matrices, and row reduction to echelon form. A <em>pivot</em> is the first nonzero entry in a row of the echelon form. A <em>subspace</em> (<a href="02-vector-spaces.html#s2">Module 02</a>) is a set of vectors that contains 0 and is closed under adding and scaling. That means adding two of its vectors, or scaling one, never leaves the set.</p>
+  <p><strong>Notation.</strong> \(V\) is a vector space, such as \(\mathbb R^n\), the polynomials \(\mathcal P_d\) of degree at most \(d\), or the \(m\times n\) matrices \(M_{m\times n}\). \(\mathcal C(A)\) is the column space of \(A\) and \(\mathcal N(A)\) its null space, the set of \(x\) with \(Ax = 0\).</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · Span &amp; independence">1 · Span and linear independence <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Think of a paint mixer with a few base colours. Every colour you can mix from them is their <em>span</em>. Now suppose one base colour can itself be mixed from the others. Then it adds nothing new, and you could throw it away. A set of base colours where none can be mixed from the rest is <em>independent</em>.</p>
+<p>Vectors work the same way. "Mixing" means taking a <em>linear combination</em>: scale each vector by a number and add. The two questions of this section are: what can we reach, and is any vector redundant?</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (linear combination, span).</span> A <em>linear combination</em> of \(v_1, \dots, v_k\in V\) is a vector \(c_1v_1 + \dots + c_kv_k\) with numbers \(c_i\). The <em>span</em> \(\operatorname{span}\{v_1, \dots, v_k\}\) is the set of all such combinations. The list <em>spans</em> \(V\) when its span is all of \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the span is everything you can build from the list by scaling and adding.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (independent, dependent).</span> The list \(v_1, \dots, v_k\) is <em>linearly independent</em> if \(c_1v_1 + \dots + c_kv_k = 0\) forces \(c_1 = \dots = c_k = 0\). Otherwise it is <em>linearly dependent</em>, and a combination with some \(c_i\ne0\) that gives 0 is called a <em>dependence relation</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> independent means the only way to build zero is the boring way, with every coefficient zero.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (span is a subspace).</span> \(\operatorname{span}\{v_1, \dots, v_k\}\) is a subspace of \(V\). It is the smallest one containing every \(v_i\): any subspace that contains all the \(v_i\) contains their span.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the span is itself a subspace, and it is the tightest subspace that holds the list.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (dependence lemma).</span> If \(v_1 \ne 0\), the list \(v_1, \dots, v_k\) is dependent exactly when some \(v_j\) is a combination of the vectors before it, \(v_1, \dots, v_{j-1}\). Removing that \(v_j\) does not change the span.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a dependent list always has a vector that the earlier ones can already build. You can drop it and still reach everything.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (the matrix test).</span> Put \(v_1, \dots, v_k\in\mathbb R^n\) as the columns of a matrix \(A\).</p>
+  <ol>
+    <li>The list is independent ⟺ \(\mathcal N(A) = \{0\}\) ⟺ every column of the echelon form has a pivot.</li>
+    <li>A vector \(b\) lies in the span ⟺ the system \(Ax = b\) has a solution. The solution \(x\) holds the coefficients.</li>
+    <li>Each nonzero null vector \(x\) of \(A\) is a dependence relation: \(x_1v_1 + \dots + x_kv_k = 0\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> both questions turn into row reduction. A column without a pivot means a redundant vector. A system with a solution means "reachable".</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1.) The span is a subspace, and it sits inside every subspace that contains \(v_1, \dots, v_k\).</p></div>
+  <div class="proof-strategy">Check the three subspace conditions directly. Then use closure of the other subspace.</div>
+  <ol class="proof-steps">
+    <li>Zero is in the span: take every \(c_i = 0\). <div class="why">The empty mix is allowed: all coefficients zero.</div></li>
+    <li>Add two combinations: \(\sum c_iv_i + \sum d_iv_i = \sum(c_i + d_i)v_i\). <div class="why">The result is again a combination of the same vectors, so the span is closed under adding.</div></li>
+    <li>Scale a combination: \(t\sum c_iv_i = \sum(tc_i)v_i\). <div class="why">Again a combination, so the span is closed under scaling.</div></li>
+    <li>Now let \(S\) be any subspace containing all \(v_i\). Then it contains each \(c_iv_i\), and so their sum. <div class="why">\(S\) is closed under scaling and adding. So every combination stays in \(S\), which means the whole span does.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Zero is the combination with all coefficients zero. Adding two combinations just adds the coefficients, and scaling one scales them. So the span passes the subspace test. Any other subspace holding the vectors can scale and add them too. So it holds every combination, which is the whole span."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.2.) With \(v_1\ne0\): the list is dependent ⟺ some \(v_j\) is a combination of \(v_1, \dots, v_{j-1}\). Removing that \(v_j\) keeps the span.</p></div>
+  <div class="proof-strategy">Take a dependence relation and look at the <em>last</em> nonzero coefficient. Solve for that vector.</div>
+  <ol class="proof-steps">
+    <li>Suppose \(c_1v_1 + \dots + c_kv_k = 0\) with not all \(c_i\) zero. Let \(j\) be the largest index with \(c_j\ne0\). <div class="why">Every coefficient after position \(j\) is zero, so those terms drop out.</div></li>
+    <li>Then \(j\ge2\). <div class="why">If \(j = 1\), the relation says \(c_1v_1 = 0\) with \(c_1\ne0\). That forces \(v_1 = 0\), which we ruled out.</div></li>
+    <li>Solve: \(v_j = -\dfrac{c_1}{c_j}v_1 - \dots - \dfrac{c_{j-1}}{c_j}v_{j-1}\). <div class="why">Move the other terms to the right and divide by \(c_j\ne0\).</div></li>
+    <li>Conversely, if \(v_j = \sum_{i&lt;j}d_iv_i\), then \(\sum_{i&lt;j}d_iv_i - v_j = 0\) is a relation with coefficient \(-1\) on \(v_j\). <div class="why">A nonzero coefficient makes it a genuine dependence relation.</div></li>
+    <li>In any combination of the whole list, replace \(v_j\) by its formula. The result uses only the other vectors. <div class="why">So everything the full list reaches, the shorter list reaches too. The span does not shrink.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take a relation that gives zero with some coefficient nonzero. Look at the last vector with a nonzero coefficient. It can't be the first vector, because the first vector isn't zero. Solve for that last vector: it is a combination of the ones before it. Going the other way, such a formula gives a relation with coefficient minus one. And wherever the redundant vector appears, you can substitute its formula, so the span stays the same."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> Find a dependence relation by row reduction</h4>
+  <p>Are \(a = (1, -2, 3)\), \(b = (2, 1, -1)\) and \(c = (4, -3, 5)\) independent?</p>
+  <ol>
+    <li>Put them as the columns of \(A\) and row reduce. The echelon form has pivots in columns 1 and 2 only. So the rank is 2.</li>
+    <li>Column 3 has no pivot, so by Theorem 1.3 the list is dependent. Next we find the relation itself.</li>
+    <li>The null space of \(A\) is spanned by \(x = (-2, -1, 1)\). This says \(-2a - b + c = 0\).</li>
+    <li>Rearrange to name the redundant vector: \(c = 2a + b\). Check one entry: \(2\cdot3 + (-1) = 5\).</li>
+  </ol>
+  <p>So \(\operatorname{span}\{a, b, c\} = \operatorname{span}\{a, b\}\), a plane through the origin.</p>
+</div>
+
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> Is a vector in the span? One yes, one no</h4>
+  <p>In \(\mathbb R^5\), let \(u_1 = (1, 0, 4, -3, 2)\) and \(u_2 = (0, 1, -3, 4, 3)\). Test \(w = (2, 3, -1, 6, 13)\) and then \(z = (1, 1, 1, 1, 1)\).</p>
+  <ol>
+    <li>We need \(c_1u_1 + c_2u_2 = w\). The first two entries of \(u_1\) and \(u_2\) are 1, 0 and 0, 1. So the first two equations give \(c_1 = 2\) and \(c_2 = 3\) at once.</li>
+    <li>Now check the other three entries with these values. \(2u_1 + 3u_2 = (2, 3, -1, 6, 13) = w\). So \(w\) is in the span.</li>
+    <li>For \(z\), the same two equations force \(c_1 = 1\) and \(c_2 = 1\).</li>
+    <li>Check the rest: \(u_1 + u_2 = (1, 1, 1, 1, 5)\). The last entry is 5, not 1. No other choice of \(c_1, c_2\) is possible, so \(z\) is <em>not</em> in the span.</li>
+  </ol>
+  <p>The proof of "not in the span" is the forced coefficients plus one equation that fails. In matrix terms, \([u_1\ u_2\ z]\) has rank 3, while \([u_1\ u_2]\) has rank 2.</p>
+</div>
+
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> Independence of polynomials</h4>
+  <p>In \(\mathcal P_2\), are \(p_1 = 1 + t\), \(p_2 = t + t^2\) and \(p_3 = 1 - t^2\) independent?</p>
+  <ol>
+    <li>Turn each polynomial into its list of coefficients in the order \(1, t, t^2\). That gives \((1, 1, 0)\), \((0, 1, 1)\) and \((1, 0, -1)\).</li>
+    <li>Row reduce these three columns. The rank is 2, so the list is dependent.</li>
+    <li>Find the relation by looking: \(p_1 - p_2 = 1 + t - t - t^2 = 1 - t^2 = p_3\).</li>
+  </ol>
+  <p>Working with coefficient lists is safe because adding and scaling polynomials adds and scales their coefficients. §3 makes this precise.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · Span &amp; independence">
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>The vectors \((1, 2)\), \((2, 4)\) and \((3, 1)\) span \(\mathbb R^2\). What is the largest number of them you can delete and still span \(\mathbb R^2\)?</p>
+    <div class="explain">You need two independent vectors. \((1, 2)\) and \((2, 4)\) point the same way, so drop one of them and keep \((3, 1)\). Dropping two leaves a single line.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which list is linearly dependent?</p>
+    <ol class="opts"><li>\((1, 0), (0, 1)\)</li><li>\((1, 2), (3, 4)\)</li><li>\((2, -1), (-6, 3)\)</li><li>\((1, 1), (1, -1)\)</li></ol>
+    <div class="explain">\((-6, 3) = -3(2, -1)\), so \(3(2, -1) + (-6, 3) = 0\) is a dependence relation.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>For which \(k\) is \((1, k)\) a multiple of \((3, 6)\)?</p>
+    <div class="explain">\((3, 6) = 3(1, 2)\), so \(k = 2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>A list of vectors contains the zero vector. The list is…</p>
+    <ol class="opts"><li>always dependent</li><li>always independent</li><li>dependent only if it has more than two vectors</li><li>impossible to classify</li></ol>
+    <div class="explain">Put coefficient 1 on the zero vector and 0 on the rest. That is a nonzero combination giving 0.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>Let \(u = (1, 1, 0)\) and \(v = (0, 1, 1)\). For which \(k\) is \((2, k, 3)\) in \(\operatorname{span}\{u, v\}\)?</p>
+    <div class="explain">\(au + bv = (a, a + b, b)\). Matching the first and last entries gives \(a = 2\) and \(b = 3\), so \(k = 5\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>The system \(Ax = b\) has no solution. What does that tell you?</p>
+    <ol class="opts"><li>The columns of \(A\) are dependent.</li><li>\(b\) is not in the span of the columns of \(A\).</li><li>\(b = 0\).</li><li>\(A\) has more columns than rows.</li></ol>
+    <div class="explain">A solution would be a list of coefficients building \(b\) from the columns (Theorem 1.3). None exists.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Show that a span is a subspace, and the smallest one holding the vectors.</summary>
+    <p class="outline">Outline</p><ul><li>All-zero coefficients give 0.</li><li>Sums and multiples of combinations are combinations.</li><li>A subspace holding the vectors holds every combination.</li></ul></details></li>
+  <li><details><summary>Explain the dependence lemma and why it lets you remove a vector.</summary>
+    <p class="outline">Outline</p><ul><li>Take the last nonzero coefficient in a relation.</li><li>Solve for that vector; it is not the first since \(v_1\ne0\).</li><li>Substitute its formula anywhere it appears: same span.</li></ul></details></li>
+  <li><details><summary>How do you prove a vector is <em>not</em> in a span?</summary>
+    <p class="outline">Outline</p><ul><li>Write the system for the coefficients.</li><li>Show it has no solution: some equations force the values and another fails.</li><li>Or: rank goes up when the vector is added.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "No vector is a multiple of another, so the list is independent." <span class="fix-l">Fix:</span> With three or more vectors, one can be a combination of two others (E1.1). Row reduce.</li>
+  <li><span class="wrong-l">Wrong:</span> Showing a vector is not in a span by trying a few coefficients. <span class="fix-l">Fix:</span> Show the system has <em>no</em> solution: forced values plus one failing equation, or a rank increase.</li>
+  <li><span class="wrong-l">Wrong:</span> Reading the dependence relation from the echelon form's entries. <span class="fix-l">Fix:</span> Use a null vector of \(A\). Its entries are the coefficients on the original columns.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · Basis &amp; counting theorems">2 · Basis, dimension and the counting theorems <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>Picture a set of LEGO brick types. You want enough types to build every model in the catalogue, but no type you could assemble from the others. Such a collection is a <em>basis</em>: it spans and it is independent.</p>
+<p>The surprise is that every basis of a space has the same size. This section proves it with one key lemma: an independent list can never be longer than a spanning list. Two everyday rules follow. In a space of dimension \(n\), more than \(n\) vectors must repeat something. Fewer than \(n\) vectors cannot reach everything.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (basis).</span> A <em>basis</em> of \(V\) is a list of vectors in \(V\) that is linearly independent and spans \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a basis reaches every vector in \(V\), and nothing in it is redundant.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (more unknowns than equations).</span> A homogeneous linear system \(Ax = 0\) with more unknowns than equations has a nonzero solution.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> with fewer equations than unknowns, row reduction must leave a free variable. Setting it to 1 gives a nonzero solution.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (key lemma).</span> If \(w_1, \dots, w_m\) span \(V\), then every linearly independent list in \(V\) has at most \(m\) vectors.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> you can never have more independent vectors than it takes to span.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (dimension is well defined).</span> If \(V\) has a finite basis, then every basis of \(V\) has the same number of vectors. That number is the <em>dimension</em>, \(\dim V\). The space \(\{0\}\) has dimension 0.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> however you choose a basis, you always need the same number of vectors.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.4 (the counting theorems).</span> Let \(\dim V = n\).</p>
+  <ol>
+    <li>Any list of more than \(n\) vectors in \(V\) is linearly dependent.</li>
+    <li>No list of fewer than \(n\) vectors spans \(V\).</li>
+    <li>A list of exactly \(n\) vectors is a basis as soon as it is independent, and also as soon as it spans.</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> too many vectors means some repetition. Too few means something is out of reach. With exactly \(n\) vectors, you only have to check one of the two basis conditions.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.5 (extend and trim).</span> In a finite-dimensional \(V\), every independent list can be extended to a basis, and every spanning list can be trimmed to a basis.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> if you have too little, keep adding vectors from outside the span. If you have too much, keep removing redundant ones.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.2.) If \(w_1, \dots, w_m\) span \(V\) and \(u_1, \dots, u_k\) are independent in \(V\), then \(k\le m\).</p></div>
+  <div class="proof-strategy">Suppose \(k &gt; m\). Write each \(u_j\) using the \(w\)'s. The coefficients form a matrix with more columns than rows, so it has a nonzero null vector. That null vector is a dependence relation among the \(u\)'s.</div>
+  <ol class="proof-steps">
+    <li>Since the \(w\)'s span \(V\), write each \(u_j = \sum_{i=1}^m a_{ij}w_i\). Collect the numbers \(a_{ij}\) into an \(m\times k\) matrix \(A\). <div class="why">Column \(j\) of \(A\) holds the recipe for \(u_j\).</div></li>
+    <li>Suppose \(k &gt; m\). Then \(Ac = 0\) has more unknowns than equations, so it has a solution \(c\ne0\) (Theorem 2.1). <div class="why">\(A\) has \(m\) rows (equations) and \(k\) columns (unknowns).</div></li>
+    <li>Compute \(\sum_j c_ju_j = \sum_j c_j\sum_i a_{ij}w_i = \sum_i\Big(\sum_j a_{ij}c_j\Big)w_i\). <div class="why">Substitute the recipes, then group the terms by \(w_i\).</div></li>
+    <li>The inner sums are the entries of \(Ac = 0\). So \(\sum_j c_ju_j = 0\) with \(c\ne0\). <div class="why">That is a dependence relation among the \(u\)'s.</div></li>
+    <li>This contradicts independence. So \(k\le m\). <div class="why">The assumption \(k &gt; m\) led to a contradiction.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Write each independent vector as a combination of the spanning vectors. The coefficients make a matrix with one row per spanning vector and one column per independent vector. If there were more independent vectors than spanning ones, the matrix would be wide. A wide matrix has a nonzero null vector. Using those numbers as coefficients on the independent vectors gives zero, after regrouping by the spanning vectors. That contradicts independence. So the independent list can't be longer."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorems 2.3 and 2.4(1)–(2).) All bases have the same size. If \(\dim V = n\), more than \(n\) vectors are dependent and fewer than \(n\) vectors cannot span.</p></div>
+  <div class="proof-strategy">Each statement is the key lemma with a different list in the role of "spanning" and of "independent".</div>
+  <ol class="proof-steps">
+    <li>Let \(B\) and \(B'\) be bases with \(m\) and \(m'\) vectors. \(B\) spans and \(B'\) is independent, so \(m'\le m\). Swap the roles: \(m\le m'\). So \(m = m'\). <div class="why">A basis is both spanning and independent, so the lemma applies in both directions.</div></li>
+    <li>Fix a basis \(e_1, \dots, e_n\) of \(V\). It spans \(V\). <div class="why">This is the spanning list we will compare against.</div></li>
+    <li>(1) Take any list of \(k &gt; n\) vectors. If it were independent, the lemma would give \(k\le n\). So it is dependent. <div class="why">The basis spans with \(n\) vectors, so no independent list can be longer.</div></li>
+    <li>(2) Take a list of \(k &lt; n\) vectors and suppose it spans \(V\). The basis is independent, so the lemma gives \(n\le k\). That is false, so the list does not span. <div class="why">Now the short list plays "spanning" and the basis plays "independent".</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Everything comes from the key lemma: independent lists are never longer than spanning lists. Two bases are both spanning and independent, so each is at most as long as the other. That makes them equal in size, which is the dimension. If you have more than \(n\) vectors, they can't be independent, because a basis spans with only \(n\). If you have fewer than \(n\) and they spanned, the basis would be an independent list longer than a spanning list. That is impossible, so they don't span."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.4(3).) If \(\dim V = n\), then \(n\) independent vectors form a basis, and \(n\) spanning vectors form a basis.</p></div>
+  <div class="proof-strategy">Argue by contradiction in each case, using (1) and (2) from P2.2 and the dependence lemma.</div>
+  <ol class="proof-steps">
+    <li>Let \(v_1, \dots, v_n\) be independent. Suppose they do not span. Pick \(x\in V\) outside their span. <div class="why">Not spanning means some vector is out of reach.</div></li>
+    <li>Then \(v_1, \dots, v_n, x\) is independent. <div class="why">If it were dependent, the dependence lemma would make some vector a combination of earlier ones. It can't be a \(v_j\), since those are independent. It can't be \(x\), since \(x\) is outside their span.</div></li>
+    <li>That is \(n + 1\) independent vectors, which contradicts (1). So \(v_1, \dots, v_n\) span. <div class="why">They are independent and spanning: a basis.</div></li>
+    <li>Now let \(v_1, \dots, v_n\) span. If they were dependent, the dependence lemma would let us remove one and still span. <div class="why">Removing a redundant vector never shrinks the span.</div></li>
+    <li>That leaves \(n - 1\) spanning vectors, which contradicts (2). So the list is independent. <div class="why">Spanning and independent: a basis.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Suppose \(n\) independent vectors didn't span. Add a vector from outside their span. The longer list is still independent, because nothing in it is built from earlier vectors. But \(n + 1\) independent vectors is too many. Now suppose \(n\) spanning vectors were dependent. Throw out a redundant one. The rest still span, but \(n - 1\) vectors is too few to span. Either way we get a contradiction."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> A basis of \(\mathbb R^3\) with only one check</h4>
+  <p>Is \((1, 0, 2)\), \((0, 3, 1)\), \((2, 1, 0)\) a basis of \(\mathbb R^3\)?</p>
+  <ol>
+    <li>There are 3 vectors and \(\dim\mathbb R^3 = 3\). So by Theorem 2.4(3) it is enough to check independence.</li>
+    <li>To check independence, compute the determinant of the matrix with these columns. It is \(-13\), which is not zero.</li>
+    <li>A nonzero determinant means the only null vector is 0, so the columns are independent. Hence they form a basis. We never had to check spanning separately.</li>
+    <li>What if we add a fourth vector, any vector at all? Four vectors in \(\mathbb R^3\) are dependent by Theorem 2.4(1).</li>
+  </ol>
+</div>
+
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> Extend an independent list to a basis of \(\mathbb R^4\)</h4>
+  <p>Start from \(v_1 = (1, 2, -1, 0)\) and \(v_2 = (0, 1, 3, 2)\). They are independent, since neither is a multiple of the other. We need \(4 - 2 = 2\) more vectors.</p>
+  <ol>
+    <li>Try the standard vectors in order, keeping each one that is outside the current span. First test \(e_1 = (1, 0, 0, 0)\).</li>
+    <li>If \(av_1 + bv_2 = e_1\), entry 1 forces \(a = 1\) and entry 2 forces \(b = -2\). Entry 3 then gives \(-1 - 6 = -7\), not 0. So \(e_1\) is outside the span: keep it.</li>
+    <li>Next test \(e_2\), and then check all four at once. The matrix \([v_1\ v_2\ e_1\ e_2]\) has determinant \(-2\). It comes from the \(2\times2\) block of \(v_1, v_2\) in entries 3 and 4: \((-1)(2) - (3)(0) = -2\).</li>
+    <li>The determinant is nonzero, so the four vectors are independent. By Theorem 2.4(3), \(v_1, v_2, e_1, e_2\) is a basis of \(\mathbb R^4\).</li>
+  </ol>
+</div>
+
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> A basis of polynomials centred at 2</h4>
+  <p>In \(\mathcal P_3\) (dimension 4), consider \(1,\ (t - 2),\ (t - 2)^2,\ (t - 2)^3\).</p>
+  <ol>
+    <li>Count first: 4 polynomials in a space of dimension 4. So independence alone will make this a basis.</li>
+    <li>Check independence with degrees. The polynomials have degrees 0, 1, 2, 3. In a zero combination, the \(t^3\) coefficient comes only from \((t - 2)^3\), so its coefficient is 0. Then the same argument works for \(t^2\), \(t\) and the constant.</li>
+    <li>Now find the coordinates of \(t^3\). Write \(t = (t - 2) + 2\) and expand the cube: \(t^3 = 8 + 12(t - 2) + 6(t - 2)^2 + (t - 2)^3\).</li>
+  </ol>
+  <p>The coordinates are \((8, 12, 6, 1)\). Different basis, different coordinates, same polynomial.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · Basis &amp; counting">
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>What is \(\dim\mathcal P_4\), the polynomials of degree at most 4?</p>
+    <div class="explain">The basis \(1, t, t^2, t^3, t^4\) has 5 vectors.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="6" data-tol="0.001">
+    <p>What is the dimension of the space of \(2\times3\) matrices?</p>
+    <div class="explain">One basis matrix for each entry position: \(2\times3 = 6\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Five vectors in \(\mathbb R^4\) are…</p>
+    <ol class="opts"><li>always dependent</li><li>always a spanning set</li><li>always independent</li><li>dependent only if two are equal</li></ol>
+    <div class="explain">More than \(n = 4\) vectors are dependent (Theorem 2.4(1)). They may or may not span.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Three vectors in \(\mathbb R^4\)…</p>
+    <ol class="opts"><li>are always dependent</li><li>always span \(\mathbb R^4\)</li><li>never span \(\mathbb R^4\)</li><li>always form a basis of \(\mathbb R^4\)</li></ol>
+    <div class="explain">Fewer than 4 vectors cannot span (Theorem 2.4(2)). They might still be independent.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0" data-tol="0.001">
+    <p>You have 4 independent vectors in a 4-dimensional space. How many more must you add to get a basis?</p>
+    <div class="explain">None. \(n\) independent vectors already form a basis (Theorem 2.4(3)).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>Seven vectors span \(\mathbb R^5\). How many must you remove to trim them to a basis?</p>
+    <div class="explain">Every basis has 5 vectors, so remove \(7 - 5 = 2\) redundant ones.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove the key lemma: independent lists are never longer than spanning lists.</summary>
+    <p class="outline">Outline</p><ul><li>Write each \(u_j\) in terms of the \(w_i\): an \(m\times k\) matrix.</li><li>\(k &gt; m\) gives a nonzero null vector \(c\).</li><li>\(\sum c_ju_j = 0\) after regrouping: contradiction.</li></ul></details></li>
+  <li><details><summary>Prove that more than \(n\) vectors are dependent and fewer than \(n\) cannot span.</summary>
+    <p class="outline">Outline</p><ul><li>A basis spans with \(n\) vectors: independent lists have at most \(n\).</li><li>A basis is independent with \(n\) vectors: spanning lists have at least \(n\).</li><li>Both are the key lemma with roles swapped.</li></ul></details></li>
+  <li><details><summary>Why is "\(n\) independent vectors" already enough for a basis?</summary>
+    <p class="outline">Outline</p><ul><li>If they didn't span, add a vector from outside.</li><li>The longer list stays independent (dependence lemma).</li><li>\(n + 1\) independent vectors: contradiction.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "Three vectors in \(\mathbb R^4\) are independent because there are fewer than 4." <span class="fix-l">Fix:</span> Few vectors can still be dependent. The counting rule only says they can't span.</li>
+  <li><span class="wrong-l">Wrong:</span> Checking both independence and spanning when the list has exactly \(\dim V\) vectors. <span class="fix-l">Fix:</span> One check is enough (Theorem 2.4(3)). This is not a mistake in logic, only wasted work.</li>
+  <li><span class="wrong-l">Wrong:</span> Using the counting rules before knowing the dimension. <span class="fix-l">Fix:</span> First find \(\dim V\), for example by exhibiting one basis. Then count.</li>
+  <li><span class="wrong-l">Wrong:</span> In the key-lemma proof, solving \(Ac = 0\) with \(A\) of size \(k\times m\). <span class="fix-l">Fix:</span> One row per spanning vector, one column per independent vector: \(m\times k\). It is wide when \(k &gt; m\).</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · Finding a basis">3 · Finding a basis and the dimension <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>A subspace usually arrives in one of two forms. Either someone hands you a list of vectors and says "everything they build", or someone hands you conditions and says "everything that satisfies these". A shopping list versus a recipe with rules.</p>
+<p>For a list, we keep the useful vectors and throw away the redundant ones. For conditions, we solve them and read off one basic solution per free choice. Polynomials and matrices work the same way once we write them as lists of coefficients.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (basis of a column space).</span> Row reduce \(A\) to echelon form. The columns of the <em>original</em> \(A\) in the pivot positions form a basis of \(\mathcal C(A)\). So \(\dim\mathcal C(A)\) is the number of pivots, called the <em>rank</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to trim a list to a basis, row reduce and keep the original vectors that sit above a pivot.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (basis of a null space).</span> Solve \(Ax = 0\) by row reduction. For each free variable, set it to 1 and the other free variables to 0. The resulting <em>special solutions</em> form a basis of \(\mathcal N(A)\). So \(\dim\mathcal N(A) = n - \operatorname{rank}A\) for \(A\) with \(n\) columns.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a subspace given by equations has one basis vector for each free choice you can make.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (coordinates).</span> Let \(b_1, \dots, b_n\) be a basis of \(V\). Every \(v\in V\) is \(c_1b_1 + \dots + c_nb_n\) for exactly one list \((c_1, \dots, c_n)\), its <em>coordinates</em>. Taking coordinates is linear, and a list in \(V\) is independent (or spanning) exactly when its coordinate vectors are, in \(\mathbb R^n\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> once you pick a basis, every vector becomes a column of numbers. Questions about polynomials or matrices then become questions about ordinary vectors.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Theorem 3.1.) The pivot columns of \(A\) form a basis of \(\mathcal C(A)\).</p></div>
+  <div class="proof-strategy">Row operations change the columns, but not the relations among them. In the reduced form, the relations are easy to read.</div>
+  <ol class="proof-steps">
+    <li>Let \(R\) be the reduced echelon form of \(A\). Then \(Ax = 0\iff Rx = 0\). <div class="why">Row operations are reversible, so they never change the solution set.</div></li>
+    <li>So a combination of columns of \(A\) is zero exactly when the same combination of columns of \(R\) is zero. <div class="why">\(Ax\) is the combination of the columns of \(A\) with coefficients \(x\). The same holds for \(R\).</div></li>
+    <li>In \(R\), the pivot columns are distinct standard vectors, so they are independent. Each other column is a combination of them. <div class="why">A non-pivot column of \(R\) has nonzero entries only in pivot rows. Each pivot row has a 1 in its own pivot column.</div></li>
+    <li>By step 2, the same is true for the columns of \(A\). The pivot columns of \(A\) are independent, and every other column is a combination of them. <div class="why">"Independent" and "is a combination of" are both statements about zero combinations.</div></li>
+    <li>So the pivot columns of \(A\) span \(\mathcal C(A)\) and are independent: a basis. <div class="why">The dependence lemma lets us drop every non-pivot column without changing the span.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Row operations don't change which combinations of the columns give zero. In reduced form, the pivot columns are standard vectors, so they're independent. Every other column is built from them. Those facts are about zero combinations, so they carry back to the original matrix. The original pivot columns are independent and build all the others. So they're a basis of the column space."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Theorem 3.2.) The special solutions form a basis of \(\mathcal N(A)\).</p></div>
+  <div class="proof-strategy">Every solution is fixed by its free variables. Look only at the free entries to see both spanning and independence.</div>
+  <ol class="proof-steps">
+    <li>Let \(x\) solve \(Ax = 0\), with free variables \(x_{f_1}, \dots, x_{f_r}\). Let \(s_i\) be the special solution for \(x_{f_i}\). Consider \(y = x - \sum_i x_{f_i}s_i\). <div class="why">We subtract the combination that matches \(x\) in every free entry.</div></li>
+    <li>\(y\) solves \(Ay = 0\), and all its free entries are 0. So \(y = 0\). <div class="why">The pivot variables are determined by the free ones. With all free values zero, every pivot value is zero too.</div></li>
+    <li>So \(x = \sum_i x_{f_i}s_i\): the special solutions span \(\mathcal N(A)\). <div class="why">Any solution is the special solutions weighted by its own free values.</div></li>
+    <li>If \(\sum c_is_i = 0\), look at entry \(f_j\). Only \(s_j\) has a 1 there; the others have 0. So \(c_j = 0\). <div class="why">That holds for every \(j\), so the special solutions are independent.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Each special solution has a 1 in its own free slot and zeros in the other free slots. Given any solution, weight the special solutions by its free values. The difference has all free values zero, so it is zero. That shows spanning. For independence, look at a free slot: only one special solution is nonzero there, so its coefficient must be zero."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> Trim a list of five vectors in \(\mathbb R^3\)</h4>
+  <p>Find a basis of the span of \(a_1 = (1, 3, -2)\), \(a_2 = (-2, -6, 4)\), \(a_3 = (2, 7, 1)\), \(a_4 = (3, 10, -1)\) and \(a_5 = (1, 2, -7)\).</p>
+  <ol>
+    <li>Put the vectors as columns and row reduce. The reduced form is
+      $$ R = \begin{bmatrix}1 &amp; -2 &amp; 0 &amp; 1 &amp; 3\\ 0 &amp; 0 &amp; 1 &amp; 1 &amp; -1\\ 0 &amp; 0 &amp; 0 &amp; 0 &amp; 0\end{bmatrix}. $$</li>
+    <li>Read off the pivots: columns 1 and 3. So \(a_1, a_3\) is a basis of the span, and the dimension is 2.</li>
+    <li>Now read the relations from the non-pivot columns of \(R\). Column 2 says \(a_2 = -2a_1\). Column 4 says \(a_4 = a_1 + a_3\). Column 5 says \(a_5 = 3a_1 - a_3\).</li>
+    <li>Does the span fill \(\mathbb R^3\)? No: it has dimension 2, and Theorem 2.4(2) says 2 vectors can't span \(\mathbb R^3\).</li>
+    <li>To describe the plane by an equation, take the cross product \(a_1\times a_3 = (17, -5, 1)\). The span is the plane \(17x - 5y + z = 0\). For example, \(e_1 = (1, 0, 0)\) gives 17, so it lies outside.</li>
+  </ol>
+</div>
+
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> A basis of a solution set in \(\mathbb R^5\)</h4>
+  <p>Let \(W\) be the set of \(x\in\mathbb R^5\) with \(x_1 + 4x_2 - 3x_4 + 6x_5 = 0\) and \(x_3 - 2x_4 + 5x_5 = 0\).</p>
+  <ol>
+    <li>The system is already in reduced form, with pivots \(x_1\) and \(x_3\). So the free variables are \(x_2\), \(x_4\) and \(x_5\).</li>
+    <li>Solve for the pivots: \(x_1 = -4x_2 + 3x_4 - 6x_5\) and \(x_3 = 2x_4 - 5x_5\).</li>
+    <li>Set one free variable to 1 at a time to get the special solutions. They are \((-4, 1, 0, 0, 0)\), then \((3, 0, 2, 1, 0)\), then \((-6, 0, -5, 0, 1)\).</li>
+    <li>By Theorem 3.2 these three vectors are a basis, so \(\dim W = 3 = 5 - 2\).</li>
+  </ol>
+</div>
+
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> Polynomials with a double root</h4>
+  <p>Let \(W\) be the set of \(p\in\mathcal P_3\) with \(p(2) = 0\) and \(p'(2) = 0\).</p>
+  <ol>
+    <li>Write \(p = c_0 + c_1t + c_2t^2 + c_3t^3\) and turn each condition into an equation on the coefficients. \(p(2) = 0\) gives \(c_0 + 2c_1 + 4c_2 + 8c_3 = 0\). \(p'(2) = 0\) gives \(c_1 + 4c_2 + 12c_3 = 0\).</li>
+    <li>These are two independent equations in four unknowns, so \(\dim W = 4 - 2 = 2\). The free variables are \(c_2\) and \(c_3\).</li>
+    <li>Find the special solutions. With \(c_2 = 1, c_3 = 0\): \(c_1 = -4\) and \(c_0 = 4\), giving \(4 - 4t + t^2 = (t - 2)^2\).</li>
+    <li>With \(c_2 = 0, c_3 = 1\): \(c_1 = -12\) and \(c_0 = 16\), giving \(16 - 12t + t^3 = (t - 2)^2(t + 4)\).</li>
+  </ol>
+  <p>So \((t - 2)^2\) and \((t - 2)^2(t + 4)\) form a basis. That matches the picture: these are exactly the cubics with a double root at 2.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · Finding bases">
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(A\) is \(3\times5\) with 2 pivots. What is \(\dim\mathcal N(A)\)?</p>
+    <div class="explain">Number of columns minus rank: \(5 - 2 = 3\) (Theorem 3.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Where do you take a basis of \(\mathcal C(A)\) from?</p>
+    <ol class="opts"><li>The pivot columns of the echelon form</li><li>The pivot columns of the original \(A\)</li><li>The nonzero rows of the echelon form</li><li>Any columns, as long as there are rank-many</li></ol>
+    <div class="explain">Row operations change the column space. Only the <em>positions</em> carry over, so take the original columns there.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>What is the dimension of \(\{x\in\mathbb R^4 : x_1 + x_2 + x_3 + x_4 = 0\}\)?</p>
+    <div class="explain">One equation, one pivot, three free variables.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>What is the dimension of the \(3\times3\) skew-symmetric matrices (\(A^T = -A\))?</p>
+    <div class="explain">The diagonal must be zero, and the entries below the diagonal are fixed by those above. That leaves the 3 entries above the diagonal free.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>What is the dimension of \(\{p\in\mathcal P_3 : p(0) = 0\}\)?</p>
+    <div class="explain">The condition says \(c_0 = 0\). A basis is \(t, t^2, t^3\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Column 1 of the reduced form of \(A\) is a pivot column, and column 2 is \((3, 0, 0)\). What number \(k\) gives \(a_2 = k\,a_1\)?</p>
+    <div class="explain">Column 2 of \(R\) is 3 times the pivot column, so the same relation holds in \(A\): \(a_2 = 3a_1\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why do the pivot columns of the original matrix form a basis of its column space?</summary>
+    <p class="outline">Outline</p><ul><li>Row operations keep the null space, so they keep relations among columns.</li><li>In reduced form: pivot columns independent, others combinations.</li><li>Carry both facts back to \(A\).</li></ul></details></li>
+  <li><details><summary>Why do the special solutions form a basis of the null space?</summary>
+    <p class="outline">Outline</p><ul><li>A solution is determined by its free values.</li><li>Weight special solutions by those values: spanning.</li><li>Each has its own free slot: independent.</li></ul></details></li>
+  <li><details><summary>How do you find a basis of a subspace of polynomials or matrices?</summary>
+    <p class="outline">Outline</p><ul><li>Pick a standard basis and use coordinates.</li><li>Turn each condition into a linear equation on the coordinates.</li><li>Solve; turn the special solutions back into polynomials or matrices.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Using the pivot columns of the echelon form as a basis of \(\mathcal C(A)\). <span class="fix-l">Fix:</span> Use the original columns in those positions (Theorem 3.1).</li>
+  <li><span class="wrong-l">Wrong:</span> Counting the equations to get the dimension of a solution set, even when one equation follows from the others. <span class="fix-l">Fix:</span> Count pivots after row reduction. Dimension = unknowns − pivots.</li>
+  <li><span class="wrong-l">Wrong:</span> Giving the conditions as the answer ("a basis is \(p(2) = 0\)…"). <span class="fix-l">Fix:</span> A basis is a list of actual vectors, polynomials or matrices in the subspace.</li>
+</ul>
+
+<!-- ===================================================================== §4 -->
+<h2 id="s4" data-toc="4 · Sums, intersections, unions">4 · Sums, intersections and unions <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>Imagine two radio stations, each reaching its own region. The <em>intersection</em> is where you hear both. The <em>sum</em> is everything you could reach by adding one broadcast from each.</p>
+<p>For subspaces, both the intersection and the sum are again subspaces. The plain <em>union</em> usually is not. Stand on the floor and pick a vector on the floor and one on a wall. Their sum points off into the room, outside both.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.1 (sum and intersection).</span> For subspaces \(U, W\) of \(V\):
+  $$ U + W = \{u + w : u\in U,\ w\in W\},\qquad U\cap W = \{v : v\in U \text{ and } v\in W\}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the sum collects every "one from each" total. The intersection collects what the two share.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (sum and intersection are subspaces).</span> \(U\cap W\) and \(U + W\) are subspaces of \(V\). \(U + W\) is the smallest subspace containing both \(U\) and \(W\). If \(U = \operatorname{span}S\) and \(W = \operatorname{span}T\), then \(U + W = \operatorname{span}(S\cup T)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> combining subspaces by "sharing" or by "adding" gives a subspace again. A spanning list of the sum is the two spanning lists put together.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.2 (the union).</span> \(U\cup W\) is a subspace exactly when \(U\subseteq W\) or \(W\subseteq U\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> two subspaces glued together only form a subspace when one already contains the other.</p>
+</div>
+<div class="callout note">
+  <p class="ttl">Two recipes for the intersection</p>
+  <p><strong>One by equations, one by a spanning list.</strong> Write a general vector of the span with unknown coefficients. Substitute it into the equations, then solve for the coefficients.</p>
+  <p><strong>Both by spanning lists.</strong> A vector is in both when \(\sum a_iu_i = \sum b_jw_j\). So find the null space of \([u_1 \cdots u_k\ \ {-w_1} \cdots {-w_m}]\). Each null vector gives a shared vector \(\sum a_iu_i\).</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P4-1">
+  <div class="proof-claim"><p><span class="proof-id">P4.1</span> (Theorem 4.1.) \(U\cap W\) and \(U + W\) are subspaces, and \(U + W\) is the smallest subspace containing \(U\) and \(W\).</p></div>
+  <div class="proof-strategy">Run the subspace test on each set. For the sum, regroup the \(U\)-parts and the \(W\)-parts.</div>
+  <ol class="proof-steps">
+    <li>Intersection: \(0\) is in both, so \(0\in U\cap W\). If \(x, y\in U\cap W\) and \(c\) is a number, \(x + cy\) is in \(U\) and in \(W\). <div class="why">Each of \(U\) and \(W\) is closed on its own, so the result lands in both.</div></li>
+    <li>Sum: \(0 = 0 + 0\in U + W\). <div class="why">Choose \(u = 0\) and \(w = 0\).</div></li>
+    <li>Take \((u_1 + w_1) + c(u_2 + w_2) = (u_1 + cu_2) + (w_1 + cw_2)\). <div class="why">Regroup. The first bracket is in \(U\) and the second in \(W\), so the result is in \(U + W\).</div></li>
+    <li>\(U\subseteq U + W\) (take \(w = 0\)), and likewise \(W\subseteq U + W\). <div class="why">The sum holds both subspaces.</div></li>
+    <li>If \(S\) is a subspace containing \(U\) and \(W\), it contains every \(u + w\). So \(U + W\subseteq S\). <div class="why">\(S\) is closed under adding.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"For the intersection, zero is in both, and anything built from shared vectors stays in each subspace, so it stays shared. For the sum, zero is zero plus zero. Add two sums and regroup: a \(U\)-part plus a \(W\)-part, so still a sum. Scaling works the same way. The sum holds both subspaces, and any subspace holding both must hold every sum, so the sum is the smallest one."</p></details>
+</div>
+
+<div class="proof" id="P4-2">
+  <div class="proof-claim"><p><span class="proof-id">P4.2</span> (Theorem 4.2.) If neither of \(U, W\) contains the other, then \(U\cup W\) is not a subspace.</p></div>
+  <div class="proof-strategy">Pick a vector only in \(U\) and one only in \(W\). Show their sum is in neither.</div>
+  <ol class="proof-steps">
+    <li>Choose \(u\in U\) with \(u\notin W\), and \(w\in W\) with \(w\notin U\). <div class="why">Possible because neither subspace contains the other.</div></li>
+    <li>Suppose \(u + w\in U\). Then \(w = (u + w) - u\in U\). Contradiction. <div class="why">\(U\) is closed under subtraction.</div></li>
+    <li>Suppose \(u + w\in W\). Then \(u = (u + w) - w\in W\). Contradiction. <div class="why">Same argument in \(W\).</div></li>
+    <li>So \(u + w\notin U\cup W\), although \(u\) and \(w\) are in it. The union is not closed under adding. <div class="why">One failing sum is enough to break the subspace test.</div></li>
+    <li>Conversely, if \(U\subseteq W\), then \(U\cup W = W\), a subspace. <div class="why">The union adds nothing new.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take a vector that's only in \(U\) and one that's only in \(W\). If their sum were in \(U\), subtracting the \(U\) vector would put the \(W\) vector in \(U\). That's false. The same argument rules out \(W\). So the sum escapes the union, and the union is not a subspace. If one subspace contains the other, the union is just the bigger one, which is fine."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E4-1">
+  <h4><span class="tag">E4.1</span> A union that fails</h4>
+  <p>In \(\mathbb R^3\), let \(U\) be the plane \(x_3 = 0\) and \(W\) the line through \((2, -1, 3)\).</p>
+  <ol>
+    <li>Pick a vector only in \(U\): \(u = (4, 1, 0)\). It is not on the line, since a multiple of \((2, -1, 3)\) with third entry 0 is the zero vector.</li>
+    <li>Pick a vector only in \(W\): \(w = (2, -1, 3)\). Its third entry is 3, so it is not in \(U\).</li>
+    <li>Add them and test both sets: \(u + w = (6, 0, 3)\). The third entry is 3, so it is not in \(U\). It is not a multiple of \((2, -1, 3)\) either, since the middle entry would need to be \(-3\).</li>
+  </ol>
+  <p>So \(U\cup W\) is not closed under adding. The sum \(U + W\) is all of \(\mathbb R^3\).</p>
+</div>
+
+<div class="example" id="E4-2">
+  <h4><span class="tag">E4.2</span> A plane meets a plane</h4>
+  <p>Let \(U\) be the plane \(3x - 2y + 5z = 0\) in \(\mathbb R^3\), and \(W = \operatorname{span}\{w_1, w_2\}\) with \(w_1 = (4, 1, -2)\) and \(w_2 = (2, -3, 1)\).</p>
+  <ol>
+    <li>Write a general vector of \(W\) as \(aw_1 + bw_2\). Substitute it into the equation of \(U\). The left side becomes \(a\cdot0 + b\cdot17 = 17b\).</li>
+    <li>That vanishes exactly when \(b = 0\). So \(U\cap W = \operatorname{span}\{w_1\}\), a line, and \(\dim(U\cap W) = 1\).</li>
+    <li>For the sum, put spanning lists together. A basis of \(U\) is \((2, 3, 0)\) and \((5, 0, -3)\). Together with \(w_1, w_2\) these span \(U + W\).</li>
+    <li>The rank of those four vectors is 3. So \(U + W = \mathbb R^3\).</li>
+  </ol>
+</div>
+
+<div class="example" id="E4-3">
+  <h4><span class="tag">E4.3</span> Both subspaces given by spanning lists, in \(\mathbb R^5\)</h4>
+  <p>Let \(U = \operatorname{span}\{u_1, u_2\}\) and \(W = \operatorname{span}\{w_1, w_2, w_3\}\), where</p>
+  <ul>
+    <li>\(u_1 = (3, -1, 4, 0, 5)\) and \(u_2 = (2, 6, -1, 7, 0)\);</li>
+    <li>\(w_1 = (5, 5, 3, 7, 5)\), \(w_2 = (1, 0, -4, 3, 6)\) and \(w_3 = (0, 7, 2, -5, 9)\).</li>
+  </ul>
+  <ol>
+    <li>For the sum, row reduce \([u_1\ u_2\ w_1\ w_2\ w_3]\). The pivots are in columns 1, 2, 4 and 5. So \(u_1, u_2, w_2, w_3\) is a basis of \(U + W\), and \(\dim(U + W) = 4\).</li>
+    <li>As a check on independence, the \(4\times4\) block from the first four entries of those vectors has determinant 962, which is not zero.</li>
+    <li>For the intersection, find the null space of \([u_1\ u_2\ {-w_1}\ {-w_2}\ {-w_3}]\). It is spanned by \((1, 1, 1, 0, 0)\).</li>
+    <li>Read it back: \(u_1 + u_2 = w_1\). Check: \(u_1 + u_2 = (5, 5, 3, 7, 5)\). So \(U\cap W = \operatorname{span}\{w_1\}\), with dimension 1.</li>
+  </ol>
+  <p>Keep these numbers: \(\dim U = 2\), \(\dim W = 3\), \(\dim(U + W) = 4\), \(\dim(U\cap W) = 1\). §5 explains why they fit together.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 4 · Sums, intersections, unions">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In \(\mathbb R^2\), \(U\) is the \(x_1\)-axis and \(W\) the \(x_2\)-axis. What is \(U + W\)?</p>
+    <ol class="opts"><li>\(\{0\}\)</li><li>the two axes only</li><li>all of \(\mathbb R^2\)</li><li>the line \(x_1 = x_2\)</li></ol>
+    <div class="explain">Every \((a, b) = (a, 0) + (0, b)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Same \(U\) and \(W\). Is \(U\cup W\) a subspace?</p>
+    <ol class="opts"><li>Yes</li><li>No: \((1, 0) + (0, 1)\) is on neither axis</li><li>No: it doesn't contain 0</li><li>Yes, because \(U + W\) is</li></ol>
+    <div class="explain">Neither axis contains the other, so Theorem 4.2 applies. The sum of the two unit vectors escapes.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>Two different lines through the origin in \(\mathbb R^3\). What is \(\dim(U + W)\)?</p>
+    <div class="explain">Two independent directions span a plane.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0" data-tol="0.001">
+    <p>Same two lines. What is \(\dim(U\cap W)\)?</p>
+    <div class="explain">Different lines through the origin share only 0.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>If \(U\subseteq W\), then \(U + W\) equals…</p>
+    <ol class="opts"><li>\(W\)</li><li>\(U\)</li><li>\(U\cap W\)</li><li>all of \(V\)</li></ol>
+    <div class="explain">Each \(u + w\) is a sum of two vectors of \(W\), so it lies in \(W\). And \(W\subseteq U + W\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which set is always a subspace?</p>
+    <ol class="opts"><li>\(U\cup W\)</li><li>the vectors in \(U\) but not in \(W\)</li><li>the vectors outside \(U\)</li><li>\(U\cap W\)</li></ol>
+    <div class="explain">The intersection always passes the subspace test (P4.1). The others usually miss 0 or fail closure.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove that the sum and the intersection of two subspaces are subspaces.</summary>
+    <p class="outline">Outline</p><ul><li>Intersection: each subspace is closed, so shared vectors stay shared.</li><li>Sum: regroup \((u_1 + cu_2) + (w_1 + cw_2)\).</li><li>Sum is the smallest subspace holding both.</li></ul></details></li>
+  <li><details><summary>Show that a union of two subspaces usually fails to be a subspace.</summary>
+    <p class="outline">Outline</p><ul><li>Pick \(u\) only in \(U\), \(w\) only in \(W\).</li><li>\(u + w\in U\) would force \(w\in U\); same for \(W\).</li><li>Fine only if one contains the other.</li></ul></details></li>
+  <li><details><summary>Describe how to find a basis of \(U\cap W\) when both are spans.</summary>
+    <p class="outline">Outline</p><ul><li>Shared vector: \(\sum a_iu_i = \sum b_jw_j\).</li><li>Null space of \([U\mid -W]\).</li><li>Map each null vector to \(\sum a_iu_i\); check independence.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Taking the intersection of the spanning lists as a basis of \(U\cap W\). <span class="fix-l">Fix:</span> Shared vectors are usually combinations, not listed vectors. Solve for them (E4.3: \(w_1 = u_1 + u_2\)).</li>
+  <li><span class="wrong-l">Wrong:</span> Saying \(U + W = U\cup W\). <span class="fix-l">Fix:</span> The sum also contains every \(u + w\), so it is usually much bigger than the union.</li>
+  <li><span class="wrong-l">Wrong:</span> Putting all spanning vectors of \(U\) and \(W\) together and calling it a basis of \(U + W\). <span class="fix-l">Fix:</span> That list spans the sum, but it may be dependent. Trim it with pivot columns.</li>
+  <li><span class="wrong-l">Wrong:</span> Proving "the union is not a subspace" with an example where one subspace contains the other. <span class="fix-l">Fix:</span> Pick each vector outside the other subspace, as in P4.2.</li>
+</ul>
+
+<!-- ===================================================================== §5 -->
+<h2 id="s5" data-toc="5 · Grassmann formula">5 · The dimension formula for sums (Grassmann) <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>A club has 12 people who play chess and 9 who play tennis. If 4 do both, then 17 people play at least one game, not 21. You subtract the overlap because you counted it twice.</p>
+<p>Dimensions of subspaces follow the same rule. Add the dimensions of \(U\) and \(W\), then subtract the dimension of what they share. The overlap is the intersection, and the "at least one" is the sum \(U + W\).</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 5.1 (Grassmann formula).</span> For finite-dimensional subspaces \(U, W\) of \(V\):
+  $$ \dim(U + W) = \dim U + \dim W - \dim(U\cap W). $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the sum's dimension is the two dimensions added, minus the shared part that was counted twice.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Corollary 5.2 (forced overlap).</span> If \(\dim V = n\), then \(\dim(U\cap W)\ge\dim U + \dim W - n\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> two big subspaces in a small space cannot avoid each other. They must share at least the excess dimension.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P5-1">
+  <div class="proof-claim"><p><span class="proof-id">P5.1</span> (Theorem 5.1.) \(\dim(U + W) = \dim U + \dim W - \dim(U\cap W)\).</p></div>
+  <div class="proof-strategy">Start with a basis of the overlap. Extend it once to a basis of \(U\) and once to a basis of \(W\). Show the combined list is a basis of \(U + W\), then count.</div>
+  <ol class="proof-steps">
+    <li>Let \(z_1, \dots, z_k\) be a basis of \(U\cap W\). Extend it to a basis \(z_1, \dots, z_k, u_1, \dots, u_p\) of \(U\), and to a basis \(z_1, \dots, z_k, w_1, \dots, w_q\) of \(W\). <div class="why">Theorem 2.5: an independent list extends to a basis. So \(\dim U = k + p\) and \(\dim W = k + q\).</div></li>
+    <li>Claim: \(z_1, \dots, z_k, u_1, \dots, u_p, w_1, \dots, w_q\) is a basis of \(U + W\). It spans, because every \(u + w\) is a combination of the two bases. <div class="why">Each of \(u\) and \(w\) is built from its own basis, and all those vectors are in the list.</div></li>
+    <li>For independence, suppose \(\sum a_iz_i + \sum b_ju_j + \sum c_lw_l = 0\). Move the \(w\)-terms across: \(x := \sum a_iz_i + \sum b_ju_j = -\sum c_lw_l\). <div class="why">The left side is in \(U\) and the right side is in \(W\). So \(x\) is in both.</div></li>
+    <li>So \(x\in U\cap W\), and \(x = \sum d_iz_i\) for some numbers \(d_i\). Then \(\sum d_iz_i + \sum c_lw_l = 0\). <div class="why">That is a zero combination of the basis of \(W\).</div></li>
+    <li>Independence of the \(W\) basis gives every \(c_l = 0\). Then \(\sum a_iz_i + \sum b_ju_j = 0\), and independence of the \(U\) basis gives every \(a_i = b_j = 0\). <div class="why">All coefficients vanish, so the combined list is independent.</div></li>
+    <li>Count: \(\dim(U + W) = k + p + q = (k + p) + (k + q) - k\). <div class="why">That is \(\dim U + \dim W - \dim(U\cap W)\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take a basis of the intersection. Extend it to a basis of \(U\) with some extra \(u\)'s, and to a basis of \(W\) with some extra \(w\)'s. Put the intersection basis, the \(u\)'s and the \(w\)'s together. They span the sum. For independence, a zero combination splits into a \(U\)-part equal to minus a \(W\)-part. That vector is in both, so it's a combination of the intersection basis. Then the \(W\) basis is independent, so the \(w\) coefficients are zero, and then the rest are zero too. Counting the list gives \(\dim U + \dim W - \dim(U\cap W)\)."</p></details>
+</div>
+
+<div class="proof" id="P5-2">
+  <div class="proof-claim"><p><span class="proof-id">P5.2</span> (Corollary 5.2.) \(\dim(U\cap W)\ge\dim U + \dim W - n\).</p></div>
+  <div class="proof-strategy">Rearrange Grassmann, and bound \(\dim(U + W)\) by \(n\).</div>
+  <ol class="proof-steps">
+    <li>Rearrange: \(\dim(U\cap W) = \dim U + \dim W - \dim(U + W)\). <div class="why">Theorem 5.1, solved for the intersection.</div></li>
+    <li>\(U + W\) is a subspace of \(V\), so \(\dim(U + W)\le n\). <div class="why">A basis of \(U + W\) is an independent list in \(V\). It has at most \(n\) vectors (Theorem 2.4(1)).</div></li>
+    <li>Subtracting something at most \(n\) leaves at least \(\dim U + \dim W - n\). <div class="why">A smaller subtraction gives a bigger result.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Solve Grassmann for the intersection: the two dimensions minus the dimension of the sum. The sum lives inside \(V\), so its dimension is at most \(n\). Subtracting at most \(n\) leaves at least the two dimensions minus \(n\)."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E5-1">
+  <h4><span class="tag">E5.1</span> What the formula tells you without computing</h4>
+  <ol>
+    <li>Start with the numbers from E4.3, to see the formula balance: \(\dim U + \dim W = 2 + 3 = 5\) and \(\dim(U + W) + \dim(U\cap W) = 4 + 1 = 5\).</li>
+    <li>Next, two planes through the origin in \(\mathbb R^3\). Corollary 5.2 gives \(\dim(U\cap W)\ge2 + 2 - 3 = 1\). So they always share at least a line.</li>
+    <li>Now scale up: two 4-dimensional subspaces of \(\mathbb R^6\). They share at least \(4 + 4 - 6 = 2\) dimensions.</li>
+    <li>The bound is reached exactly when \(U + W\) is the whole space. With 2 shared dimensions here, \(\dim(U + W) = 4 + 4 - 2 = 6\).</li>
+  </ol>
+</div>
+
+<div class="example" id="E5-2">
+  <h4><span class="tag">E5.2</span> Two subspaces of cubic polynomials</h4>
+  <p>In \(\mathcal P_3\), let \(U = \{p : p(2) = 0\}\) and \(W = \{p : p(-1) = 0\}\).</p>
+  <ol>
+    <li>Find each dimension first. Each set is one linear condition on four coefficients, so \(\dim U = \dim W = 3\).</li>
+    <li>Now the intersection. Both conditions together say \(p\) has roots 2 and \(-1\). So \(p = (t - 2)(t + 1)(a + bt)\), and \(\dim(U\cap W) = 2\). Note \((t - 2)(t + 1) = t^2 - t - 2\).</li>
+    <li>Apply Grassmann: \(\dim(U + W) = 3 + 3 - 2 = 4 = \dim\mathcal P_3\). So \(U + W = \mathcal P_3\).</li>
+    <li>Check with one polynomial that is in neither. The constant 1 splits as \(-\tfrac13(t - 2) + \tfrac13(t + 1)\). The first part vanishes at 2 and the second at \(-1\).</li>
+  </ol>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 5 · Grassmann">
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>In \(\mathbb R^6\), \(\dim U = 3\), \(\dim W = 4\) and \(\dim(U\cap W) = 2\). What is \(\dim(U + W)\)?</p>
+    <div class="explain">\(3 + 4 - 2 = 5\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Two 5-dimensional subspaces of \(\mathbb R^7\). What is the smallest possible \(\dim(U\cap W)\)?</p>
+    <div class="explain">Corollary 5.2: \(5 + 5 - 7 = 3\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>\(U + W = \mathbb R^5\), \(\dim U = 3\) and \(\dim W = 4\). What is \(\dim(U\cap W)\)?</p>
+    <div class="explain">\(3 + 4 - 5 = 2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Can two 2-dimensional subspaces of \(\mathbb R^3\) meet only in \(\{0\}\)?</p>
+    <ol class="opts"><li>Yes, if they are tilted enough</li><li>No: they share at least a line</li><li>Only if one contains the other</li><li>Only in special cases</li></ol>
+    <div class="explain">\(2 + 2 - 3 = 1\), so the intersection has dimension at least 1.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>In \(\mathbb R^4\), two planes (dimension 2) meet only in \(\{0\}\). What is \(\dim(U + W)\)?</p>
+    <div class="explain">\(2 + 2 - 0 = 4\): together they fill \(\mathbb R^4\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In the proof of Grassmann, which basis do you build first?</p>
+    <ol class="opts"><li>A basis of \(U + W\)</li><li>A basis of \(U\)</li><li>A basis of \(U\cap W\)</li><li>A basis of \(V\)</li></ol>
+    <div class="explain">Start from the overlap and extend it into each subspace. Then the overlap is counted only once.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove the Grassmann formula.</summary>
+    <p class="outline">Outline</p><ul><li>Basis of \(U\cap W\), extended into \(U\) and into \(W\).</li><li>Combined list spans \(U + W\).</li><li>Independence: a zero combination gives a shared vector; use each basis.</li><li>Count \(k + p + q\).</li></ul></details></li>
+  <li><details><summary>Why must two planes through the origin in \(\mathbb R^3\) meet in a line?</summary>
+    <p class="outline">Outline</p><ul><li>Grassmann for the intersection.</li><li>\(\dim(U + W)\le3\).</li><li>So \(\dim(U\cap W)\ge1\).</li></ul></details></li>
+  <li><details><summary>Where does the proof use that the extensions start from the same basis of \(U\cap W\)?</summary>
+    <p class="outline">Outline</p><ul><li>The shared vector \(x\) is written in the \(z\)'s.</li><li>That makes it a combination of the \(W\) basis.</li><li>Without a common start, the overlap could be counted twice.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> \(\dim(U + W) = \dim U + \dim W\) always. <span class="fix-l">Fix:</span> Only when \(U\cap W = \{0\}\). Otherwise subtract the overlap.</li>
+  <li><span class="wrong-l">Wrong:</span> In the proof, taking a basis of \(U\) and a basis of \(W\) separately and joining them. <span class="fix-l">Fix:</span> The joined list may repeat the overlap and be dependent. Start from a basis of \(U\cap W\).</li>
+  <li><span class="wrong-l">Wrong:</span> Using Corollary 5.2 as an exact value. <span class="fix-l">Fix:</span> It is a lower bound. Equality needs \(U + W = V\).</li>
+</ul>
+
+<!-- ===================================================================== §6 -->
+<h2 id="s6" data-toc="6 · Direct sums">6 · Direct sums <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>A receipt shows a total of 30 euros: 24 for the item and 6 for tax. Once you know the tax rule, the split is unique. There is only one way to read the total. A <em>direct sum</em> is a pair of subspaces with the same property. Every vector splits into "a piece from \(U\) plus a piece from \(W\)" in exactly one way.</p>
+<p>Uniqueness fails when \(U\) and \(W\) share a nonzero vector \(z\). Then you can move \(z\) from one piece to the other, and the total does not change. So "direct" means two things: together they reach everything, and they share nothing but 0.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 6.1 (direct sum).</span> \(V\) is the <em>direct sum</em> of subspaces \(U\) and \(W\), written \(V = U\oplus W\), if every \(v\in V\) can be written as \(v = u + w\) with \(u\in U\), \(w\in W\), in exactly one way.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> every vector splits into a \(U\)-piece and a \(W\)-piece, and there is only one way to do it.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.1 (the direct-sum test).</span> \(V = U\oplus W\) if and only if \(V = U + W\) and \(U\cap W = \{0\}\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to check a direct sum, check two things. Together the subspaces reach everything, and they share only the zero vector.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.2 (finite-dimensional versions).</span> If \(\dim V = n\), these are equivalent:</p>
+  <ol>
+    <li>\(V = U\oplus W\);</li>
+    <li>\(U\cap W = \{0\}\) and \(\dim U + \dim W = n\);</li>
+    <li>a basis of \(U\) followed by a basis of \(W\) is a basis of \(V\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> in finite dimensions you can swap "they reach everything" for a dimension count. Or you can glue the two bases together and check that you get a basis.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P6-1">
+  <div class="proof-claim"><p><span class="proof-id">P6.1</span> (Theorem 6.1.) \(V = U\oplus W\iff V = U + W\) and \(U\cap W = \{0\}\).</p></div>
+  <div class="proof-strategy">For "⇒", write a shared vector in two ways. For "⇐", subtract two splittings of the same vector.</div>
+  <ol class="proof-steps">
+    <li>(⇒) Every \(v\) has a splitting \(u + w\), so \(V = U + W\). <div class="why">Existence of a splitting is exactly what \(V = U + W\) means.</div></li>
+    <li>Let \(z\in U\cap W\). Then \(z = z + 0\) (with \(z\in U\), \(0\in W\)) and \(z = 0 + z\) (with \(0\in U\), \(z\in W\)). <div class="why">Two splittings of the same vector \(z\).</div></li>
+    <li>Uniqueness forces the two \(U\)-pieces to agree: \(z = 0\). So \(U\cap W = \{0\}\). <div class="why">A direct sum allows only one splitting.</div></li>
+    <li>(⇐) \(V = U + W\) gives a splitting of every \(v\). Suppose \(v = u + w = u' + w'\). <div class="why">We must show the two splittings are the same.</div></li>
+    <li>Rearrange: \(u - u' = w' - w\). The left side is in \(U\) and the right side is in \(W\). <div class="why">Each subspace is closed under subtraction.</div></li>
+    <li>So this vector is in \(U\cap W = \{0\}\). Hence \(u = u'\) and \(w = w'\). <div class="why">The only shared vector is 0, so the two splittings coincide.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If the splitting is unique, the subspaces reach everything, since every vector has a splitting. And a shared vector \(z\) splits as \(z\) plus zero, and also as zero plus \(z\). Uniqueness says those agree, so \(z\) is zero. Conversely, suppose the sum is everything and the overlap is zero. Take two splittings of one vector and subtract. The difference of the \(U\)-pieces equals the difference of the \(W\)-pieces, so it's shared. Shared means zero, so the splittings are the same."</p></details>
+</div>
+
+<div class="proof" id="P6-2">
+  <div class="proof-claim"><p><span class="proof-id">P6.2</span> (Theorem 6.2.) In finite dimension \(n\), the three conditions are equivalent.</p></div>
+  <div class="proof-strategy">Go around the circle (1) ⇒ (2) ⇒ (3) ⇒ (1), using Grassmann and the counting theorems.</div>
+  <ol class="proof-steps">
+    <li>(1) ⇒ (2): by Theorem 6.1, \(U\cap W = \{0\}\) and \(U + W = V\). Grassmann gives \(n = \dim U + \dim W - 0\). <div class="why">The overlap has dimension 0.</div></li>
+    <li>(2) ⇒ (3): Grassmann gives \(\dim(U + W) = \dim U + \dim W = n\), so \(U + W = V\). The glued list spans \(U + W = V\) and has \(n\) vectors. <div class="why">A subspace of dimension \(n\) inside an \(n\)-dimensional space is the whole space. A spanning list of exactly \(n\) vectors is a basis (Theorem 2.4(3)).</div></li>
+    <li>(3) ⇒ (1): the glued basis spans \(V\), so \(V = U + W\). <div class="why">Each basis vector lies in \(U\) or in \(W\).</div></li>
+    <li>If \(z\in U\cap W\), write \(z\) in the \(U\) basis and also in the \(W\) basis. Subtract to get a zero combination of the glued basis. <div class="why">The glued list is independent, so all coefficients vanish, and \(z = 0\).</div></li>
+    <li>So \(U\cap W = \{0\}\), and Theorem 6.1 gives \(V = U\oplus W\). <div class="why">Both conditions of the test hold.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"A direct sum has zero overlap and fills \(V\), so Grassmann says the dimensions add to \(n\). If the dimensions add to \(n\) with zero overlap, the sum is \(n\)-dimensional, so it's everything. Then the glued bases are \(n\) spanning vectors, which is a basis. And if the glued bases form a basis, the sum fills \(V\). Any shared vector gives a zero combination of the glued basis, so it is zero. That's the direct-sum test."</p></details>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-dsum"></div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E6-1">
+  <h4><span class="tag">E6.1</span> Symmetric plus skew-symmetric matrices</h4>
+  <p>In \(M_{2\times2}\), let \(U\) be the symmetric matrices (\(A^T = A\)) and \(W\) the skew-symmetric ones (\(A^T = -A\)).</p>
+  <ol>
+    <li>First the overlap. If \(A\) is in both, then \(A = A^T = -A\), so \(A = 0\). Hence \(U\cap W = \{0\}\).</li>
+    <li>Next the dimensions. \(U\) has 3 free entries and \(W\) has 1, and \(3 + 1 = 4 = \dim M_{2\times2}\). Theorem 6.2 now gives \(M_{2\times2} = U\oplus W\).</li>
+    <li>Now split a concrete matrix. Use \(S = \tfrac12(A + A^T)\) and \(K = \tfrac12(A - A^T)\). For \(A = \begin{bmatrix}4 &amp; 7\\ -3 &amp; 1\end{bmatrix}\), this gives \(S = \begin{bmatrix}4 &amp; 2\\ 2 &amp; 1\end{bmatrix}\) and \(K = \begin{bmatrix}0 &amp; 5\\ -5 &amp; 0\end{bmatrix}\).</li>
+    <li>Check: \(S\) is symmetric, \(K\) is skew-symmetric, and \(S + K = A\). Uniqueness says no other split exists.</li>
+  </ol>
+</div>
+
+<div class="example" id="E6-2">
+  <h4><span class="tag">E6.2</span> A sum that is not direct</h4>
+  <p>In \(\mathcal P_2\), let \(U = \operatorname{span}\{1, t\}\) and \(W = \operatorname{span}\{t, t^2\}\).</p>
+  <ol>
+    <li>First, the sum. Together the spanning lists contain \(1, t, t^2\), so \(U + W = \mathcal P_2\).</li>
+    <li>Next, the overlap. It is \(\operatorname{span}\{t\}\), which is not \(\{0\}\). So the sum is not direct.</li>
+    <li>See the failure of uniqueness directly. \(2 + 3t + t^2 = (2 + 3t) + t^2\), and also \(= (2 + t) + (2t + t^2)\). We moved \(2t\), a shared vector, from one piece to the other.</li>
+    <li>The dimensions agree with Grassmann: \(2 + 2 - 1 = 3\).</li>
+  </ol>
+</div>
+
+<div class="example" id="E6-3">
+  <h4><span class="tag">E6.3</span> Testing a direct sum in \(\mathbb R^4\) with one determinant</h4>
+  <p>Let \(U = \operatorname{span}\{u_1, u_2\}\) and \(W = \operatorname{span}\{w_1, w_2\}\), where \(u_1 = (3, -4, 1, 6)\), \(u_2 = (5, 2, -7, 0)\), \(w_1 = (1, 6, 3, -5)\) and \(w_2 = (4, 0, -3, 7)\).</p>
+  <ol>
+    <li>By Theorem 6.2(3), it is enough to check that the four vectors together form a basis of \(\mathbb R^4\).</li>
+    <li>The matrix \([u_1\ u_2\ w_1\ w_2]\) has determinant 1302, which is not zero. So the four vectors are a basis, and \(\mathbb R^4 = U\oplus W\).</li>
+    <li>Now split a vector. Take \(v = (7, -4, -2, 13)\) and solve \([u_1\ u_2\ w_1\ w_2]\,c = v\). The coefficients come out as \(c = (1, 0, 0, 1)\).</li>
+    <li>So \(v = u_1 + w_2\), with \(U\)-piece \(u_1\) and \(W\)-piece \(w_2\). That split is the only one.</li>
+  </ol>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 6 · Direct sums">
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In \(\mathbb R^2\), \(U\) is the line \(x_2 = x_1\) and \(W\) the line \(x_2 = 2x_1\). Is \(\mathbb R^2 = U\oplus W\)?</p>
+    <ol class="opts"><li>Yes</li><li>No, they overlap</li><li>No, the sum is a line</li><li>Only for some vectors</li></ol>
+    <div class="explain">Different lines share only 0, and \(1 + 1 = 2 = \dim\mathbb R^2\) (Theorem 6.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>Same \(U\) and \(W\). Split \((3, 5) = u + w\) with \(u = (a, a)\) and \(w = (b, 2b)\). What is \(a\)?</p>
+    <div class="explain">\(a + b = 3\) and \(a + 2b = 5\), so \(b = 2\) and \(a = 1\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>In \(\mathbb R^5\), \(\dim U = 2\), \(\dim W = 3\) and \(U\cap W = \{0\}\). Then…</p>
+    <ol class="opts"><li>\(U + W\) is a 3-dimensional subspace</li><li>nothing can be said about \(U + W\)</li><li>\(\mathbb R^5 = U\oplus W\)</li><li>\(U\subseteq W\)</li></ol>
+    <div class="explain">Zero overlap and \(2 + 3 = 5\): Theorem 6.2(2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Is \(\mathcal P_n\) the direct sum of the even polynomials and the odd polynomials?</p>
+    <ol class="opts"><li>Yes: \(p(t) = \tfrac12(p(t) + p(-t)) + \tfrac12(p(t) - p(-t))\)</li><li>No: they overlap in the constants</li><li>Only for even \(n\)</li><li>No: their sum misses some polynomials</li></ol>
+    <div class="explain">The first piece is even and the second odd. A polynomial that is both even and odd satisfies \(p = -p\), so it is 0.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>What is the off-diagonal entry of the symmetric part of \(\begin{bmatrix}0 &amp; 4\\ 2 &amp; 0\end{bmatrix}\)?</p>
+    <div class="explain">\(\tfrac12(4 + 2) = 3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>\(U\cap W\) contains a nonzero vector. How many ways can a vector of \(U + W\) be split?</p>
+    <ol class="opts"><li>Exactly one</li><li>Infinitely many</li><li>Exactly two</li><li>None</li></ol>
+    <div class="explain">Given \(u + w\) and a shared \(z\ne0\), every \((u + tz) + (w - tz)\) is another split.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove: \(V = U\oplus W\) exactly when \(V = U + W\) and \(U\cap W = \{0\}\).</summary>
+    <p class="outline">Outline</p><ul><li>⇒: a shared \(z\) splits as \(z + 0\) and \(0 + z\).</li><li>⇐: two splittings give \(u - u' = w' - w\), a shared vector.</li><li>Shared means zero, so the splittings agree.</li></ul></details></li>
+  <li><details><summary>Give a direct sum and a sum that is not direct, in a space of your choice, and explain the difference.</summary>
+    <p class="outline">Outline</p><ul><li>Direct: symmetric ⊕ skew, or even ⊕ odd.</li><li>Not direct: overlapping spans, as in E6.2.</li><li>Show two different splittings in the second case.</li></ul></details></li>
+  <li><details><summary>How does the dimension count replace "the sum is everything"?</summary>
+    <p class="outline">Outline</p><ul><li>Zero overlap: Grassmann gives \(\dim(U + W) = \dim U + \dim W\).</li><li>If that is \(n\), the sum is all of \(V\).</li><li>Equivalently, the glued bases are \(n\) independent vectors.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Checking only \(U\cap W = \{0\}\). <span class="fix-l">Fix:</span> Two lines in \(\mathbb R^3\) share only 0 but don't fill \(\mathbb R^3\). Also check \(U + W = V\), or the dimension count.</li>
+  <li><span class="wrong-l">Wrong:</span> Checking only \(U + W = V\). <span class="fix-l">Fix:</span> E6.2 fills \(\mathcal P_2\) but splits are not unique. Also check the overlap.</li>
+  <li><span class="wrong-l">Wrong:</span> Calling a sum direct because the spanning vectors are "different". <span class="fix-l">Fix:</span> Different spanning vectors can still span overlapping subspaces. Test the glued list for independence.</li>
+  <li><span class="wrong-l">Wrong:</span> Thinking a direct sum needs \(U\perp W\). <span class="fix-l">Fix:</span> Perpendicularity is not required (the demo's lines can meet at any angle). It is a special case, as in \(\mathbb R^n = W\oplus W^\perp\) from <a href="05-orthogonality-projections.html#s1">Module 05</a>.</li>
+</ul>
+
+<!-- ===================================================================== Review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+<div class="quiz" data-title="Module 03 review · mixed">
+  <div class="q" data-type="num" data-answer="6" data-tol="0.001">
+    <p>What is the dimension of the upper-triangular \(3\times3\) matrices?</p>
+    <div class="explain">The free entries are on and above the diagonal: \(3 + 2 + 1 = 6\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>What is \(\dim\operatorname{span}\{(1, -3, 2), (-2, 6, -4), (4, 1, 5)\}\)?</p>
+    <div class="explain">The second vector is \(-2\) times the first. The first and third are independent, so the rank is 2.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Six polynomials in \(\mathcal P_4\) are…</p>
+    <ol class="opts"><li>always a basis</li><li>always dependent</li><li>always independent</li><li>never spanning</li></ol>
+    <div class="explain">\(\dim\mathcal P_4 = 5\), and more than 5 vectors are dependent.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(A\) is \(4\times7\) with rank 4. What is \(\dim\mathcal N(A)\)?</p>
+    <div class="explain">\(7 - 4 = 3\) free variables.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>In \(\mathbb R^7\), \(\dim U = \dim W = 4\) and \(\dim(U + W) = 6\). What is \(\dim(U\cap W)\)?</p>
+    <div class="explain">\(4 + 4 - 6 = 2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>When is \(U\cup W\) a subspace?</p>
+    <ol class="opts"><li>Always</li><li>Never</li><li>When \(U\cap W = \{0\}\)</li><li>When one of them contains the other</li></ol>
+    <div class="explain">Theorem 4.2.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>\(V = U + W\) and \(U\cap W = \{0\}\). What follows?</p>
+    <ol class="opts"><li>Each vector of \(V\) splits into a \(U\)-piece and a \(W\)-piece in exactly one way</li><li>\(U\perp W\)</li><li>\(\dim U = \dim W\)</li><li>\(U = W\)</li></ol>
+    <div class="explain">That is the direct-sum test (Theorem 6.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>What is the dimension of \(\{p\in\mathcal P_3 : p(-1) = p(0) = p(4) = 0\}\)?</p>
+    <div class="explain">Three independent conditions on four coefficients. The polynomials are the multiples of \(t(t + 1)(t - 4)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>A dependence relation among the columns of \(A\) is the same thing as…</p>
+    <ol class="opts"><li>a pivot of \(A\)</li><li>a row of the echelon form</li><li>a nonzero vector in \(\mathcal N(A)\)</li><li>a vector in \(\mathcal C(A)\)</li></ol>
+    <div class="explain">\(Ax = 0\) says \(x_1a_1 + \dots + x_ka_k = 0\) (Theorem 1.3).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>In \(\mathbb R^4\), \(U = \operatorname{span}\{e_1, e_2\}\) and \(W = \operatorname{span}\{e_2, e_3\}\). What is \(\dim(U + W)\)?</p>
+    <div class="explain">\(2 + 2 - 1 = 3\): the sum is \(\operatorname{span}\{e_1, e_2, e_3\}\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which statement is the key lemma behind dimension?</p>
+    <ol class="opts"><li>Every spanning list is independent</li><li>An independent list is never longer than a spanning list</li><li>Every list of \(n\) vectors is a basis</li><li>A spanning list is never longer than an independent list</li></ol>
+    <div class="explain">Theorem 2.2. Every counting theorem comes from it.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>What is the dimension of the \(2\times2\) matrices with trace 0?</p>
+    <div class="explain">One condition, \(a_{11} + a_{22} = 0\), on four entries.</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the proof's 60-second version and try again. The proofs of P2.1, P2.2, P5.1 and P6.1 deserve the most practice.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> The span is the smallest subspace</summary>
+    <ul><li>Zero, sums, multiples of combinations.</li><li>A subspace holding the vectors holds every combination.</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> Dependence lemma</summary>
+    <ul><li>Last nonzero coefficient; not the first vector.</li><li>Solve for it.</li><li>Substitute: same span.</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> Key lemma</summary>
+    <ul><li>Recipes in an \(m\times k\) matrix.</li><li>\(k &gt; m\): nonzero null vector.</li><li>Regroup: dependence relation, contradiction.</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> Same size of bases; too many, too few</summary>
+    <ul><li>Two bases: each at most the other.</li><li>More than \(n\): a basis spans with \(n\).</li><li>Fewer than \(n\): the basis would be too long.</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> \(n\) vectors: one check is enough</summary>
+    <ul><li>Independent but not spanning: add one, \(n + 1\) independent.</li><li>Spanning but dependent: remove one, \(n - 1\) spanning.</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> Pivot columns</summary>
+    <ul><li>Row operations keep relations among columns.</li><li>Read relations in reduced form.</li><li>Carry back to \(A\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> Special solutions</summary>
+    <ul><li>Weight by free values: spanning.</li><li>Own free slot: independent.</li></ul></details></li>
+  <li><details><summary><a href="#P4-1">P4.1</a> Sum and intersection are subspaces</summary>
+    <ul><li>Shared stays shared.</li><li>Regroup \(U\)-parts and \(W\)-parts.</li><li>Smallest subspace holding both.</li></ul></details></li>
+  <li><details><summary><a href="#P4-2">P4.2</a> The union</summary>
+    <ul><li>\(u\) only in \(U\), \(w\) only in \(W\).</li><li>\(u + w\) in either forces a contradiction.</li></ul></details></li>
+  <li><details><summary><a href="#P5-1">P5.1</a> Grassmann</summary>
+    <ul><li>Basis of the overlap; extend into \(U\) and \(W\).</li><li>Combined list spans.</li><li>Independence via a shared vector.</li><li>Count.</li></ul></details></li>
+  <li><details><summary><a href="#P5-2">P5.2</a> Forced overlap</summary>
+    <ul><li>Grassmann for the intersection.</li><li>\(\dim(U + W)\le n\).</li></ul></details></li>
+  <li><details><summary><a href="#P6-1">P6.1</a> Direct-sum test</summary>
+    <ul><li>⇒: \(z = z + 0 = 0 + z\).</li><li>⇐: \(u - u' = w' - w\) is shared, so zero.</li></ul></details></li>
+  <li><details><summary><a href="#P6-2">P6.2</a> Finite-dimensional versions</summary>
+    <ul><li>(1) ⇒ (2) by Grassmann.</li><li>(2) ⇒ (3): \(n\) spanning vectors.</li><li>(3) ⇒ (1): span plus zero overlap.</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== Practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one on paper before opening the hint.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Find the relation</h4>
+  <p>Show that \((2, -1, 3)\), \((1, 4, -2)\) and \((5, 2, 4)\) are dependent, and write one of them in terms of the others.</p>
+  <details><summary>Hint</summary><p>Row reduce, or try small integer combinations of the first two.</p></details>
+  <details><summary>Answer</summary><p>The rank is 2. Twice the first plus the second gives \((5, 2, 4)\), the third vector.</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> Matrices that commute with a given one</h4>
+  <p>Find a basis and the dimension of the set of \(2\times2\) matrices \(X\) with \(MX = XM\), where \(M = \begin{bmatrix}2 &amp; 3\\ 0 &amp; 2\end{bmatrix}\).</p>
+  <details><summary>Hint</summary><p>Write \(X\) with entries \(a, b, c, d\) and compare the four entries of \(MX\) and \(XM\).</p></details>
+  <details><summary>Answer</summary><p>The conditions reduce to \(c = 0\) and \(d = a\). So \(X = aI + bE\), where \(E\) has a single 1 in the top-right corner. A basis is \(I, E\), and the dimension is 2.</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Complete a basis of \(\mathbb R^3\)</h4>
+  <p>Extend \((2, -1, 3)\), \((1, 0, 4)\) to a basis of \(\mathbb R^3\).</p>
+  <details><summary>Hint</summary><p>Try \(e_1\) first and compute one determinant.</p></details>
+  <details><summary>Answer</summary><p>With \(e_1\) added, the determinant of the three columns is \(-4\), which is not zero. So the two vectors and \(e_1\) form a basis.</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Two hyperplanes in \(\mathbb R^4\)</h4>
+  <p>Let \(U = \{x : x_1 - 2x_2 + x_4 = 0\}\) and \(W = \{x : x_3 = 3x_1\}\). Find a basis of \(U\cap W\), then \(\dim(U + W)\).</p>
+  <details><summary>Hint</summary><p>Solve both equations together, with \(x_1\) and \(x_2\) free.</p></details>
+  <details><summary>Answer</summary><p>\(x_3 = 3x_1\) and \(x_4 = 2x_2 - x_1\). A basis is \((1, 0, 3, -1)\) and \((0, 1, 0, 2)\), so \(\dim(U\cap W) = 2\). Each of \(U, W\) has dimension 3, so \(\dim(U + W) = 3 + 3 - 2 = 4\): the sum is \(\mathbb R^4\).</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> They must meet</h4>
+  <p>Show that any two 3-dimensional subspaces of \(\mathbb R^5\) share a nonzero vector.</p>
+  <details><summary>Hint</summary><p>Corollary 5.2.</p></details>
+  <details><summary>Answer</summary><p>\(\dim(U\cap W)\ge3 + 3 - 5 = 1\), so the intersection contains a nonzero vector.</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> Gluing independent lists (proof)</h4>
+  <p>Suppose \(U\cap W = \{0\}\). Let \(u_1, \dots, u_k\) be independent in \(U\) and \(w_1, \dots, w_m\) independent in \(W\). Prove that the glued list is independent.</p>
+  <details><summary>Hint</summary><p>Split a zero combination into a \(U\)-part and a \(W\)-part, as in P5.1.</p></details>
+  <details><summary>Answer</summary><p>From \(\sum a_iu_i + \sum b_jw_j = 0\), the vector \(\sum a_iu_i = -\sum b_jw_j\) lies in \(U\cap W = \{0\}\). So both sums are 0. Each list is independent, so all \(a_i\) and \(b_j\) are 0.</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> Low and high powers</h4>
+  <p>In \(\mathcal P_3\), let \(U = \operatorname{span}\{1, t\}\) and \(W = \{p : p(0) = p'(0) = 0\}\). Show \(\mathcal P_3 = U\oplus W\) and split \(4 - t + 2t^2 + 5t^3\).</p>
+  <details><summary>Hint</summary><p>Find a basis of \(W\) first.</p></details>
+  <details><summary>Answer</summary><p>\(W = \operatorname{span}\{t^2, t^3\}\). The glued basis \(1, t, t^2, t^3\) is the standard basis, so the sum is direct (Theorem 6.2). The split is \((4 - t) + (2t^2 + 5t^3)\).</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> Another union</h4>
+  <p>In \(\mathbb R^4\), let \(U = \{x : x_1 = 0\}\) and \(W = \{x : x_2 = 0\}\). Show that \(U\cup W\) is not a subspace.</p>
+  <details><summary>Hint</summary><p>Pick a vector of \(U\) with \(x_2\ne0\) and a vector of \(W\) with \(x_1\ne0\).</p></details>
+  <details><summary>Answer</summary><p>\((0, 3, 1, 0)\in U\) and \((2, 0, 0, 5)\in W\). Their sum \((2, 3, 1, 5)\) has \(x_1\ne0\) and \(x_2\ne0\), so it is in neither.</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>

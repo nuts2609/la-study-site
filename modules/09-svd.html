@@ -702,7 +702,7 @@ so no direction can be squashed below length \(\beta\). The input directions \(v
   <ol class="proof-steps">
     <li>By rank–nullity, \(\dim\mathcal N(B) = n - \operatorname{rank}B\ge n - k\). <div class="why">\(B\) is \(m\times n\).</div></li>
     <li>\(W = \operatorname{span}\{v_1,\dots,v_{k+1}\}\) has dimension \(k + 1\). <div class="why">The \(v_i\) are orthonormal, hence independent.</div></li>
-    <li>\(\dim\mathcal N(B) + \dim W\ge(n - k) + (k + 1) = n + 1 &gt; n\), so \(\mathcal N(B)\cap W\ne\{0\}\). Pick a unit vector \(z\) in it. <div class="why">Grassmann: \(\dim(S\cap T) = \dim S + \dim T - \dim(S + T)\ge\dim S + \dim T - n\).</div></li>
+    <li>\(\dim\mathcal N(B) + \dim W\ge(n - k) + (k + 1) = n + 1 &gt; n\), so \(\mathcal N(B)\cap W\ne\{0\}\). Pick a unit vector \(z\) in it. <div class="why"><a href="03-basis-dimension.html#s5">Grassmann</a>: \(\dim(S\cap T) = \dim S + \dim T - \dim(S + T)\ge\dim S + \dim T - n\).</div></li>
     <li>\(z = \sum_{i=1}^{k+1}c_iv_i\) with \(\sum c_i^2 = 1\), and \(Az = \sum_{i\le k+1}c_i\sigma_iu_i\). So \(\|Az\|^2 = \sum_{i\le k+1}c_i^2\sigma_i^2\ge\sigma_{k+1}^2\sum c_i^2 = \sigma_{k+1}^2\). <div class="why">The \(u_i\) are orthonormal; each \(\sigma_i\ge\sigma_{k+1}\) for \(i\le k + 1\).</div></li>
     <li>\(Bz = 0\), so \(\|A - B\|_2\ge\|(A - B)z\| = \|Az\|\ge\sigma_{k+1}\). Equality is reached by \(B = A_k\) (P4.1). <div class="why">The 2-norm is the maximum of \(\|Mx\|\) over unit \(x\), so it is at least the value at \(z\).</div></li>
   </ol>

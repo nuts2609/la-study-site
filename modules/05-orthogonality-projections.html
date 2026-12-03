@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 05 · Orthogonality &amp; Projections — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/proj-2d.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="05">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 05</p>
+<h1>Orthogonality &amp; Projections</h1>
+<p class="lead">"Perpendicular" is one of the most useful ideas in linear algebra. It lets us split a vector into a part inside a subspace and a part that has nothing to do with it. The inside part is the closest point of the subspace, and finding it is what least squares does. This module builds that picture in four steps. First come dot products and perpendicular subspaces. Then we project onto a line and onto any subspace. Next we study the matrices that do projections. Last, the Gram–Schmidt process turns any basis into a perpendicular one.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are four topics, all at the <span class="tier">standard</span> tier. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. §3 also has an interactive demo. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>How this connects.</strong> <a href="06-least-squares.html#s2">Module 06 §2</a> proves the normal equations and the projection-matrix facts with a formula-first route. Here the same facts come from geometry first. Either route is a complete proof; knowing both makes each easier to explain.</p>
+  <p><strong>What you need from before.</strong> Matrix–vector products, subspaces, span, linear independence, basis and dimension. The <em>rank–nullity theorem</em> says: for a matrix with \(n\) columns, column-space dimension plus null-space dimension equals \(n\).</p>
+  <p><strong>Notation.</strong> Vectors are columns in \(\mathbb R^n\). \(\mathcal C(A)\) is the column space of \(A\) and \(\mathcal N(A)\) its null space, the set of \(x\) with \(Ax = 0\).</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · Inner products & complements">1 · Inner products, angles and orthogonal complements <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Walk 3 km east and then 4 km north. The northward walk does nothing to how far east you are. The two directions share nothing. That is what <em>perpendicular</em> (or <em>orthogonal</em>) means: moving along one direction does not move you along the other at all.</p>
+<p>The dot product measures how much two directions share. It is zero exactly when they share nothing. Once we can test "shares nothing", we can describe everything perpendicular to a whole subspace. That collection is the subspace's <em>orthogonal complement</em>.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (dot product, length, orthogonal).</span> For \(u, v\in\mathbb R^n\), the <em>dot product</em> (or inner product) is \(u^Tv = u_1v_1 + \dots + u_nv_n\). The <em>length</em> (norm) is \(\|u\| = \sqrt{u^Tu}\), and the distance between \(u\) and \(v\) is \(\|u - v\|\). Vectors \(u\) and \(v\) are <em>orthogonal</em>, written \(u\perp v\), when \(u^Tv = 0\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> multiply matching entries and add. Zero means "at right angles". The length of a vector is the square root of its dot product with itself.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (Cauchy–Schwarz and the angle).</span> For all \(u, v\): \(|u^Tv|\le\|u\|\,\|v\|\), with equality exactly when one vector is a multiple of the other. So for nonzero vectors the angle \(\theta\) with \(\cos\theta = \dfrac{u^Tv}{\|u\|\,\|v\|}\) is well defined. It also follows that \(\|u + v\|\le\|u\| + \|v\|\) (the <em>triangle inequality</em>).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the dot product can never be bigger than the two lengths multiplied. That is what lets us call the ratio a cosine. And one side of a triangle is never longer than the other two together.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (Pythagoras).</span> If \(u\perp v\), then \(\|u + v\|^2 = \|u\|^2 + \|v\|^2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the school rule for right triangles holds in any number of dimensions.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (orthogonal complement).</span> For a subspace \(W\subseteq\mathbb R^n\), its <em>orthogonal complement</em> is
+  $$ W^\perp = \{x\in\mathbb R^n : x^Tw = 0\ \text{for every } w\in W\}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> \(W^\perp\) ("W perp") collects every vector that is at right angles to all of \(W\) at once.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (facts about \(W^\perp\)).</span></p>
+  <ol>
+    <li>\(W^\perp\) is a subspace, and \(W\cap W^\perp = \{0\}\).</li>
+    <li>If \(W = \mathcal C(A)\), then \(W^\perp = \mathcal N(A^T)\). To test \(x\in W^\perp\), it is enough to check \(x\) against a spanning set of \(W\).</li>
+    <li>\(\dim W + \dim W^\perp = n\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> the vectors perpendicular to \(W\) form a subspace of their own. You find them by solving one homogeneous system. Their dimension is whatever \(W\) leaves over.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.4 (orthogonal sets).</span> Nonzero vectors \(q_1, \dots, q_k\) that are pairwise orthogonal are linearly independent. If they form a basis of \(W\) and \(w\in W\), then
+  $$ w = c_1q_1 + \dots + c_kq_k\qquad\text{with}\qquad c_i = \frac{q_i^Tw}{q_i^Tq_i}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> perpendicular directions never repeat each other. In a perpendicular basis you find each coordinate with one dot product, with no system to solve.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1.) \(|u^Tv|\le\|u\|\,\|v\|\).</p></div>
+  <div class="proof-strategy">A squared length is never negative. Apply that to \(v\) minus the right multiple of \(u\).</div>
+  <ol class="proof-steps">
+    <li>If \(u = 0\), both sides are 0. So assume \(u\ne0\). <div class="why">Then \(u^Tu &gt; 0\) and we may divide by it.</div></li>
+    <li>For any number \(t\): \(0\le\|v - tu\|^2 = v^Tv - 2t\,u^Tv + t^2u^Tu\). <div class="why">Expand the dot product of \(v - tu\) with itself.</div></li>
+    <li>Choose \(t = u^Tv/u^Tu\). Then \(0\le v^Tv - \dfrac{(u^Tv)^2}{u^Tu}\). <div class="why">This \(t\) is the bottom of the parabola in \(t\). Substituting makes the middle and last terms combine.</div></li>
+    <li>Multiply by \(u^Tu\): \((u^Tv)^2\le(u^Tu)(v^Tv) = \|u\|^2\|v\|^2\). Take square roots. <div class="why">Both sides are nonnegative, so square roots keep the inequality.</div></li>
+    <li>Equality means \(\|v - tu\| = 0\), so \(v = tu\). <div class="why">A vector of length zero is the zero vector.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take \(v\) and subtract the multiple of \(u\) that leaves the smallest leftover. That multiple is \(u^Tv\) over \(u^Tu\). The leftover has a length squared that can't be negative. Writing that out gives \((u^Tv)^2\le\|u\|^2\|v\|^2\). Equality means the leftover is zero, so \(v\) was a multiple of \(u\)."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.3.) \(W^\perp\) is a subspace, \(\mathcal C(A)^\perp = \mathcal N(A^T)\), and \(\dim W + \dim W^\perp = n\).</p></div>
+  <div class="proof-strategy">Write the condition "perpendicular to all of \(W\)" as a matrix equation. Then use rank–nullity.</div>
+  <ol class="proof-steps">
+    <li>If \(x, y\in W^\perp\) and \(c\) is a number, then \((x + cy)^Tw = x^Tw + c\,y^Tw = 0\) for each \(w\in W\). Also \(0\in W^\perp\). <div class="why">The dot product is linear in each slot. So \(W^\perp\) is closed under adding and scaling: a subspace.</div></li>
+    <li>If \(x\in W\cap W^\perp\), then \(x^Tx = 0\), so \(x = 0\). <div class="why">\(x\) must be perpendicular to itself.</div></li>
+    <li>Let \(W = \mathcal C(A)\) with columns \(a_1, \dots, a_k\). Then \(x\perp W\iff a_i^Tx = 0\) for every \(i\iff A^Tx = 0\). <div class="why">Every \(w\in W\) is a combination \(\sum c_ia_i\), so \(x^Tw = \sum c_i\,a_i^Tx\). That is zero for all \(w\) exactly when each \(a_i^Tx\) is zero. The rows of \(A^T\) are the \(a_i^T\).</div></li>
+    <li>Pick the columns of \(A\) to be a basis of \(W\), so \(\operatorname{rank}A^T = \dim W\). Rank–nullity for \(A^T\), which has \(n\) columns, gives \(\dim\mathcal N(A^T) = n - \dim W\). <div class="why">Row rank equals column rank, so \(A^T\) has rank \(k = \dim W\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Being perpendicular to a subspace is a linear condition, so the perpendicular vectors form a subspace. Write \(W\) as the column space of \(A\). A vector is perpendicular to all of \(W\) exactly when it is perpendicular to each column, which is \(A^Tx = 0\). So \(W^\perp\) is the null space of \(A^T\). With a basis in the columns, \(A^T\) has rank \(\dim W\), and rank–nullity says its null space has dimension \(n - \dim W\)."</p></details>
+</div>
+
+<div class="proof" id="P1-3">
+  <div class="proof-claim"><p><span class="proof-id">P1.3</span> (Theorem 1.4.) Pairwise orthogonal nonzero vectors are independent, and coordinates in such a basis are \(c_i = q_i^Tw/q_i^Tq_i\).</p></div>
+  <div class="proof-strategy">Dot both sides of a combination with one \(q_j\). Every other term disappears.</div>
+  <ol class="proof-steps">
+    <li>Suppose \(c_1q_1 + \dots + c_kq_k = w\). Take the dot product with \(q_j\): \(c_j\,q_j^Tq_j = q_j^Tw\). <div class="why">\(q_j^Tq_i = 0\) for \(i\ne j\), so only the \(j\)-th term survives.</div></li>
+    <li>So \(c_j = q_j^Tw/q_j^Tq_j\). <div class="why">\(q_j^Tq_j = \|q_j\|^2 &gt; 0\) because \(q_j\ne0\).</div></li>
+    <li>With \(w = 0\), every \(c_j = 0\). So the only combination giving zero is the all-zero one. That means the vectors are independent. <div class="why">That is the definition of linear independence.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Dot a combination of perpendicular vectors with one of them, and every other term vanishes. What is left is that coefficient times the vector's squared length. So each coefficient is a dot product divided by a squared length. If the combination is zero, every coefficient is zero, which is independence."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> An angle, and the two inequalities</h4>
+  <p>Let \(u = (1, 2, 2)\) and \(v = (4, 0, 3)\).</p>
+  <ol>
+    <li>First, the ingredients. \(u^Tv = 4 + 0 + 6 = 10\), \(\|u\| = 3\) and \(\|v\| = 5\).</li>
+    <li>Check Cauchy–Schwarz: \(10\le3\times5 = 15\).</li>
+    <li>Now the angle. \(\cos\theta = 10/15 = 0.6667\), so \(\theta = 48.19°\).</li>
+    <li>Check the triangle inequality. \(u + v = (5, 2, 5)\) has \(\|u + v\| = \sqrt{54} = 7.3485\), which is at most \(3 + 5 = 8\).</li>
+    <li>Finally, split \(v\) into a part along \(u\) and a part perpendicular to \(u\). The perpendicular part is \(v - \tfrac{10}{9}u = (2.8889, -2.2222, 0.7778)\). Its dot product with \(u\) is 0. (This is the projection of §2.)</li>
+  </ol>
+</div>
+
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> Find the orthogonal complement of a plane in \(\mathbb R^4\)</h4>
+  <p>Let \(W\) be spanned by \(w_1 = (2, -1, 0, 3)\) and \(w_2 = (1, 0, 2, -1)\).</p>
+  <ol>
+    <li>First, write the conditions. \(x\in W^\perp\) means \(w_1^Tx = 0\) and \(w_2^Tx = 0\) (Theorem 1.3):
+      $$ 2x_1 - x_2 + 3x_4 = 0,\qquad x_1 + 2x_3 - x_4 = 0. $$</li>
+    <li>Next, solve with \(x_3, x_4\) free. The second equation gives \(x_1 = -2x_3 + x_4\). The first then gives \(x_2 = 2x_1 + 3x_4 = -4x_3 + 5x_4\).</li>
+    <li>So a basis of \(W^\perp\) is \((-2, -4, 1, 0)\) (take \(x_3 = 1, x_4 = 0\)) and \((1, 5, 0, 1)\) (take \(x_3 = 0, x_4 = 1\)).</li>
+    <li>Check one product: \(w_1^T(1, 5, 0, 1) = 2 - 5 + 0 + 3 = 0\).</li>
+    <li>Check the dimensions: \(2 + 2 = 4\).</li>
+  </ol>
+  <p>The two basis vectors of \(W^\perp\) are not perpendicular to <em>each other</em> (their dot product is −22). That is fine: they only need to be perpendicular to \(W\).</p>
+</div>
+
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> Coordinates without solving a system</h4>
+  <p>The vectors \(q_1 = (1, 2, 1)\), \(q_2 = (1, 0, -1)\) and \(q_3 = (1, -1, 1)\) are pairwise orthogonal, so they form a basis of \(\mathbb R^3\). Write \(b = (2, 5, -1)\) in this basis.</p>
+  <ol>
+    <li>First, the dot products with \(b\): \(q_1^Tb = 11\), \(q_2^Tb = 3\), \(q_3^Tb = -4\).</li>
+    <li>Next, the squared lengths: \(q_1^Tq_1 = 6\), \(q_2^Tq_2 = 2\), \(q_3^Tq_3 = 3\).</li>
+    <li>Divide (Theorem 1.4): \(c = (11/6,\ 3/2,\ -4/3)\).</li>
+    <li>Check: \(\tfrac{11}{6}(1, 2, 1) + \tfrac32(1, 0, -1) - \tfrac43(1, -1, 1) = (2, 5, -1)\).</li>
+  </ol>
+  <p>With a general basis you would solve a \(3\times3\) system. Perpendicular bases turn that into three dot products.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · Inner products &amp; complements">
+  <div class="q" data-type="num" data-answer="0" data-tol="0.001">
+    <p>What is \((3, -1, 2)^T(1, 5, 1)\)?</p>
+    <div class="explain">\(3 - 5 + 2 = 0\). So the two vectors are orthogonal.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="7" data-tol="0.001">
+    <p>What is the length of \((2, 3, 6)\)?</p>
+    <div class="explain">\(\sqrt{4 + 9 + 36} = \sqrt{49} = 7\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.7071" data-tol="0.001">
+    <p>What is the cosine of the angle between \((1, 1)\) and \((1, 0)\) (4 decimals)?</p>
+    <div class="explain">\(1/(\sqrt2\cdot1)\approx0.7071\): an angle of 45°.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>\(W\) is a 3-dimensional subspace of \(\mathbb R^7\). What is \(\dim W^\perp\)?</p>
+    <div class="explain">\(7 - 3 = 4\) (Theorem 1.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>\(W = \mathcal C(A)\). Which set equals \(W^\perp\)?</p>
+    <ol class="opts"><li>\(\mathcal C(A^T)\)</li><li>\(\mathcal N(A)\)</li><li>\(\mathcal N(A^T)\)</li><li>\(\mathcal C(A)\)</li></ol>
+    <div class="explain">\(x\perp\) every column of \(A\) means \(A^Tx = 0\) (P1.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>In an orthogonal basis containing \(q = (1, 3)\), what is the coefficient of \(q\) for the vector \((2, 6)\)?</p>
+    <div class="explain">\(q^Tw/q^Tq = (2 + 18)/10 = 2\). Indeed \((2, 6) = 2q\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove Cauchy–Schwarz and explain why it lets us define angles.</summary>
+    <p class="outline">Outline</p><ul><li>\(\|v - tu\|^2\ge0\) for all \(t\).</li><li>Best \(t = u^Tv/u^Tu\) gives \((u^Tv)^2\le\|u\|^2\|v\|^2\).</li><li>So the ratio lies in \([-1, 1]\) and can be a cosine.</li></ul></details></li>
+  <li><details><summary>Show that \(\mathcal C(A)^\perp = \mathcal N(A^T)\) and find its dimension.</summary>
+    <p class="outline">Outline</p><ul><li>Perpendicular to all of \(W\) ⟺ perpendicular to each column.</li><li>That is \(A^Tx = 0\).</li><li>Rank–nullity: dimension \(n - \dim W\).</li></ul></details></li>
+  <li><details><summary>Why are perpendicular nonzero vectors independent, and why is that useful?</summary>
+    <p class="outline">Outline</p><ul><li>Dot a zero combination with \(q_j\): only \(c_j\|q_j\|^2\) survives.</li><li>So every coefficient is zero.</li><li>Coordinates come from dot products, with no system to solve.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Checking \(x\perp W\) against just one vector of \(W\). <span class="fix-l">Fix:</span> Check against every vector of a spanning set (Theorem 1.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Expecting a basis of \(W^\perp\) to be perpendicular inside itself. <span class="fix-l">Fix:</span> It only has to be perpendicular to \(W\) (E1.2). Use Gram–Schmidt (§4) if you want it orthogonal too.</li>
+  <li><span class="wrong-l">Wrong:</span> Using \(c_i = q_i^Tw\) when the \(q_i\) are orthogonal but not unit length. <span class="fix-l">Fix:</span> Divide by \(q_i^Tq_i\). Only for unit vectors is the denominator 1.</li>
+  <li><span class="wrong-l">Wrong:</span> Mixing up \(\mathcal N(A)\) and \(\mathcal N(A^T)\). <span class="fix-l">Fix:</span> \(\mathcal N(A)\) lives in the input space and is perpendicular to the <em>rows</em>; \(\mathcal N(A^T)\) is perpendicular to the <em>columns</em>.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · Projection onto a subspace">2 · Orthogonal projection onto a subspace <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>At noon, a stick's shadow falls straight down onto the floor. The tip of the shadow is the point of the floor closest to the tip of the stick. The line from the tip to its shadow is vertical: at right angles to the floor.</p>
+<p>That is an <em>orthogonal projection</em>. The floor is a subspace \(W\). The stick is a vector \(b\). The shadow \(p\) lies in \(W\), and the gap \(b - p\) is perpendicular to \(W\). The main theorem of this section says three things at once. Such a \(p\) always exists. There is only one. And it is the closest point of \(W\) to \(b\).</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (orthogonal projection).</span> Let \(W\) be a subspace of \(\mathbb R^n\) and \(b\in\mathbb R^n\). A vector \(p\) is the <em>orthogonal projection of \(b\) onto \(W\)</em> if
+  $$ p\in W\qquad\text{and}\qquad b - p\in W^\perp. $$
+  We write \(p = \operatorname{proj}_W b\). The vector \(b - p\) is the <em>residual</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the projection is the shadow of \(b\) on \(W\). It lies in \(W\), and the leftover piece sticks straight out of \(W\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (projection onto a line).</span> For a nonzero vector \(a\), the projection onto the line through \(a\) is
+  $$ \operatorname{proj}_a b = \frac{a^Tb}{a^Ta}\,a, $$
+  and the distance from \(b\) to the line is \(\|b - \operatorname{proj}_ab\|\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to project onto one direction, measure how much \(b\) shares with that direction and scale the direction by that amount.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (best approximation).</span> For every subspace \(W\) and every \(b\):</p>
+  <ol>
+    <li>the projection \(p = \operatorname{proj}_Wb\) exists and is unique;</li>
+    <li>for every \(w\in W\), \(\|b - w\|^2 = \|b - p\|^2 + \|p - w\|^2\). So \(p\) is the unique closest point of \(W\) to \(b\);</li>
+    <li>if the columns of \(A\) form a basis of \(W\), then \(p = A\hat x\), where \(\hat x\) is the unique solution of the <em>normal equations</em> \(A^TA\hat x = A^Tb\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> the shadow always exists and there is only one. Any other point of \(W\) is farther away, by an exact Pythagoras formula. To compute the shadow, solve the normal equations.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (orthogonal decomposition).</span> Every \(b\in\mathbb R^n\) can be written in exactly one way as
+  $$ b = w + z\qquad\text{with}\qquad w\in W,\ z\in W^\perp, $$
+  namely \(w = \operatorname{proj}_Wb\) and \(z = \operatorname{proj}_{W^\perp}b\). Then \(\|b\|^2 = \|w\|^2 + \|z\|^2\). If \(q_1, \dots, q_k\) is an <em>orthogonal</em> basis of \(W\), then
+  $$ \operatorname{proj}_Wb = \sum_{i=1}^k\frac{q_i^Tb}{q_i^Tq_i}\,q_i. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> every vector splits cleanly into a part inside \(W\) and a part perpendicular to \(W\). With a perpendicular basis, the inside part is just the sum of the projections onto each basis direction.</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Projecting onto a plane through the origin in \(\mathbb R^3\).</span> If the plane is \(\{x : n^Tx = 0\}\) with normal vector \(n\), then the residual must point along \(n\). So
+  $$ \operatorname{proj}_{\text{plane}}b = b - \frac{n^Tb}{n^Tn}\,n,\qquad \text{distance} = \frac{|n^Tb|}{\|n\|}. $$
+  This is Theorem 2.3 with \(W^\perp\) the line through \(n\). Projecting onto the small space and subtracting is often the quick route.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.1.) \(\operatorname{proj}_ab = \dfrac{a^Tb}{a^Ta}a\).</p></div>
+  <div class="proof-strategy">The projection lies on the line, so it is \(ta\) for some number \(t\). The residual must be perpendicular to \(a\). That one condition fixes \(t\).</div>
+  <ol class="proof-steps">
+    <li>Write \(p = ta\). <div class="why">Every vector on the line through \(a\) is a multiple of \(a\).</div></li>
+    <li>Require \(a^T(b - ta) = 0\), that is \(a^Tb - t\,a^Ta = 0\). <div class="why">For a line, \(W^\perp\) is everything perpendicular to the single vector \(a\).</div></li>
+    <li>So \(t = a^Tb/a^Ta\). <div class="why">\(a^Ta &gt; 0\) because \(a\ne0\). There is exactly one solution, so the projection exists and is unique.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The shadow lies on the line, so it is some multiple \(t\) of \(a\). The leftover \(b - ta\) must be perpendicular to \(a\). Dotting with \(a\) gives \(a^Tb\) minus \(t\) times \(a^Ta\) equals zero. So \(t\) is \(a^Tb\) over \(a^Ta\), and there is exactly one such \(t\)."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorem 2.2.) The projection onto \(W\) exists, is unique, is the closest point, and equals \(A\hat x\) with \(A^TA\hat x = A^Tb\).</p></div>
+  <div class="proof-strategy">Turn "the residual is perpendicular to \(W\)" into the normal equations. Show that system has exactly one solution. Then use Pythagoras to show the projection beats every other point.</div>
+  <ol class="proof-steps">
+    <li>Let the columns of \(A\) be a basis of \(W\). Any \(p\in W\) is \(p = Ax\) for some \(x\). The condition \(b - Ax\in W^\perp\) means \(A^T(b - Ax) = 0\), that is \(A^TAx = A^Tb\). <div class="why">By Theorem 1.3, being in \(W^\perp = \mathcal C(A)^\perp\) means being in \(\mathcal N(A^T)\).</div></li>
+    <li>\(A^TA\) is invertible: if \(A^TAx = 0\), then \(\|Ax\|^2 = x^TA^TAx = 0\), so \(Ax = 0\), so \(x = 0\). <div class="why">The columns of a basis are independent, so only \(x = 0\) gives \(Ax = 0\). A square matrix whose only null vector is zero is invertible.</div></li>
+    <li>So the normal equations have exactly one solution \(\hat x\), and \(p = A\hat x\) is the one and only projection. <div class="why">Existence and uniqueness of \(\hat x\) give existence and uniqueness of \(p\). (Two different \(x\) would give two different \(Ax\), because the columns are independent.)</div></li>
+    <li>For any \(w\in W\): \(b - w = (b - p) + (p - w)\), where \(b - p\in W^\perp\) and \(p - w\in W\). <div class="why">Add and subtract \(p\). Both \(p\) and \(w\) are in \(W\), so their difference is too.</div></li>
+    <li>Pythagoras: \(\|b - w\|^2 = \|b - p\|^2 + \|p - w\|^2\ge\|b - p\|^2\), with equality only when \(w = p\). <div class="why">The two pieces are perpendicular (Theorem 1.2). The extra term \(\|p - w\|^2\) is zero only when \(w = p\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Put a basis of \(W\) in the columns of \(A\). A point of \(W\) is \(Ax\), and its residual is perpendicular to \(W\) exactly when \(A^T\) times the residual is zero. That is the normal equations. \(A^TA\) is invertible, because \(A^TAx = 0\) forces \(\|Ax\| = 0\), and independent columns force \(x = 0\). So there is exactly one projection. For any other point \(w\) of \(W\), the gap \(b - w\) splits into the residual plus \(p - w\), which are perpendicular. Pythagoras says the gap is longer unless \(w = p\). So the projection is the unique closest point."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.3.) \(b = w + z\) with \(w\in W\), \(z\in W^\perp\) in exactly one way. With an orthogonal basis, \(w = \sum\frac{q_i^Tb}{q_i^Tq_i}q_i\).</p></div>
+  <div class="proof-strategy">Existence comes from the projection. Uniqueness comes from \(W\cap W^\perp = \{0\}\). The formula is the normal equations with a diagonal matrix.</div>
+  <ol class="proof-steps">
+    <li>Existence: take \(w = \operatorname{proj}_Wb\) and \(z = b - w\). Then \(w\in W\) and \(z\in W^\perp\). <div class="why">That is Definition 2.1, and Theorem 2.2 says this \(w\) exists.</div></li>
+    <li>Uniqueness: if also \(b = w' + z'\), then \(w - w' = z' - z\). The left side is in \(W\), the right side in \(W^\perp\). So both are 0. <div class="why">Theorem 1.3: the only vector in both \(W\) and \(W^\perp\) is 0.</div></li>
+    <li>Lengths: \(w\perp z\), so \(\|b\|^2 = \|w\|^2 + \|z\|^2\). <div class="why">Pythagoras.</div></li>
+    <li>With orthogonal columns \(q_i\), the matrix \(A^TA\) is diagonal with entries \(q_i^Tq_i\). So \(\hat x_i = q_i^Tb/q_i^Tq_i\), and \(w = \sum\hat x_iq_i\). <div class="why">The off-diagonal entries \(q_i^Tq_j\) are zero. A diagonal system is solved one entry at a time.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The projection gives one split: shadow plus a perpendicular leftover. If there were two splits, the difference of the inside parts would equal the difference of the perpendicular parts. That vector is both in \(W\) and perpendicular to \(W\), so it is zero. The two parts are perpendicular, so their squared lengths add. And with a perpendicular basis, the normal equations are diagonal, so each coefficient is a single dot product divided by a squared length."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> Project onto a line in \(\mathbb R^3\)</h4>
+  <p>Project \(b = (1, 4, -1)\) onto the line through \(a = (2, 1, 2)\).</p>
+  <ol>
+    <li>First, the two dot products: \(a^Tb = 2 + 4 - 2 = 4\) and \(a^Ta = 9\).</li>
+    <li>Next, the projection (Theorem 2.1): \(p = \tfrac49a = (0.8889, 0.4444, 0.8889)\).</li>
+    <li>Then the residual: \(r = b - p = (0.1111, 3.5556, -1.8889)\). Check: \(a^Tr = 0\).</li>
+    <li>Finally, the distance. Pythagoras gives \(\|r\|^2 = \|b\|^2 - \|p\|^2 = 18 - 1.7778 = 16.2222\), so the distance is 4.0277.</li>
+  </ol>
+</div>
+
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> Project onto a plane using its normal vector</h4>
+  <p>Project \(b = (4, 1, 5)\) onto the plane \(x_1 - 2x_2 + 2x_3 = 0\).</p>
+  <ol>
+    <li>First, read off the normal vector: \(n = (1, -2, 2)\), with \(n^Tn = 9\).</li>
+    <li>Next, the part of \(b\) along \(n\): \(n^Tb = 4 - 2 + 10 = 12\), so it is \(\tfrac{12}{9}n\).</li>
+    <li>Subtract it: \(\operatorname{proj}b = b - \tfrac{12}{9}n = (2.6667, 3.6667, 2.3333)\).</li>
+    <li>Check the result is in the plane: \(n^T(2.6667, 3.6667, 2.3333) = 0\).</li>
+    <li>The distance from \(b\) to the plane is \(|n^Tb|/\|n\| = 12/3 = 4\).</li>
+  </ol>
+  <p>The basis route of Theorem 2.2, with the plane spanned by \((2, 1, 0)\) and \((0, 1, 1)\), gives the same point. It needs a \(2\times2\) solve instead of one dot product.</p>
+</div>
+
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> Split a vector in \(\mathbb R^4\) with an orthogonal basis</h4>
+  <p>Let \(W\) be spanned by \(q_1 = (1, 0, 1, 0)\) and \(q_2 = (0, 1, 0, 1)\), which are orthogonal. Split \(b = (3, 1, 5, -1)\).</p>
+  <ol>
+    <li>First, the coefficients (Theorem 2.3): \(q_1^Tb/q_1^Tq_1 = 8/2 = 4\) and \(q_2^Tb/q_2^Tq_2 = 0/2 = 0\).</li>
+    <li>So the part in \(W\) is \(w = 4q_1 = (4, 0, 4, 0)\).</li>
+    <li>The perpendicular part is \(z = b - w = (-1, 1, 1, -1)\). Check: \(q_1^Tz = 0\) and \(q_2^Tz = 0\).</li>
+    <li>Check the lengths: \(\|b\|^2 = 36 = 32 + 4 = \|w\|^2 + \|z\|^2\). The distance from \(b\) to \(W\) is \(\|z\| = 2\).</li>
+  </ol>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · Projection onto a subspace">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>What is the projection of \((6, 8)\) onto the line through \((1, 0)\)?</p>
+    <ol class="opts"><li>\((0, 8)\)</li><li>\((6, 0)\)</li><li>\((10, 0)\)</li><li>\((6, 8)\)</li></ol>
+    <div class="explain">\(\tfrac{6}{1}(1, 0) = (6, 0)\). The residual \((0, 8)\) is perpendicular to the line.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>What is the distance from \((3, 4)\) to the \(x_1\)-axis?</p>
+    <div class="explain">The projection is \((3, 0)\), and the residual \((0, 4)\) has length 4.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Project \(b = (5, 1)\) onto \(a = (1, 1)\). What is the coefficient \(t\) in \(p = ta\)?</p>
+    <div class="explain">\(a^Tb/a^Ta = 6/2 = 3\), so \(p = (3, 3)\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(\|b\|^2 = 50\) and its projection onto \(W\) has \(\|p\|^2 = 41\). How far is \(b\) from \(W\)?</p>
+    <div class="explain">\(\|b - p\|^2 = 50 - 41 = 9\) by Pythagoras, so the distance is 3.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1.6667" data-tol="0.001">
+    <p>How far is \((1, 1, 1)\) from the plane \(2x_1 + x_2 + 2x_3 = 0\) (4 decimals)?</p>
+    <div class="explain">\(|n^Tb|/\|n\| = 5/3\approx1.6667\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which condition, together with \(p\in W\), defines the orthogonal projection of \(b\) onto \(W\)?</p>
+    <ol class="opts"><li>\(\|p\| = \|b\|\)</li><li>\(p\perp b\)</li><li>\(p\) has the same direction as \(b\)</li><li>\(b - p\perp\) every vector of \(W\)</li></ol>
+    <div class="explain">Definition 2.1: the residual lies in \(W^\perp\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Derive the formula for projecting onto a line.</summary>
+    <p class="outline">Outline</p><ul><li>\(p = ta\).</li><li>Residual perpendicular to \(a\): \(a^T(b - ta) = 0\).</li><li>\(t = a^Tb/a^Ta\).</li></ul></details></li>
+  <li><details><summary>Show that the orthogonal projection is the unique closest point, and get the normal equations from geometry.</summary>
+    <p class="outline">Outline</p><ul><li>Residual \(\perp W\) ⟺ \(A^T(b - Ax) = 0\).</li><li>\(A^TA\) invertible for a basis.</li><li>\(\|b - w\|^2 = \|b - p\|^2 + \|p - w\|^2\).</li></ul></details></li>
+  <li><details><summary>Explain the orthogonal decomposition \(b = w + z\) and why it is unique.</summary>
+    <p class="outline">Outline</p><ul><li>Existence: projection plus residual.</li><li>Uniqueness: a vector in \(W\cap W^\perp\) is 0.</li><li>Lengths add: \(\|b\|^2 = \|w\|^2 + \|z\|^2\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Adding the projections onto each basis vector when the basis is not orthogonal. <span class="fix-l">Fix:</span> The sum formula needs an orthogonal basis. Otherwise solve the normal equations (or orthogonalize first, §4).</li>
+  <li><span class="wrong-l">Wrong:</span> Forgetting to divide by \(a^Ta\) in the line formula. <span class="fix-l">Fix:</span> Only a unit vector \(a\) has \(a^Ta = 1\).</li>
+  <li><span class="wrong-l">Wrong:</span> Using the distance formula \(|n^Tb|/\|n\|\) for a plane that does not pass through the origin. <span class="fix-l">Fix:</span> For \(n^Tx = d\), the distance is \(|n^Tb - d|/\|n\|\). The set is then an affine plane, not a subspace.</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · Projection matrices">3 · Projection matrices <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>Projection is a linear operation, so it is done by a matrix \(P\). Two facts describe it completely. Taking the shadow of a shadow changes nothing: \(P^2 = P\). And the light falls straight down, not at a slant: that turns out to mean \(P^T = P\).</p>
+<p>A matrix with \(P^2 = P\) but \(P^T\ne P\) is still a projection, but a slanted one. It casts shadows at an angle, and its shadows are <em>not</em> the closest points.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (projection matrices).</span> A square matrix \(P\) is a <em>projection</em> (idempotent) if \(P^2 = P\). It is an <em>orthogonal projection</em> if also \(P^T = P\). A projection that is not symmetric is called <em>oblique</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a projection matrix gives the same answer if you apply it twice. An orthogonal one is also symmetric, and those are the "straight-down" shadows.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (what \(P^2 = P = P^T\) means).</span> For a square matrix \(P\), these are equivalent:</p>
+  <ol>
+    <li>\(P^2 = P\) and \(P^T = P\);</li>
+    <li>for every \(b\), \(Pb\) is the orthogonal projection of \(b\) onto \(\mathcal C(P)\).</li>
+  </ol>
+  <p>In that case \(\mathcal N(P) = \mathcal C(P)^\perp\), and \(I - P\) is the orthogonal projection onto \(\mathcal C(P)^\perp\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> "idempotent and symmetric" is exactly the test for a straight-down shadow. The space it projects onto is its own column space. What it sends to zero is everything perpendicular to that space.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (formulas for the projector onto \(W\)).</span> Let \(W\) be a subspace.</p>
+  <ul>
+    <li>If the columns of \(A\) are a basis of \(W\): \(P_W = A(A^TA)^{-1}A^T\).</li>
+    <li>If the columns of \(Q\) are an <em>orthonormal</em> basis of \(W\) (\(Q^TQ = I\)): \(P_W = QQ^T\).</li>
+    <li>Line through \(a\): \(P = aa^T/a^Ta\). Plane in \(\mathbb R^3\) with normal \(n\): \(P = I - nn^T/n^Tn\).</li>
+  </ul>
+  <p>All of these give the same matrix for the same \(W\): the projector depends only on \(W\), not on the basis.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> there are several recipes, and they all bake the same cake. With a perpendicular unit basis, the recipe is just \(QQ^T\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (eigenvalues and trace).</span> An orthogonal projection \(P\) onto a \(k\)-dimensional subspace has eigenvalues 1 (\(k\) times) and 0 (\(n - k\) times). So \(\operatorname{tr}P = \operatorname{rank}P = k\). Also \(\|Pb\|\le\|b\|\) for every \(b\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> vectors in \(W\) are left alone (eigenvalue 1) and perpendicular vectors are wiped out (eigenvalue 0). Adding up the diagonal counts the dimensions kept. A shadow is never longer than the stick.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Theorem 3.1.) \(P^2 = P = P^T\) ⟺ \(Pb = \operatorname{proj}_{\mathcal C(P)}b\) for all \(b\). Then \(\mathcal N(P) = \mathcal C(P)^\perp\) and \(I - P\) projects onto \(\mathcal C(P)^\perp\).</p></div>
+  <div class="proof-strategy">For "⇒", check the two conditions of Definition 2.1. For "⇐", use the uniqueness of the orthogonal decomposition.</div>
+  <ol class="proof-steps">
+    <li>(⇒) \(Pb\in\mathcal C(P)\) for every \(b\). <div class="why">\(Pb\) is a combination of the columns of \(P\).</div></li>
+    <li>(⇒) For any \(Py\) in \(\mathcal C(P)\): \((Py)^T(b - Pb) = y^TP^Tb - y^TP^TPb = y^TPb - y^TP^2b = 0\). So \(b - Pb\perp\mathcal C(P)\). <div class="why">Use \(P^T = P\) to rewrite, then \(P^2 = P\) to cancel. So \(Pb\) meets both conditions of Definition 2.1.</div></li>
+    <li>(⇐) Suppose \(Pb = \operatorname{proj}_Wb\) with \(W = \mathcal C(P)\). If \(b\in W\), its projection is itself, so \(P(Pb) = Pb\): \(P^2 = P\). <div class="why">\(Pb\) is already in \(W\), and projecting a vector of \(W\) leaves it alone.</div></li>
+    <li>(⇐) For any \(x, y\): \(x^TPy = (Px + (I - P)x)^TPy = (Px)^TPy\), because \((I - P)x\perp W\ni Py\). The same steps give \((Px)^Ty = (Px)^TPy\). So \(x^TPy = (Px)^Ty = x^TP^Ty\) for all \(x, y\): \(P = P^T\). <div class="why">Split \(x\) into its two perpendicular parts. Only the part inside \(W\) talks to \(Py\). The expression is symmetric in the roles of \(x\) and \(y\).</div></li>
+    <li>\(\mathcal N(P) = \mathcal C(P)^\perp\): \(Pb = 0\) ⟺ the inside part of \(b\) is 0 ⟺ \(b\in W^\perp\). And \((I - P)b = b - Pb\) is the perpendicular part of \(b\), which is \(\operatorname{proj}_{W^\perp}b\). <div class="why">Theorem 2.3: \(b = Pb + (b - Pb)\) is the unique split into \(W\) and \(W^\perp\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If \(P\) is idempotent and symmetric, \(Pb\) is in the column space, and the residual \(b - Pb\) is perpendicular to every \(Py\). To see that, transpose, use symmetry, and let \(P^2 = P\) cancel the two terms. So \(Pb\) is the orthogonal projection. Conversely, projecting twice changes nothing, so \(P^2 = P\). Splitting \(x\) into its parts shows \(x^TPy\) only sees the inside parts of \(x\) and \(y\), so it is symmetric: \(P^T = P\). What \(P\) kills is exactly the perpendicular space, and \(I - P\) keeps the perpendicular part."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Theorem 3.2.) \(P_W = A(A^TA)^{-1}A^T = QQ^T\), whichever basis is used.</p></div>
+  <div class="proof-strategy">Theorem 2.2 already tells us the projection of \(b\). Read off the matrix. Since the projection of each \(b\) is unique, so is the matrix.</div>
+  <ol class="proof-steps">
+    <li>By Theorem 2.2, \(\operatorname{proj}_Wb = A\hat x = A(A^TA)^{-1}A^Tb\) for every \(b\). <div class="why">\(\hat x = (A^TA)^{-1}A^Tb\) solves the normal equations, and \(A^TA\) is invertible for a basis.</div></li>
+    <li>So the matrix \(A(A^TA)^{-1}A^T\) sends each \(b\) to its projection. <div class="why">A matrix is determined by what it does to every vector.</div></li>
+    <li>Check Definition 3.1 directly: \(P^2 = A(A^TA)^{-1}(A^TA)(A^TA)^{-1}A^T = P\) and \(P^T = A\big((A^TA)^{-1}\big)^TA^T = P\). <div class="why">The middle \(A^TA\) cancels one inverse. \(A^TA\) is symmetric, so its inverse is too.</div></li>
+    <li>If \(B\) is another basis matrix for \(W\), \(B(B^TB)^{-1}B^T\) also sends each \(b\) to the same unique projection. So the two matrices are equal. <div class="why">Uniqueness in Theorem 2.2. The projector depends only on \(W\).</div></li>
+    <li>With orthonormal columns, \(Q^TQ = I\), so the formula collapses to \(QQ^T\). For a line, \(A = a\) gives \(aa^T/a^Ta\). <div class="why">\((Q^TQ)^{-1} = I\). For a single column, \(a^Ta\) is a number.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"We already know the projection of any \(b\) is \(A\hat x\), with \(\hat x = (A^TA)^{-1}A^Tb\). So the matrix \(A(A^TA)^{-1}A^T\) does the projecting. You can also check by hand that it squares to itself and is symmetric. Because the projection of each \(b\) is unique, any basis gives the same matrix. With an orthonormal basis, \(Q^TQ\) is the identity, and the formula becomes \(QQ^T\)."</p></details>
+</div>
+
+<div class="proof" id="P3-3">
+  <div class="proof-claim"><p><span class="proof-id">P3.3</span> (Theorem 3.3.) An orthogonal projection onto a \(k\)-dimensional \(W\) has eigenvalues 1 and 0, trace \(k\), and \(\|Pb\|\le\|b\|\).</p></div>
+  <div class="proof-strategy">Find the eigenvectors directly: vectors of \(W\) and vectors of \(W^\perp\). Together they make a basis.</div>
+  <ol class="proof-steps">
+    <li>If \(w\in W\), then \(Pw = w\): eigenvalue 1. If \(z\in W^\perp\), then \(Pz = 0\): eigenvalue 0. <div class="why">Theorem 3.1. A vector already in \(W\) is its own shadow.</div></li>
+    <li>A basis of \(W\) (\(k\) vectors) plus a basis of \(W^\perp\) (\(n - k\) vectors) is a basis of \(\mathbb R^n\). <div class="why">\(\dim W + \dim W^\perp = n\) (Theorem 1.3), and the decomposition of Theorem 2.3 shows they span.</div></li>
+    <li>So \(P\) has eigenvalue 1 with multiplicity \(k\) and 0 with multiplicity \(n - k\). Its trace is the sum of eigenvalues, \(k\). <div class="why">The trace of a matrix equals the sum of its eigenvalues.</div></li>
+    <li>\(\|b\|^2 = \|Pb\|^2 + \|b - Pb\|^2\ge\|Pb\|^2\). <div class="why">Pythagoras, using the decomposition of Theorem 2.3.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Vectors already in \(W\) are left alone, so they are eigenvectors with eigenvalue one. Vectors perpendicular to \(W\) are sent to zero, eigenvalue zero. Together they make a basis, \(k\) of the first kind and \(n - k\) of the second. So the trace, which is the sum of the eigenvalues, equals \(k\), the rank. And by Pythagoras the shadow is never longer than the vector."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> The projector onto a plane, from a basis</h4>
+  <p>Let \(W\subset\mathbb R^3\) be spanned by \(a_1 = (2, 3, 6)\) and \(a_2 = (8, 5, 3)\). Build \(P = A(A^TA)^{-1}A^T\).</p>
+  <ol>
+    <li>First, \(A^TA = \begin{bmatrix}49 &amp; 49\\ 49 &amp; 98\end{bmatrix}\), with determinant 2401. So \((A^TA)^{-1} = \tfrac1{49}\begin{bmatrix}2 &amp; -1\\ -1 &amp; 1\end{bmatrix}\).</li>
+    <li>Next, multiply out:
+      $$ P = \frac1{49}\begin{bmatrix}40 &amp; 18 &amp; -6\\ 18 &amp; 13 &amp; 12\\ -6 &amp; 12 &amp; 45\end{bmatrix}. $$</li>
+    <li>Check Definition 3.1. \(P\) is symmetric, and multiplying gives \(P^2 = P\). Its trace is \(\tfrac1{49}(40 + 13 + 45) = 2 = \dim W\) (Theorem 3.3).</li>
+    <li>Use it: for \(b = (3, -4, 8)\), \(Pb = (0, 2, 6)\) and \(b - Pb = (3, -6, 2)\).</li>
+    <li>Check the residual. The normal vector is \(a_1\times a_2 = (-21, 42, -14) = -7(3, -6, 2)\). The residual is a multiple of it, so it is perpendicular to the plane.</li>
+  </ol>
+</div>
+
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> The same projector two more ways</h4>
+  <p>Same plane as E3.1. Theorem 3.2 says every recipe gives the same matrix. Let us check two.</p>
+  <ol>
+    <li>First, an orthonormal basis by Gram–Schmidt (§4). \(a_1\) has length 7, so \(q_1 = (2, 3, 6)/7\).</li>
+    <li>Remove the \(q_1\) part of \(a_2\). Here \(q_1^Ta_2 = 7\), so \(a_2 - 7q_1 = (6, 2, -3)\), with squared length 49. So \(q_2 = (6, 2, -3)/7\).</li>
+    <li>Now \(QQ^T = q_1q_1^T + q_2q_2^T\). The first piece is \(\tfrac1{49}\begin{bmatrix}4 &amp; 6 &amp; 12\\ 6 &amp; 9 &amp; 18\\ 12 &amp; 18 &amp; 36\end{bmatrix}\), the second \(\tfrac1{49}\begin{bmatrix}36 &amp; 12 &amp; -18\\ 12 &amp; 4 &amp; -6\\ -18 &amp; -6 &amp; 9\end{bmatrix}\). Add them entry by entry: the sum is the matrix \(P\) of E3.1.</li>
+    <li>Second route: the normal vector. With \(n = (3, -6, 2)\) and \(n^Tn = 49\), \(I - \tfrac1{49}nn^T\) is again the same \(P\).</li>
+  </ol>
+  <p>Three recipes, one matrix. The normal-vector recipe is quickest for a plane in \(\mathbb R^3\). The \(QQ^T\) recipe is the one to use in higher dimensions.</p>
+</div>
+
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> A slanted projection is not the closest point</h4>
+  <p>Let \(P = \begin{bmatrix}1 &amp; 1\\ 0 &amp; 0\end{bmatrix}\).</p>
+  <ol>
+    <li>First, check it is a projection: \(P^2 = P\). Its column space is the \(x_1\)-axis. Its eigenvalues are 0 and 1, and its trace is 1.</li>
+    <li>But it is not symmetric, so it is oblique. Its null space is the line through \((1, -1)\), which is not perpendicular to the \(x_1\)-axis.</li>
+    <li>Apply it to \(b = (2, 3)\): \(Pb = (5, 0)\). The residual \((-3, 3)\) has length 4.2426 and is not perpendicular to the axis.</li>
+    <li>The orthogonal projection onto the same axis is \((2, 0)\), at distance 3. Closer, as Theorem 2.2 promises.</li>
+  </ol>
+  <p>So \(P^2 = P\) alone is not enough for least squares. You also need symmetry. The demo below lets you tilt the shadow direction and watch the residual grow.</p>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-proj2d"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · Projection matrices">
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>An orthogonal projection in \(\mathbb R^5\) has rank 3. What is its trace?</p>
+    <div class="explain">Trace = rank = 3 (Theorem 3.3).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>\(P\) is an orthogonal projection in \(\mathbb R^6\) with rank 2. What is the trace of \(I - P\)?</p>
+    <div class="explain">\(I - P\) projects onto \(W^\perp\), of dimension \(6 - 2 = 4\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.48" data-tol="0.001">
+    <p>\(u = (3, 4)\). What is the (1, 2) entry of \(uu^T/u^Tu\)?</p>
+    <div class="explain">\(3\cdot4/25 = 0.48\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>\(P^2 = P\) but \(P^T\ne P\). Which statement is true?</p>
+    <ol class="opts"><li>\(Pb\) is in \(\mathcal C(P)\), but it need not be the closest point of \(\mathcal C(P)\) to \(b\)</li><li>\(P\) is not a projection at all</li><li>\(P\) must be the identity</li><li>\(Pb\) is always the closest point</li></ol>
+    <div class="explain">It is an oblique projection (E3.3). Only symmetric ones give closest points.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which are the possible eigenvalues of an orthogonal projection?</p>
+    <ol class="opts"><li>Any real numbers</li><li>\(-1\) and \(1\)</li><li>\(0\) and \(1\)</li><li>Only \(1\)</li></ol>
+    <div class="explain">Vectors in \(W\) give 1; vectors in \(W^\perp\) give 0 (P3.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>You compute \(A(A^TA)^{-1}A^T\) with one basis of \(W\), and a classmate uses a different basis. What do you find?</p>
+    <ol class="opts"><li>Different matrices with the same trace</li><li>The same matrix</li><li>Matrices that differ by a scalar</li><li>It depends on the order of the columns</li></ol>
+    <div class="explain">The projector depends only on \(W\) (Theorem 3.2).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove that an idempotent, symmetric matrix projects orthogonally onto its column space.</summary>
+    <p class="outline">Outline</p><ul><li>\(Pb\in\mathcal C(P)\).</li><li>\((Py)^T(b - Pb) = y^TPb - y^TP^2b = 0\).</li><li>So the residual is perpendicular to \(\mathcal C(P)\).</li></ul></details></li>
+  <li><details><summary>Derive \(A(A^TA)^{-1}A^T\), show it is idempotent and symmetric, and say onto which subspace it projects.</summary>
+    <p class="outline">Outline</p><ul><li>Projection is \(A\hat x\) with the normal equations.</li><li>\(P^2 = P\) by cancelling \(A^TA\); \(P^T = P\) since \(A^TA\) is symmetric.</li><li>It projects onto \(\mathcal C(A)\); \(I - P\) onto \(\mathcal N(A^T)\).</li></ul></details></li>
+  <li><details><summary>Explain why the trace of an orthogonal projection equals its rank.</summary>
+    <p class="outline">Outline</p><ul><li>Eigenvectors: \(W\) (eigenvalue 1), \(W^\perp\) (eigenvalue 0).</li><li>They form a basis.</li><li>Trace = sum of eigenvalues = \(\dim W\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Calling every matrix with \(P^2 = P\) an orthogonal projection. <span class="fix-l">Fix:</span> It must also be symmetric (E3.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Writing \((A^TA)^{-1} = A^{-1}(A^T)^{-1}\), which would make \(P = I\). <span class="fix-l">Fix:</span> A tall \(A\) has no inverse. That split only works for square invertible \(A\), when indeed \(W\) is everything and \(P = I\).</li>
+  <li><span class="wrong-l">Wrong:</span> Using \(QQ^T\) when the columns of \(Q\) are orthogonal but not unit length. <span class="fix-l">Fix:</span> Normalize them first, or use \(\sum q_iq_i^T/q_i^Tq_i\).</li>
+  <li><span class="wrong-l">Wrong:</span> Confusing \(QQ^T\) with \(Q^TQ\). <span class="fix-l">Fix:</span> \(Q^TQ = I_k\) is small. \(QQ^T\) is the \(n\times n\) projector, and it equals \(I\) only when \(k = n\).</li>
+</ul>
+
+<!-- ===================================================================== §4 -->
+<h2 id="s4" data-toc="4 · Gram–Schmidt & QR">4 · Gram–Schmidt and the QR factorization <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Imagine tent poles that all lean on each other. To straighten them, take the first pole as it is. Then take the second and remove the part that leans along the first. Then take the third and remove the parts that lean along the first two. In the end every pole stands at right angles to the others, and together they still hold up the same tent.</p>
+<p>That is the <em>Gram–Schmidt process</em>. Each step is a projection from §2. Writing down what was removed at each step gives a factorization \(A = QR\). It is the most reliable way to solve least-squares problems, by hand or by computer.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.1 (orthonormal).</span> Vectors \(q_1, \dots, q_k\) are <em>orthonormal</em> if they are pairwise orthogonal and each has length 1. A matrix \(Q\) with orthonormal columns satisfies \(Q^TQ = I\). If \(Q\) is also square, it is called an <em>orthogonal matrix</em>, and then \(Q^{-1} = Q^T\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> unit-length directions at right angles to each other. For such a matrix, the transpose undoes it.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.2 (Gram–Schmidt).</span> Start from independent vectors \(a_1, \dots, a_k\). For \(j = 1, 2, \dots, k\):
+  $$ v_j = a_j - \sum_{i&lt;j}(q_i^Ta_j)\,q_i,\qquad q_j = \frac{v_j}{\|v_j\|}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> from each new vector, subtract its projections onto the directions already found. Then scale what is left to length 1.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (Gram–Schmidt works).</span> Each \(v_j\ne0\), the \(q_j\) are orthonormal, and for every \(j\),
+  $$ \operatorname{span}\{q_1, \dots, q_j\} = \operatorname{span}\{a_1, \dots, a_j\}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the process never gets stuck, the result is perpendicular, and at every stage it covers exactly the same space as the original vectors.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.2 (thin QR factorization).</span> If \(A\in\mathbb R^{m\times k}\) has independent columns, then \(A = QR\), where \(Q\in\mathbb R^{m\times k}\) has orthonormal columns and \(R\in\mathbb R^{k\times k}\) is upper triangular with positive diagonal. The entries are \(r_{ij} = q_i^Ta_j\) for \(i&lt;j\) and \(r_{jj} = \|v_j\|\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Gram–Schmidt, written as matrices. \(Q\) holds the straightened vectors. \(R\) records how to rebuild each original vector from them, and it is triangular because each \(a_j\) only uses \(q_1\) to \(q_j\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.3 (least squares by QR).</span> With \(A = QR\) as above, the least-squares solution is the solution of the triangular system
+  $$ R\hat x = Q^Tb. $$
+  The projection of \(b\) onto \(\mathcal C(A)\) is \(QQ^Tb\), and the squared residual is \(\|b\|^2 - \|Q^Tb\|^2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> after one QR factorization, least squares becomes back-substitution. You never form \(A^TA\).</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">Why QR is preferred in practice.</span> Forming \(A^TA\) squares the condition number, the number that measures how much rounding errors can be magnified (<a href="06-least-squares.html#s8">Module 06 §8</a>). QR works with \(A\) itself, so it keeps the condition number of \(A\). On a computer, Gram–Schmidt as written above can slowly lose orthogonality. Library routines therefore use a reordered version (modified Gram–Schmidt) or reflections (Householder QR). The mathematics, and the \(Q\) and \(R\) you get, are the same.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P4-1">
+  <div class="proof-claim"><p><span class="proof-id">P4.1</span> (Theorem 4.1.) Gram–Schmidt produces orthonormal \(q_1, \dots, q_k\) with \(\operatorname{span}\{q_1, \dots, q_j\} = \operatorname{span}\{a_1, \dots, a_j\}\) for each \(j\).</p></div>
+  <div class="proof-strategy">Induction on \(j\). Assume the first \(j - 1\) vectors are fine, and check what happens at step \(j\).</div>
+  <ol class="proof-steps">
+    <li>Step 1: \(v_1 = a_1\ne0\) (independent vectors are nonzero), and \(q_1 = a_1/\|a_1\|\) has length 1 and the same span. <div class="why">This starts the induction.</div></li>
+    <li>Assume \(q_1, \dots, q_{j-1}\) are orthonormal and span \(S_{j-1} = \operatorname{span}\{a_1, \dots, a_{j-1}\}\). Then \(\sum_{i&lt;j}(q_i^Ta_j)q_i\) is the projection of \(a_j\) onto \(S_{j-1}\). <div class="why">Theorem 2.3 with an orthogonal basis of unit vectors, so each denominator is 1.</div></li>
+    <li>So \(v_j = a_j - \operatorname{proj}_{S_{j-1}}a_j\) is perpendicular to \(S_{j-1}\), hence to \(q_1, \dots, q_{j-1}\). <div class="why">That is the residual of a projection (Definition 2.1).</div></li>
+    <li>\(v_j\ne0\): otherwise \(a_j\) would lie in \(S_{j-1}\), contradicting independence. So \(q_j = v_j/\|v_j\|\) is a unit vector perpendicular to the earlier ones. <div class="why">A vector in the span of \(a_1, \dots, a_{j-1}\) would make the list dependent.</div></li>
+    <li>Spans: \(q_j\) is a combination of \(a_j\) and \(q_1, \dots, q_{j-1}\), so it lies in \(S_j\). Conversely \(a_j = v_j + \sum_{i&lt;j}(q_i^Ta_j)q_i\) is a combination of \(q_1, \dots, q_j\). <div class="why">Each list lies in the span of the other, so the spans are equal.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Work by induction. Suppose the first \(j - 1\) vectors are orthonormal and span the same space as the first \(j - 1\) originals. Subtracting the sum of the \(q_i^Ta_j\,q_i\) is exactly projecting \(a_j\) onto that space, so what is left is perpendicular to it. It isn't zero, because then \(a_j\) would depend on the earlier vectors. Scale it to length one. And each new \(q_j\) and each \(a_j\) can be written using the other list, so the spans agree at every stage."</p></details>
+</div>
+
+<div class="proof" id="P4-2">
+  <div class="proof-claim"><p><span class="proof-id">P4.2</span> (Theorems 4.2 and 4.3.) \(A = QR\), and the least-squares solution solves \(R\hat x = Q^Tb\).</p></div>
+  <div class="proof-strategy">Rearrange the Gram–Schmidt formula to rebuild each \(a_j\). Then put \(A = QR\) into the normal equations.</div>
+  <ol class="proof-steps">
+    <li>From Definition 4.2, \(a_j = \|v_j\|q_j + \sum_{i&lt;j}(q_i^Ta_j)q_i\). In matrix form this is \(A = QR\) with the stated \(r_{ij}\), and \(r_{ij} = 0\) for \(i &gt; j\). <div class="why">Column \(j\) of \(QR\) is \(\sum_ir_{ij}q_i\). Only \(i\le j\) appear, so \(R\) is upper triangular with diagonal \(\|v_j\| &gt; 0\).</div></li>
+    <li>Substitute into the normal equations: \(A^TA = R^TQ^TQR = R^TR\) and \(A^Tb = R^TQ^Tb\). <div class="why">\(Q^TQ = I\).</div></li>
+    <li>So \(R^TR\hat x = R^TQ^Tb\). \(R^T\) is invertible (triangular with nonzero diagonal), so \(R\hat x = Q^Tb\). <div class="why">Multiply both sides by \((R^T)^{-1}\).</div></li>
+    <li>The projection is \(A\hat x = QR\hat x = QQ^Tb\). Its squared length is \(\|Q^Tb\|^2\), so \(\|b - A\hat x\|^2 = \|b\|^2 - \|Q^Tb\|^2\). <div class="why">\(\|Qy\| = \|y\|\) when \(Q^TQ = I\). Then Pythagoras.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Rewrite each Gram–Schmidt step as \(a_j\) equals its leftover length times \(q_j\), plus its components along the earlier \(q\)'s. Stacking those columns gives \(A = QR\) with \(R\) upper triangular. In the normal equations, \(A^TA\) becomes \(R^TR\), because \(Q^TQ\) is the identity. Cancel \(R^T\) and you are left with \(R\hat x = Q^Tb\), solved by back-substitution. The fitted vector is \(QQ^Tb\), the projection from §3."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E4-1">
+  <h4><span class="tag">E4.1</span> Gram–Schmidt on three vectors in \(\mathbb R^4\)</h4>
+  <p>Orthonormalize \(a_1 = (2, -1, 2, 0)\), \(a_2 = (4, 1, -2, 3)\) and \(a_3 = (0, 5, 1, -2)\).</p>
+  <ol>
+    <li>First vector. \(\|a_1\| = 3\), so \(q_1 = (0.6667, -0.3333, 0.6667, 0)\).</li>
+    <li>Second vector. Its overlap with \(q_1\) is \(q_1^Ta_2 = 1\). Remove it: \(v_2 = a_2 - q_1 = \tfrac13(10, 4, -8, 9)\). Its length is 5.3852, so \(q_2 = (0.6190, 0.2476, -0.4952, 0.5571)\).</li>
+    <li>Third vector. Its overlaps are \(q_1^Ta_3 = -1\) and \(q_2^Ta_3 = -0.3714\). Remove both: \(v_3 = (0.8966, 4.7586, 1.4828, -1.7931)\), with length 5.3723. So \(q_3 = (0.1669, 0.8858, 0.2760, -0.3338)\).</li>
+    <li>Collect what was removed into \(R\) (Theorem 4.2):
+      $$ R = \begin{bmatrix}3 &amp; 1 &amp; -1\\ 0 &amp; 5.3852 &amp; -0.3714\\ 0 &amp; 0 &amp; 5.3723\end{bmatrix}. $$</li>
+    <li>Check: \(Q^TQ = I\) and \(QR = A\), up to rounding.</li>
+  </ol>
+</div>
+
+<div class="example" id="E4-2">
+  <h4><span class="tag">E4.2</span> Least squares by QR, checked against the normal equations</h4>
+  <p>Fit \(b = (2, 0, 3, 5)\) with the two columns \(a_1, a_2\) of E4.1: minimize \(\|Ax - b\|\) with \(A = [a_1\ a_2]\).</p>
+  <ol>
+    <li>First, reuse E4.1. The thin QR of \(A\) has \(q_1, q_2\) from there and \(R = \begin{bmatrix}3 &amp; 1\\ 0 &amp; 5.3852\end{bmatrix}\).</li>
+    <li>Next, compute \(Q^Tb = (3.3333,\ 2.5378)\).</li>
+    <li>Back-substitute in \(R\hat x = Q^Tb\). The second row gives \(\hat x_2 = 2.5378/5.3852 = 0.4713\). The first gives \(\hat x_1 = (3.3333 - 0.4713)/3 = 0.9540\).</li>
+    <li>Check with the normal equations: \(A^TA = \begin{bmatrix}9 &amp; 3\\ 3 &amp; 30\end{bmatrix}\) and \(A^Tb = (10, 17)\). They give the same \(\hat x = (0.9540, 0.4713)\).</li>
+    <li>The residual is \(r = b - A\hat x = (-1.7931, 0.4828, 2.0345, 3.5862)\), and \(A^Tr = 0\).</li>
+    <li>Its squared length is \(\|b\|^2 - \|Q^Tb\|^2 = 38 - 17.5517 = 20.4483\), so \(\|r\| = 4.5220\) (Theorem 4.3).</li>
+  </ol>
+  <p>Here \(A\) is well conditioned: its condition number is 1.8830, while that of \(A^TA\) is 3.5455, the square. For nearly dependent columns that squaring is what makes the normal equations lose accuracy.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 4 · Gram–Schmidt &amp; QR">
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>In the QR factorization of a matrix whose first column is \((1, 2, 2)\), what is \(r_{11}\)?</p>
+    <div class="explain">\(r_{11} = \|a_1\| = 3\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(q_1 = (0.6, 0.8)\) and \(a_2 = (5, 0)\). What is \(r_{12} = q_1^Ta_2\)?</p>
+    <div class="explain">\(0.6\times5 + 0.8\times0 = 3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>\(R = \begin{bmatrix}2 &amp; 1\\ 0 &amp; 3\end{bmatrix}\) and \(Q^Tb = (4, 6)\). What is \(\hat x\)?</p>
+    <ol class="opts"><li>\((2, 2)\)</li><li>\((1.5, 1)\)</li><li>\((1, 2)\)</li><li>\((2, 1)\)</li></ol>
+    <div class="explain">Back-substitution: \(3\hat x_2 = 6\) gives 2; then \(2\hat x_1 + 2 = 4\) gives 1.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Gram–Schmidt reaches a vector \(v_j = 0\). What does that tell you?</p>
+    <ol class="opts"><li>\(a_j\) is a combination of \(a_1, \dots, a_{j-1}\): the columns are dependent</li><li>An arithmetic error, always</li><li>\(a_j\) is perpendicular to the earlier vectors</li><li>\(R\) is diagonal</li></ol>
+    <div class="explain">\(v_j\) is what is left of \(a_j\) after removing its part in the earlier span. Zero leftover means \(a_j\) was inside that span.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="10000" data-tol="0.5">
+    <p>\(A\) has condition number 100. What is the condition number of \(A^TA\)?</p>
+    <div class="explain">It squares: \(100^2 = 10000\). That is why QR is preferred.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which matrix is the projector onto \(\mathcal C(A)\) when \(A = QR\)?</p>
+    <ol class="opts"><li>\(Q^TQ\)</li><li>\(R^TR\)</li><li>\(QR\)</li><li>\(QQ^T\)</li></ol>
+    <div class="explain">\(\mathcal C(A) = \mathcal C(Q)\), and \(Q\) has orthonormal columns (Theorem 3.2).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Explain one step of Gram–Schmidt as a projection.</summary>
+    <p class="outline">Outline</p><ul><li>Project \(a_j\) onto the span of the earlier \(q\)'s.</li><li>The residual is perpendicular to them.</li><li>Scale it to length 1.</li></ul></details></li>
+  <li><details><summary>Why is \(R\) upper triangular, and what are its entries?</summary>
+    <p class="outline">Outline</p><ul><li>\(a_j\) uses only \(q_1, \dots, q_j\).</li><li>\(r_{ij} = q_i^Ta_j\) above the diagonal.</li><li>\(r_{jj} = \|v_j\| &gt; 0\).</li></ul></details></li>
+  <li><details><summary>Show that least squares reduces to \(R\hat x = Q^Tb\), and say why that is better than the normal equations.</summary>
+    <p class="outline">Outline</p><ul><li>\(A^TA = R^TR\), \(A^Tb = R^TQ^Tb\).</li><li>Cancel \(R^T\).</li><li>No squaring of the condition number.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Subtracting projections onto the original \(a_i\) instead of onto the new \(q_i\). <span class="fix-l">Fix:</span> The sum formula needs an orthogonal set. Always project onto the \(q\)'s already found.</li>
+  <li><span class="wrong-l">Wrong:</span> Forgetting to normalize, then using \(q_i^Ta_j\) as if \(\|q_i\| = 1\). <span class="fix-l">Fix:</span> Divide each \(v_j\) by its length before moving on.</li>
+  <li><span class="wrong-l">Wrong:</span> Solving \(R\hat x = b\) instead of \(R\hat x = Q^Tb\). <span class="fix-l">Fix:</span> \(b\) lives in \(\mathbb R^m\). First reduce it to \(Q^Tb\in\mathbb R^k\).</li>
+  <li><span class="wrong-l">Wrong:</span> Thinking \(QQ^T = I\) for a tall \(Q\). <span class="fix-l">Fix:</span> Only \(Q^TQ = I\). \(QQ^T\) is a projector of rank \(k &lt; m\).</li>
+</ul>
+
+<!-- ===================================================================== Review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+<div class="quiz" data-title="Module 05 review · mixed">
+  <div class="q" data-type="num" data-answer="45" data-tol="0.01">
+    <p>What is the angle, in degrees, between \((1, 0)\) and \((1, 1)\)?</p>
+    <div class="explain">\(\cos\theta = 1/\sqrt2\), so \(\theta = 45°\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>What is the projection of \((4, 2)\) onto the line through \((1, 1)\)?</p>
+    <ol class="opts"><li>\((2, 2)\)</li><li>\((3, 3)\)</li><li>\((4, 4)\)</li><li>\((6, 6)\)</li></ol>
+    <div class="explain">\(\tfrac{6}{2}(1, 1) = (3, 3)\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="9" data-tol="0.001">
+    <p>How far is \((0, 0, 9)\) from the plane \(x_3 = 0\)?</p>
+    <div class="explain">The projection is \((0, 0, 0)\); the residual has length 9.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>What is the trace of the \(3\times3\) orthogonal projector onto a line?</p>
+    <div class="explain">Trace = rank = 1.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="6" data-tol="0.001">
+    <p>\(W\subseteq\mathbb R^{10}\) has dimension 4. What is \(\dim W^\perp\)?</p>
+    <div class="explain">\(10 - 4 = 6\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>\(\|b\| = 5\) and \(\|\operatorname{proj}_Wb\| = 4\). How far is \(b\) from \(W\)?</p>
+    <div class="explain">\(\sqrt{25 - 16} = 3\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which vector is in \(\mathcal C(A)^\perp\)?</p>
+    <ol class="opts"><li>Any solution of \(Ax = 0\)</li><li>Any column of \(A\)</li><li>Any vector of the form \(Ax\)</li><li>Any solution of \(A^Ty = 0\)</li></ol>
+    <div class="explain">\(\mathcal C(A)^\perp = \mathcal N(A^T)\) (Theorem 1.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>For the least-squares solution \(\hat x\), what is true about \(r = b - A\hat x\)?</p>
+    <ol class="opts"><li>\(A^Tr = 0\): it is perpendicular to every column</li><li>\(r = 0\)</li><li>\(r\in\mathcal C(A)\)</li><li>\(r\) is parallel to \(b\)</li></ol>
+    <div class="explain">That is the normal equations (Theorem 2.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>What are the eigenvalues of the reflection \(2P - I\), with \(P\) an orthogonal projector?</p>
+    <ol class="opts"><li>0 and 1</li><li>0 and 2</li><li>\(-1\) and 1</li><li>only 1</li></ol>
+    <div class="explain">On \(W\) the reflection keeps every vector, so the eigenvalue there is 1. On \(W^\perp\) it flips the sign, so the eigenvalue is \(-1\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which pair of conditions makes \(P\) an orthogonal projection?</p>
+    <ol class="opts"><li>\(P^2 = I\) and \(P^T = P\)</li><li>\(P^2 = P\) and \(P^T = P\)</li><li>\(P^TP = I\)</li><li>\(P^2 = P\) only</li></ol>
+    <div class="explain">Theorem 3.1. \(P^2 = I\) with symmetry describes a reflection instead.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Why do the Gram–Schmidt vectors span the same space as the original ones at every stage?</p>
+    <ol class="opts"><li>Because the \(q_i\) have length 1</li><li>Because \(R\) is invertible only at the end</li><li>Because \(Q\) is square</li><li>Because each \(q_j\) is built from \(a_1, \dots, a_j\), and each \(a_j\) can be rebuilt from \(q_1, \dots, q_j\)</li></ol>
+    <div class="explain">P4.1, last step: each list lies in the span of the other.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>You have an orthonormal basis \(Q\) of \(W\). What is the quickest projection formula?</p>
+    <ol class="opts"><li>\(QQ^Tb\)</li><li>\(Q^TQb\)</li><li>\(Q^Tb\)</li><li>\((Q^TQ)^{-1}b\)</li></ol>
+    <div class="explain">\(Q^Tb\) gives the coordinates, and multiplying by \(Q\) rebuilds the vector in \(W\).</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> Cauchy–Schwarz</summary>
+    <ul><li>\(\|v - tu\|^2\ge0\).</li><li>\(t = u^Tv/u^Tu\).</li><li>Equality ⟺ \(v = tu\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> \(W^\perp\) and its dimension</summary>
+    <ul><li>Linear condition ⇒ subspace.</li><li>\(\mathcal C(A)^\perp = \mathcal N(A^T)\).</li><li>Rank–nullity: \(n - \dim W\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-3">P1.3</a> Orthogonal sets are independent</summary>
+    <ul><li>Dot with \(q_j\).</li><li>\(c_j = q_j^Tw/q_j^Tq_j\).</li><li>\(w = 0\Rightarrow\) all \(c_j = 0\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> Projection onto a line</summary>
+    <ul><li>\(p = ta\).</li><li>\(a^T(b - ta) = 0\).</li><li>\(t = a^Tb/a^Ta\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> Best approximation and the normal equations</summary>
+    <ul><li>Residual \(\perp W\) ⟺ \(A^TAx = A^Tb\).</li><li>\(A^TA\) invertible for a basis.</li><li>Pythagoras: \(\|b - w\|^2 = \|b - p\|^2 + \|p - w\|^2\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> Orthogonal decomposition</summary>
+    <ul><li>Existence from the projection.</li><li>Uniqueness from \(W\cap W^\perp = \{0\}\).</li><li>Orthogonal basis ⇒ diagonal normal equations.</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> \(P^2 = P = P^T\) ⟺ orthogonal projection</summary>
+    <ul><li>\((Py)^T(b - Pb) = 0\).</li><li>Converse: project twice; split \(x\) to get symmetry.</li><li>\(\mathcal N(P) = \mathcal C(P)^\perp\); \(I - P\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> \(A(A^TA)^{-1}A^T = QQ^T\)</summary>
+    <ul><li>It maps \(b\) to \(A\hat x\).</li><li>Idempotent and symmetric by direct check.</li><li>Uniqueness ⇒ any basis gives the same matrix.</li></ul></details></li>
+  <li><details><summary><a href="#P3-3">P3.3</a> Eigenvalues and trace</summary>
+    <ul><li>\(W\): eigenvalue 1; \(W^\perp\): eigenvalue 0.</li><li>Together a basis.</li><li>Trace = \(\dim W\); \(\|Pb\|\le\|b\|\).</li></ul></details></li>
+  <li><details><summary><a href="#P4-1">P4.1</a> Gram–Schmidt works</summary>
+    <ul><li>Induction; the subtraction is a projection.</li><li>\(v_j\ne0\) by independence.</li><li>Spans agree both ways.</li></ul></details></li>
+  <li><details><summary><a href="#P4-2">P4.2</a> QR and least squares</summary>
+    <ul><li>\(a_j = \|v_j\|q_j + \sum_{i&lt;j}(q_i^Ta_j)q_i\).</li><li>\(A^TA = R^TR\).</li><li>\(R\hat x = Q^Tb\).</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== Practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one on paper before opening the hint. Answers that aren't exact are rounded to 4 decimal places.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Pythagoras check</h4>
+  <p>Show that \(u = (3, -1, 2)\) and \(v = (1, 1, -1)\) are orthogonal. Then find \(\|u + v\|^2\) two ways.</p>
+  <details><summary>Hint</summary><p>Theorem 1.2.</p></details>
+  <details><summary>Answer</summary><p>\(u^Tv = 3 - 1 - 2 = 0\). Directly, \(u + v = (4, 0, 1)\) and \(\|u + v\|^2 = 17\). By Pythagoras, \(\|u\|^2 + \|v\|^2 = 14 + 3 = 17\).</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> An orthogonal complement</h4>
+  <p>Find a basis of \(W^\perp\) for \(W = \operatorname{span}\{(1, 2, -1, 0),\ (0, 1, 1, 1)\}\) in \(\mathbb R^4\).</p>
+  <details><summary>Hint</summary><p>Solve the two dot-product equations, with \(x_3\) and \(x_4\) free.</p></details>
+  <details><summary>Answer</summary><p>\(x_2 = -x_3 - x_4\) and \(x_1 = -2x_2 + x_3 = 3x_3 + 2x_4\). Basis: \((3, -1, 1, 0)\) and \((2, -1, 0, 1)\). Dimensions: \(2 + 2 = 4\).</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Distance to a line</h4>
+  <p>Project \(b = (3, 0, 6)\) onto the line through \(a = (1, 2, 2)\), and find the distance from \(b\) to the line.</p>
+  <details><summary>Hint</summary><p>Theorem 2.1.</p></details>
+  <details><summary>Answer</summary><p>\(a^Tb = 15\), \(a^Ta = 9\), so \(p = \tfrac{15}{9}a = (1.6667, 3.3333, 3.3333)\). The residual is \((1.3333, -3.3333, 2.6667)\), with length \(\sqrt{20} = 4.4721\).</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Distance to a plane</h4>
+  <p>Project \(b = (1, 3, 5)\) onto the plane \(2x_1 - x_2 + 2x_3 = 0\), and find the distance.</p>
+  <details><summary>Hint</summary><p>Use the normal vector, as in E2.2.</p></details>
+  <details><summary>Answer</summary><p>\(n = (2, -1, 2)\), \(n^Tb = 9\), \(n^Tn = 9\). The projection is \(b - n = (-1, 4, 3)\), and the distance is \(9/3 = 3\).</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> The complementary projector</h4>
+  <p>Let \(P\) be an orthogonal projection. Prove that \(I - P\) is also one, and that \(P(I - P) = 0\).</p>
+  <details><summary>Hint</summary><p>Expand \((I - P)^2\) and use Definition 3.1.</p></details>
+  <details><summary>Answer</summary><p>\((I - P)^2 = I - 2P + P^2 = I - P\) and \((I - P)^T = I - P\). Also \(P(I - P) = P - P^2 = 0\). In words: the shadow of the perpendicular part is zero.</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> A reflection from a projection</h4>
+  <p>Let \(P\) project onto the line through \((1, 1)\) in \(\mathbb R^2\). Find \(R = 2P - I\), apply it to \((3, 1)\), and describe \(R\).</p>
+  <details><summary>Hint</summary><p>\(P = \tfrac12\begin{bmatrix}1 &amp; 1\\ 1 &amp; 1\end{bmatrix}\).</p></details>
+  <details><summary>Answer</summary><p>\(R = \begin{bmatrix}0 &amp; 1\\ 1 &amp; 0\end{bmatrix}\), and \(R(3, 1) = (1, 3)\). It is the mirror image across the line \(x_2 = x_1\): it keeps the part in \(W\) and flips the perpendicular part. \(R^2 = I\), and its eigenvalues are \(\pm1\).</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> Spot the oblique projection</h4>
+  <p>Is \(P = \begin{bmatrix}1 &amp; 0\\ 1 &amp; 0\end{bmatrix}\) a projection? An orthogonal one? Find its column space and null space.</p>
+  <details><summary>Hint</summary><p>Compute \(P^2\) and compare \(P\) with \(P^T\).</p></details>
+  <details><summary>Answer</summary><p>\(P^2 = P\), so it is a projection. \(P^T\ne P\), so it is oblique. Its column space is the line through \((1, 1)\) and its null space is the line through \((0, 1)\). These lines are not perpendicular, as Theorem 3.1 predicts.</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> A small QR</h4>
+  <p>Find the thin QR factorization of \(A = [a_1\ a_2]\) with \(a_1 = (1, 1, 0)\) and \(a_2 = (1, 0, 1)\).</p>
+  <details><summary>Hint</summary><p>Follow E4.1 with two vectors.</p></details>
+  <details><summary>Answer</summary><p>\(q_1 = (0.7071, 0.7071, 0)\) and \(r_{11} = \sqrt2 = 1.4142\). Then \(r_{12} = q_1^Ta_2 = 0.7071\) and \(v_2 = (0.5, -0.5, 1)\), with \(r_{22} = \sqrt{3/2} = 1.2247\). So \(q_2 = (0.4082, -0.4082, 0.8165)\) and \(R = \begin{bmatrix}1.4142 &amp; 0.7071\\ 0 &amp; 1.2247\end{bmatrix}\).</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>

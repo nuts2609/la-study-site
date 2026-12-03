@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 02 · Vector Spaces &amp; Subspaces — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/subspace-2d.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="02">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 02</p>
+<h1>Vector Spaces &amp; Subspaces</h1>
+<p class="lead">Arrows in the plane, polynomials, matrices and functions all share two operations. You can add two of them, and you can scale one by a number. A <em>vector space</em> is any collection where those two operations follow the familiar rules. A <em>subspace</em> is a smaller collection inside it that keeps working on its own. This module gives the rules, a quick test for subspaces, and a field guide to the ways a set can fail that test.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are three topics, all at the <span class="tier">standard</span> tier. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. §3 also has an interactive demo. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>How this connects.</strong> Once you know a set is a subspace, <a href="03-basis-dimension.html">Module 03</a> shows how to find a basis and its dimension.</p>
+  <p><strong>What you need from before.</strong> Vectors in \(\mathbb R^n\), matrix–vector products, and polynomials. A <em>scalar</em> is just an ordinary real number used to scale a vector.</p>
+  <p><strong>Notation.</strong> \(\mathcal P_d\) is the set of polynomials of degree at most \(d\). \(M_{m\times n}\) is the set of \(m\times n\) matrices. \(C[a, b]\) is the set of continuous functions on the interval \([a, b]\).</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · Vector spaces">1 · Vector spaces and the axioms <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Think of recipes. You can combine two recipes by putting their ingredient lists together, and you can double or halve a recipe. Those two moves behave in predictable ways. Combining in either order gives the same result. Doubling a combined recipe is the same as doubling each part first.</p>
+<p>A vector space is any collection with an "add" and a "scale" that behave like that. The objects can be arrows, lists of numbers, polynomials, matrices or functions. The rules, called <em>axioms</em>, are what all of them share.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (vector space).</span> A <em>vector space</em> is a set \(V\) with an addition \(u + v\) and a scalar multiplication \(cv\) (for real \(c\)), both giving results in \(V\), such that for all \(u, v, w\in V\) and all scalars \(c, d\):</p>
+  <ol>
+    <li>\(u + v = v + u\) and \((u + v) + w = u + (v + w)\);</li>
+    <li>there is a <em>zero vector</em> \(0\in V\) with \(v + 0 = v\) for every \(v\);</li>
+    <li>every \(v\) has a <em>negative</em> \(-v\in V\) with \(v + (-v) = 0\);</li>
+    <li>\(c(u + v) = cu + cv\) and \((c + d)v = cv + dv\);</li>
+    <li>\(c(dv) = (cd)v\) and \(1v = v\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> you can add and scale without leaving the set, and the usual algebra rules hold. There is a "nothing" vector, and every vector can be undone.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (uniqueness).</span> A vector space has only one zero vector, and each vector has only one negative.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> "the" zero vector and "the" negative make sense: there is never a second candidate.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (first consequences).</span> For every \(v\in V\) and scalar \(c\):</p>
+  <ol>
+    <li>\(0v = 0\) (the number zero times a vector is the zero vector), and \(c\,0 = 0\);</li>
+    <li>\((-1)v = -v\);</li>
+    <li>if \(cv = 0\), then \(c = 0\) or \(v = 0\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> facts you'd expect, such as "scaling by zero gives zero", are not extra rules. They follow from the axioms.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1.) The zero vector and each negative are unique.</p></div>
+  <div class="proof-strategy">Suppose there are two. Combine them in a way that equals each one.</div>
+  <ol class="proof-steps">
+    <li>Let \(0\) and \(0'\) both be zero vectors. Then \(0' = 0' + 0\). <div class="why">\(0\) is a zero vector, so adding it changes nothing.</div></li>
+    <li>Also \(0' + 0 = 0 + 0' = 0\). <div class="why">Swap the order, then use that \(0'\) is a zero vector.</div></li>
+    <li>So \(0' = 0\). <div class="why">Both equal \(0' + 0\).</div></li>
+    <li>Let \(w\) and \(w'\) both be negatives of \(v\). Then \(w = w + 0 = w + (v + w') = (w + v) + w' = 0 + w' = w'\). <div class="why">Insert \(0 = v + w'\), regroup, and use \(w + v = 0\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If there were two zero vectors, add them. Since the first is a zero, the sum is the second. Since the second is a zero, the sum is the first. So they're the same. For negatives: start with one negative, add zero written as \(v\) plus the other negative, regroup. The first negative cancels \(v\), and you're left with the other negative."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.2(1)–(2).) \(0v = 0\), \(c\,0 = 0\) and \((-1)v = -v\).</p></div>
+  <div class="proof-strategy">Write zero as \(0 + 0\), distribute, and cancel. Then show \((-1)v\) does the job of a negative.</div>
+  <ol class="proof-steps">
+    <li>\(0v = (0 + 0)v = 0v + 0v\). <div class="why">The number 0 equals \(0 + 0\). Then use \((c + d)v = cv + dv\).</div></li>
+    <li>Add \(-(0v)\) to both sides: \(0 = 0v\). <div class="why">On the left, \(0v + (-(0v)) = 0\). On the right, one copy of \(0v\) cancels.</div></li>
+    <li>In the same way, \(c\,0 = c(0 + 0) = c\,0 + c\,0\), so \(c\,0 = 0\). <div class="why">Same trick, with the zero <em>vector</em> and the other distributive law.</div></li>
+    <li>\(v + (-1)v = 1v + (-1)v = (1 + (-1))v = 0v = 0\). <div class="why">Use \(1v = v\), distribute, then step 2.</div></li>
+    <li>So \((-1)v\) is a negative of \(v\). By uniqueness (P1.1), \((-1)v = -v\). <div class="why">Anything that cancels \(v\) is <em>the</em> negative.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Zero times \(v\) equals zero plus zero, times \(v\), which distributes to two copies of zero times \(v\). Cancel one copy and you get the zero vector. The same works for a scalar times the zero vector. For minus one times \(v\): add it to \(v\), use one times \(v\) is \(v\), and distribute. You get zero times \(v\), which is zero. So minus one times \(v\) cancels \(v\), and negatives are unique."</p></details>
+</div>
+
+<div class="proof" id="P1-3">
+  <div class="proof-claim"><p><span class="proof-id">P1.3</span> (Theorem 1.2(3).) If \(cv = 0\), then \(c = 0\) or \(v = 0\).</p></div>
+  <div class="proof-strategy">If \(c\ne0\), undo the scaling by multiplying by \(1/c\).</div>
+  <ol class="proof-steps">
+    <li>If \(c = 0\) we are done. So suppose \(c\ne0\). <div class="why">Then \(1/c\) exists.</div></li>
+    <li>\(v = 1v = \big(\tfrac1c\,c\big)v = \tfrac1c(cv) = \tfrac1c\,0 = 0\). <div class="why">Use \(1v = v\), then \(c(dv) = (cd)v\), then \(cv = 0\), then P1.2.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If the scalar is zero, there's nothing to show. Otherwise multiply both sides by one over \(c\). The left side becomes one times \(v\), which is \(v\). The right side is one over \(c\) times the zero vector, which is zero. So \(v\) is zero."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> A strange but genuine vector space</h4>
+  <p>Let \(V\) be the positive real numbers. Define "addition" as \(x\oplus y = xy\) and "scaling" as \(c\odot x = x^c\).</p>
+  <ol>
+    <li>First, try the operations. \(2\oplus3 = 6\) and \(3\odot2 = 2^3 = 8\). Both results are positive, so they stay in \(V\).</li>
+    <li>Find the zero vector: we need \(x\oplus z = xz = x\) for all \(x\). So the zero vector is the number 1.</li>
+    <li>Find negatives: \(x\oplus y = 1\) means \(y = 1/x\). For example, the negative of 4 is \(1/4 = 0.25\).</li>
+    <li>Test one distributive law with numbers. \(2\odot(3\oplus5) = 15^2 = 225\). Also \((2\odot3)\oplus(2\odot5) = 9\cdot25 = 225\). In general \((xy)^c = x^cy^c\).</li>
+    <li>The other laws are exponent rules: \(x^{c+d} = x^cx^d\), \((x^d)^c = x^{cd}\) and \(x^1 = x\). So every axiom holds.</li>
+  </ol>
+  <p>The lesson: the axioms care about how the operations behave, not about what they look like.</p>
+</div>
+
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> One broken axiom is enough</h4>
+  <p>On \(\mathbb R^2\), keep ordinary addition but define \(c\odot(x, y) = (cx, 0)\).</p>
+  <ol>
+    <li>Most axioms survive. For example, \(c\odot(u + v) = c\odot u + c\odot v\) still holds, since both sides are \((c(u_1 + v_1), 0)\).</li>
+    <li>Now test \(1\odot v = v\) with \(v = (3, 4)\). We get \(1\odot(3, 4) = (3, 0)\), which is not \((3, 4)\).</li>
+  </ol>
+  <p>So this is not a vector space. To show a set is <em>not</em> a vector space, one concrete failure of one axiom is all you need.</p>
+</div>
+
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> The zero vector need not be the origin</h4>
+  <p>On \(\mathbb R^2\), define \(u\oplus v = u + v - (1, 1)\) and \(c\odot u = c(u - (1, 1)) + (1, 1)\). This is ordinary \(\mathbb R^2\) with the origin moved to \((1, 1)\).</p>
+  <ol>
+    <li>Try an addition: \((2, 5)\oplus(0, 3) = (2, 8) - (1, 1) = (1, 7)\).</li>
+    <li>Find the zero vector: \(u\oplus z = u\) needs \(z - (1, 1) = 0\). So the zero vector is \((1, 1)\). As a check, \(0\odot(2, 5) = (1, 1)\), as Theorem 1.2 predicts.</li>
+    <li>Find a negative: the negative of \((4, -2)\) is \((-2, 4)\), since their \(\oplus\)-sum is \((1, 1)\).</li>
+    <li>Try a scaling: \(3\odot(4, 0)\). Subtract the new origin to get \((3, -1)\), triple it to get \((9, -3)\), then add \((1, 1)\) back. The result is \((10, -2)\).</li>
+  </ol>
+  <p>Keep this in mind for §3. A line that misses the origin <em>can</em> be made into a vector space with new operations. But with the usual operations of \(\mathbb R^2\), it is not a subspace.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · Vector spaces">
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>In the positive reals with \(x\oplus y = xy\) and \(c\odot x = x^c\), which number is the zero vector?</p>
+    <div class="explain">\(x\cdot1 = x\) for every \(x\), so 1 plays the role of zero.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0.2" data-tol="0.001">
+    <p>Same space. What is the negative of 5?</p>
+    <div class="explain">\(5\oplus y = 5y = 1\) gives \(y = 1/5 = 0.2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="9" data-tol="0.001">
+    <p>Same space. What is \(2\odot3\)?</p>
+    <div class="explain">\(c\odot x = x^c\), so \(2\odot3 = 3^2 = 9\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which fact is a <em>consequence</em> of the axioms rather than one of them?</p>
+    <ol class="opts"><li>\(u + v = v + u\)</li><li>\(0v = 0\)</li><li>\(1v = v\)</li><li>\(c(u + v) = cu + cv\)</li></ol>
+    <div class="explain">\(0v = 0\) is proved in P1.2 from the distributive law and cancellation.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>On \(\mathbb R^2\) with \(c\odot(x, y) = (cx, 0)\), which axiom fails?</p>
+    <ol class="opts"><li>\(u + v = v + u\)</li><li>there is a zero vector</li><li>\(c(u + v) = cu + cv\)</li><li>\(1v = v\)</li></ol>
+    <div class="explain">\(1\odot(3, 4) = (3, 0)\ne(3, 4)\) (E1.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>With the usual operations, is the set of invertible \(2\times2\) matrices a vector space?</p>
+    <ol class="opts"><li>Yes</li><li>Yes, because inverses exist</li><li>No: the zero matrix is not invertible, and \(I + (-I)\) is the zero matrix</li><li>No: matrix addition is not commutative</li></ol>
+    <div class="explain">The sum of two invertible matrices can be the zero matrix, which is not in the set.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Prove that a vector space has only one zero vector.</summary>
+    <p class="outline">Outline</p><ul><li>Suppose \(0\) and \(0'\).</li><li>\(0' = 0' + 0 = 0 + 0' = 0\).</li></ul></details></li>
+  <li><details><summary>Prove that \(0v = 0\) and \((-1)v = -v\).</summary>
+    <p class="outline">Outline</p><ul><li>\(0v = (0 + 0)v = 0v + 0v\); cancel.</li><li>\(v + (-1)v = (1 - 1)v = 0v = 0\).</li><li>Negatives are unique.</li></ul></details></li>
+  <li><details><summary>Explain why the positive reals with \(xy\) and \(x^c\) form a vector space.</summary>
+    <p class="outline">Outline</p><ul><li>Results stay positive.</li><li>Zero vector is 1; negative of \(x\) is \(1/x\).</li><li>Distributive laws are exponent rules.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Assuming the zero vector is always \((0, 0, \dots)\). <span class="fix-l">Fix:</span> It is whatever satisfies \(v + 0 = v\) for the given addition (E1.1, E1.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Checking an axiom with one example and calling it proved. <span class="fix-l">Fix:</span> An axiom must hold for <em>all</em> vectors and scalars. One example can only disprove it.</li>
+  <li><span class="wrong-l">Wrong:</span> Forgetting that the operations must stay inside the set. <span class="fix-l">Fix:</span> Check closure first. A sum that leaves the set breaks the definition before any axiom is tested.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · The subspace test">2 · Subspaces and the subspace test <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>Picture a sheet of paper lying flat through the centre of a room. Add two arrows that lie on the sheet, and the result still lies on the sheet. Stretch or flip an arrow on the sheet, and it stays on the sheet. The sheet is a world of its own: a <em>subspace</em> of the room.</p>
+<p>Checking all ten axioms again for the sheet would be a waste. They already hold in the room. What can go wrong is only that an operation <em>leaves</em> the sheet. So the test is short: does the set contain zero, and is it closed under adding and scaling?</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (subspace).</span> A <em>subspace</em> of a vector space \(V\) is a subset \(W\subseteq V\) that is itself a vector space, using the same addition and scalar multiplication as \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a subspace is a part of \(V\) that works as a vector space on its own, with the same operations.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (the subspace test).</span> A subset \(W\subseteq V\) is a subspace exactly when:</p>
+  <ol>
+    <li>\(0\in W\);</li>
+    <li>\(u, w\in W\Rightarrow u + w\in W\) (closed under addition);</li>
+    <li>\(w\in W\) and \(c\) a scalar \(\Rightarrow cw\in W\) (closed under scaling).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> three checks are enough. Zero is in the set, and adding or scaling never takes you out of it.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (one-line version).</span> \(W\) is a subspace exactly when \(W\) is nonempty and \(u + cw\in W\) for all \(u, w\in W\) and every scalar \(c\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> you can check adding and scaling in one go, as long as the set has at least one vector.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (zero sets of linear maps).</span> A map \(T : V\to X\) between vector spaces is <em>linear</em> if \(T(u + cw) = T(u) + cT(w)\). For a linear \(T\), the set \(\{v\in V : T(v) = 0\}\) is a subspace of \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> any set described by "a linear expression equals zero" is a subspace. That covers homogeneous equations, conditions like \(p(3) = 0\), and matrix conditions like \(Ax_0 = 0\).</p>
+</div>
+<div class="callout note">
+  <p class="ttl">Linear maps you will meet often</p>
+  <ul>
+    <li>On \(\mathbb R^n\): \(x\mapsto Ax\), and any single equation \(a_1x_1 + \dots + a_nx_n\).</li>
+    <li>On polynomials or functions: evaluation \(p\mapsto p(a)\), the derivative \(p\mapsto p'\) or \(p\mapsto p'(a)\), and the integral \(f\mapsto\int_a^bf(t)\,dt\).</li>
+    <li>On matrices: \(A\mapsto Ax_0\), the trace \(A\mapsto\operatorname{tr}A\), and \(A\mapsto A - A^T\) (its zero set is the symmetric matrices).</li>
+  </ul>
+  <p>Several conditions at once give the intersection of several subspaces, which is again a subspace (<a href="03-basis-dimension.html#s4">Module 03 §4</a>).</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.1.) The three conditions hold exactly when \(W\) is a subspace.</p></div>
+  <div class="proof-strategy">One direction is immediate. For the other, check that each axiom is either inherited from \(V\) or follows from closure.</div>
+  <ol class="proof-steps">
+    <li>If \(W\) is a subspace, its operations stay in \(W\), and its zero vector is a zero vector of \(V\). <div class="why">\(0_W + 0_W = 0_W\) in \(V\). Adding \(-0_W\) gives \(0_W = 0\). So \(0\in W\).</div></li>
+    <li>Conversely, assume the three conditions. Conditions 2 and 3 say the operations land in \(W\). <div class="why">That is the closure part of the definition.</div></li>
+    <li>The rules \(u + v = v + u\), associativity, both distributive laws, \(c(dv) = (cd)v\) and \(1v = v\) hold in \(W\). <div class="why">They hold for <em>all</em> vectors of \(V\), so in particular for those in \(W\).</div></li>
+    <li>The zero vector is in \(W\) by condition 1. <div class="why">It still satisfies \(w + 0 = w\) for every \(w\in W\).</div></li>
+    <li>For \(w\in W\), the negative \(-w = (-1)w\) lies in \(W\). <div class="why">Theorem 1.2 says \(-w = (-1)w\), and condition 3 keeps it in \(W\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"A subspace must contain zero and keep its operations inside, so the conditions are necessary. Conversely, if zero is in \(W\) and adding and scaling stay inside, check the axioms. All the algebra rules already hold in \(V\), so they hold for vectors of \(W\). Zero is there by assumption. A negative is minus one times the vector, which stays inside by closure under scaling. So \(W\) is a vector space on its own."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorem 2.2.) \(W\) nonempty and closed under \(u + cw\) ⟺ \(W\) is a subspace.</p></div>
+  <div class="proof-strategy">Recover each of the three conditions by choosing \(u\), \(w\) and \(c\) cleverly.</div>
+  <ol class="proof-steps">
+    <li>(⇐ the three conditions) Pick any \(w\in W\). Take \(u = w\) and \(c = -1\): \(w - w = 0\in W\). <div class="why">That is condition 1. It uses that \(W\) has at least one vector.</div></li>
+    <li>Take \(c = 1\): \(u + w\in W\). <div class="why">Condition 2.</div></li>
+    <li>Take \(u = 0\): \(0 + cw = cw\in W\). <div class="why">Condition 3. We already know \(0\in W\).</div></li>
+    <li>(⇒) A subspace contains 0, so it is nonempty. And \(cw\in W\), so \(u + cw\in W\). <div class="why">Apply closure under scaling, then under addition.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If the set is nonempty and closed under 'one vector plus a multiple of another', choose the multiple minus one with the same vector twice. That gives zero. A multiple of one gives closure under adding. Starting from zero gives closure under scaling. The other direction is just applying the two closures one after the other."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.3.) If \(T\) is linear, then \(\{v : T(v) = 0\}\) is a subspace.</p></div>
+  <div class="proof-strategy">Use the one-line test and linearity.</div>
+  <ol class="proof-steps">
+    <li>\(T(0) = T(0 + (-1)0) = T(0) - T(0) = 0\). So \(0\) is in the set, and the set is nonempty. <div class="why">Write \(0 = 0 + (-1)\cdot0\) and apply linearity.</div></li>
+    <li>If \(T(u) = 0\) and \(T(w) = 0\), then \(T(u + cw) = T(u) + cT(w) = 0 + c\cdot0 = 0\). <div class="why">Linearity, then the two assumptions.</div></li>
+    <li>So \(u + cw\) is in the set, and Theorem 2.2 finishes the proof. <div class="why">The set is nonempty and closed under the one-line operation.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"A linear map sends zero to zero, so zero is in the set. Now take two vectors that are sent to zero. One plus a multiple of the other is sent to zero plus a multiple of zero, which is zero. So the set passes the one-line test. Every 'linear expression equals zero' condition gives a subspace this way."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> Polynomials with equal values at \(\pm1\)</h4>
+  <p>Is \(W = \{p\in\mathcal P_3 : p(-1) = p(1)\}\) a subspace of \(\mathcal P_3\)?</p>
+  <ol>
+    <li>Rewrite the condition as "something linear equals zero". Let \(T(p) = p(1) - p(-1)\). Then \(W = \{p : T(p) = 0\}\).</li>
+    <li>Check that \(T\) is linear: \(T(p + cq) = (p + cq)(1) - (p + cq)(-1) = T(p) + cT(q)\). Evaluating a polynomial at a point respects sums and multiples.</li>
+    <li>By Theorem 2.3, \(W\) is a subspace.</li>
+    <li>Check with numbers. \(p = 1 + 2t + t^2 - 2t^3\) has \(p(1) = p(-1) = 2\). \(q = 3 - t + t^3\) has \(q(1) = q(-1) = 3\). Then \(p + 2q = 7 + t^2\), with both values equal to 8.</li>
+  </ol>
+  <p>In coefficients \(p = c_0 + c_1t + c_2t^2 + c_3t^3\), the condition is \(c_1 + c_3 = 0\). <a href="03-basis-dimension.html#s3">Module 03 §3</a> turns this into a basis.</p>
+</div>
+
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> Matrices that send a fixed vector to zero</h4>
+  <p>Fix \(x_0 = (1, -1, 2)\). Is \(W = \{A\in M_{2\times3} : Ax_0 = 0\}\) a subspace?</p>
+  <ol>
+    <li>The map \(T(A) = Ax_0\) is linear, since \((A + cB)x_0 = Ax_0 + cBx_0\). So \(W\) is its zero set, a subspace by Theorem 2.3.</li>
+    <li>Check with two members. \(A = \begin{bmatrix}1 &amp; 1 &amp; 0\\ 2 &amp; 0 &amp; -1\end{bmatrix}\) and \(B = \begin{bmatrix}0 &amp; 2 &amp; 1\\ 3 &amp; 1 &amp; -1\end{bmatrix}\) both give \(Ax_0 = Bx_0 = 0\).</li>
+    <li>Form a combination: \(A + 3B = \begin{bmatrix}1 &amp; 7 &amp; 3\\ 11 &amp; 3 &amp; -4\end{bmatrix}\). It also sends \(x_0\) to \((0, 0)\), as the theorem promised.</li>
+  </ol>
+  <p>Change the condition to \(Ax_0 = (1, 0)\) and it fails at once: the zero matrix gives \((0, 0)\).</p>
+</div>
+
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> Functions with a boundary condition</h4>
+  <p>Is \(W = \{f\in C[0, 1] : f(0) = 2f(1)\}\) a subspace of \(C[0, 1]\)?</p>
+  <ol>
+    <li>Use the one-line test. First, the zero function is in \(W\), since \(0 = 2\cdot0\).</li>
+    <li>Next take \(f, g\in W\) and any \(c\). Then \((f + cg)(0) = f(0) + cg(0) = 2f(1) + 2cg(1) = 2(f + cg)(1)\). So \(f + cg\in W\).</li>
+    <li>Check with numbers. \(f(x) = 2 - x\) has \(f(0) = 2 = 2f(1)\). \(g(x) = 4 - 2x^2\) has \(g(0) = 4 = 2g(1)\). Their sum has values 6 and 3, and \(6 = 2\cdot3\).</li>
+  </ol>
+  <p>The same set with "\(f(0) = 2f(1) + 1\)" is not a subspace: the zero function fails.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · The subspace test">
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Which set is a subspace of \(\mathbb R^3\)?</p>
+    <ol class="opts"><li>\(\{x : x_1 - 4x_3 = 0\}\)</li><li>\(\{x : x_1 - 4x_3 = 2\}\)</li><li>\(\{x : x_1x_3 = 0\}\)</li><li>\(\{x : x_1\ge0\}\)</li></ol>
+    <div class="explain">A homogeneous linear equation is the zero set of a linear map (Theorem 2.3). The others miss zero or fail a closure.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which condition on \(p\in\mathcal P_2\) gives a subspace?</p>
+    <ol class="opts"><li>\(p(3) = 1\)</li><li>\(p(0)\,p(1) = 0\)</li><li>\(p(3) = 0\)</li><li>\(p(0)\ge0\)</li></ol>
+    <div class="explain">\(p\mapsto p(3)\) is linear, so its zero set is a subspace.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>\(W\) is nonempty and closed under \(u + cw\). Why is \(0\in W\)?</p>
+    <ol class="opts"><li>It is assumed</li><li>Take \(u = w\) and \(c = -1\)</li><li>Take \(c = 0\)</li><li>It may not be</li></ol>
+    <div class="explain">\(w + (-1)w = 0\) (P2.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0" data-tol="0.001">
+    <p>For which number \(k\) is \(\{p\in\mathcal P_2 : p(1) = k\}\) a subspace?</p>
+    <div class="explain">The zero polynomial has \(p(1) = 0\), so only \(k = 0\) can work, and it does.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Is \(\{f\in C[0, 6] : f(2) = 3f(5)\}\) a subspace?</p>
+    <ol class="opts"><li>Yes</li><li>No: it misses zero</li><li>No: it is not closed under scaling</li><li>Only if \(f\) is a polynomial</li></ol>
+    <div class="explain">\(f\mapsto f(2) - 3f(5)\) is linear. Its zero set is a subspace.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Is the set of twice-differentiable \(f\) with \(f'' + f = 1\) a subspace?</p>
+    <ol class="opts"><li>Yes, differentiation is linear</li><li>Yes, it contains \(f = 1\)</li><li>Only on a bounded interval</li><li>No: the zero function gives \(0\ne1\)</li></ol>
+    <div class="explain">The right side is not zero, so zero is not a solution.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why are three checks enough to show a subset is a subspace?</summary>
+    <p class="outline">Outline</p><ul><li>The algebra rules are inherited from \(V\).</li><li>Closure keeps the operations inside.</li><li>Zero by assumption; \(-w = (-1)w\) by scaling.</li></ul></details></li>
+  <li><details><summary>Prove the one-line subspace test.</summary>
+    <p class="outline">Outline</p><ul><li>\(u = w\), \(c = -1\) gives zero.</li><li>\(c = 1\) gives sums.</li><li>\(u = 0\) gives multiples.</li></ul></details></li>
+  <li><details><summary>Why is the zero set of a linear map always a subspace? Give two examples.</summary>
+    <p class="outline">Outline</p><ul><li>\(T(0) = 0\).</li><li>\(T(u + cw) = T(u) + cT(w) = 0\).</li><li>Examples: \(Ax = 0\); \(p(3) = 0\); \(Ax_0 = 0\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Checking closure with two specific vectors and concluding "subspace". <span class="fix-l">Fix:</span> Closure must be shown for <em>all</em> members and scalars. Use general \(u, w, c\), or Theorem 2.3.</li>
+  <li><span class="wrong-l">Wrong:</span> Forgetting the zero check, or the "nonempty" part of the one-line test. <span class="fix-l">Fix:</span> The empty set passes both closure checks but is not a subspace.</li>
+  <li><span class="wrong-l">Wrong:</span> Testing scaling only with positive numbers. <span class="fix-l">Fix:</span> Scalars include negatives and fractions. Many failures appear only at \(c = -1\) or \(c = \tfrac12\) (§3).</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · How sets fail">3 · How a set fails to be a subspace <span class="tier">standard · core proofs</span></h2>
+
+<h3>Intuition</h3>
+<p>A car inspection has a short checklist: brakes, lights, tyres. When a car fails, the inspector does not write an essay. They point to the one item that failed, with evidence. Showing a set is <em>not</em> a subspace works the same way. You name the check that fails and give one concrete pair of vectors, or one vector and one number, that breaks it.</p>
+<p>Failures come in a few recurring shapes. A set can be shifted away from the origin. It can be two subspaces glued together. It can point only one way. It can be bounded. It can be made of separated points. Learn the shapes, and the counterexample usually suggests itself.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (quick failure tests).</span> If \(W\) is a subspace of \(V\), then:</p>
+  <ol>
+    <li>\(0\in W\);</li>
+    <li>\(w\in W\Rightarrow -w\in W\);</li>
+    <li>if \(w\in W\) and \(u\notin W\), then \(u + w\notin W\).</li>
+  </ol>
+  <p>So a set that misses 0, or contains some \(w\) but not \(-w\), is not a subspace.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a subspace always holds the origin and is symmetric through it. Adding one of its vectors to an outsider never brings the outsider in.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (shifted sets).</span> Let \(T\) be linear. The set \(\{v : T(v) = b\}\) is a subspace exactly when \(b = 0\). In particular, the solutions of \(Ax = b\) form a subspace exactly when \(b = 0\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> "a linear expression equals a nonzero number" always describes a shifted copy of a subspace, never a subspace itself.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (subspaces of the plane).</span> The only subspaces of \(\mathbb R^2\) are \(\{0\}\), the lines through the origin, and \(\mathbb R^2\) itself.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> in the plane, any other shape (a curve, a region, two lines, a shifted line) fails the test.</p>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Shape</th><th>Typical example</th><th>Check that fails</th><th>Counterexample to look for</th></tr></thead>
+  <tbody>
+    <tr><td>Shifted</td><td>\(x - 2y + z = 4\)</td><td>contains 0</td><td>plug in 0</td></tr>
+    <tr><td>Glued (union)</td><td>\(x^2 = y^2\): two lines</td><td>addition</td><td>one vector from each piece</td></tr>
+    <tr><td>One-sided</td><td>first quadrant; nondecreasing functions</td><td>scaling by \(-1\)</td><td>any nonzero member, times \(-1\)</td></tr>
+    <tr><td>Bounded</td><td>the unit disk</td><td>scaling by a large number</td><td>a member near the edge, times 2</td></tr>
+    <tr><td>Separated points</td><td>integer points \(\mathbb Z^2\)</td><td>scaling by a fraction</td><td>\((1, 0)\) times \(\tfrac12\)</td></tr>
+    <tr><td>Curved</td><td>the parabola \(y = x^2\)</td><td>addition and scaling</td><td>\((1, 1)\) times 2</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Theorem 3.1(2)–(3).) In a subspace, \(-w\in W\) for each \(w\in W\). If \(w\in W\) and \(u\notin W\), then \(u + w\notin W\).</p></div>
+  <div class="proof-strategy">Negatives come from scaling by \(-1\). For the third fact, assume the opposite and subtract.</div>
+  <ol class="proof-steps">
+    <li>\(-w = (-1)w\in W\). <div class="why">Theorem 1.2 and closure under scaling.</div></li>
+    <li>Suppose \(u + w\in W\). Then \(u = (u + w) + (-w)\in W\). <div class="why">Both \(u + w\) and \(-w\) are in \(W\), and \(W\) is closed under addition.</div></li>
+    <li>That contradicts \(u\notin W\). So \(u + w\notin W\). <div class="why">The assumption led to a contradiction.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Negatives are minus one times the vector, so a subspace holds them. If an outsider plus a member landed inside, subtract the member again. You'd get the outsider back inside, which is false. So adding a member to an outsider never brings it in."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Theorem 3.2.) With \(T\) linear, \(\{v : T(v) = b\}\) is a subspace exactly when \(b = 0\).</p></div>
+  <div class="proof-strategy">One direction is Theorem 2.3. For the other, test the zero vector.</div>
+  <ol class="proof-steps">
+    <li>If \(b = 0\), the set is the zero set of \(T\), a subspace. <div class="why">Theorem 2.3.</div></li>
+    <li>If the set is a subspace, it contains 0. So \(T(0) = b\). <div class="why">Theorem 3.1(1).</div></li>
+    <li>But \(T(0) = 0\) for every linear map. So \(b = 0\). <div class="why">Shown in P2.3, step 1.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If the right side is zero, it's the zero set of a linear map, so it's a subspace. If it's a subspace, it holds the zero vector. A linear map sends zero to zero. So the right side must be zero."</p></details>
+</div>
+
+<div class="proof" id="P3-3">
+  <div class="proof-claim"><p><span class="proof-id">P3.3</span> (Theorem 3.3.) The subspaces of \(\mathbb R^2\) are \(\{0\}\), lines through 0, and \(\mathbb R^2\).</p></div>
+  <div class="proof-strategy">Sort by dimension, using <a href="03-basis-dimension.html#s2">Module 03</a>: a subspace of \(\mathbb R^2\) has dimension 0, 1 or 2.</div>
+  <ol class="proof-steps">
+    <li>Let \(W\) be a subspace. Its dimension is at most 2. <div class="why">An independent list in \(\mathbb R^2\) has at most 2 vectors.</div></li>
+    <li>Dimension 0: \(W = \{0\}\). <div class="why">The empty basis spans only 0.</div></li>
+    <li>Dimension 1: \(W = \operatorname{span}\{w\}\) with \(w\ne0\), the line through 0 in direction \(w\). <div class="why">All multiples of one nonzero vector.</div></li>
+    <li>Dimension 2: a basis of \(W\) is 2 independent vectors in \(\mathbb R^2\), so it spans \(\mathbb R^2\). <div class="why">\(n\) independent vectors in an \(n\)-dimensional space form a basis.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"A subspace of the plane has a basis with zero, one or two vectors. Zero vectors gives just the origin. One vector gives all its multiples, a line through the origin. Two independent vectors in the plane already span the whole plane. Nothing else is possible."</p></details>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-subsp"></div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> Shifted sets</h4>
+  <ol>
+    <li>Take \(\{p\in\mathcal P_2 : p(0) = 1\}\). The quickest check is zero: the zero polynomial has \(p(0) = 0\ne1\). So it is not a subspace.</li>
+    <li>Addition fails too, which is worth seeing once. \(p = 1 + t\) and \(q = 1 - t^2\) are members, but \((p + q)(0) = 2\).</li>
+    <li>Now the plane \(x - 2y + z = 4\) in \(\mathbb R^3\). Again, zero gives \(0\ne4\).</li>
+    <li>For a closure failure, \((4, 0, 0)\) and \((0, -2, 0)\) both give 4. Their sum \((4, -2, 0)\) gives 8.</li>
+  </ol>
+  <p>Theorem 3.2 explains the pattern: a linear expression set equal to a nonzero number.</p>
+</div>
+
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> Glued sets</h4>
+  <ol>
+    <li>Take \(\{(x, y) : x^2 = y^2\}\), the two diagonal lines. It contains 0 and is closed under scaling, since \((cx)^2 = (cy)^2\).</li>
+    <li>Addition fails when you take one vector from each line. \((2, 2) + (3, -3) = (5, -1)\), and \(5^2 - (-1)^2 = 24\ne0\).</li>
+    <li>Now the singular \(2\times2\) matrices, those with \(\det A = 0\). Scaling keeps \(\det = 0\), but addition does not.</li>
+    <li>For the counterexample, both \(\begin{bmatrix}1 &amp; 0\\ 0 &amp; 0\end{bmatrix}\) and \(\begin{bmatrix}0 &amp; 0\\ 0 &amp; 1\end{bmatrix}\) have determinant 0. Their sum is \(I\), with determinant 1.</li>
+  </ol>
+  <p>Glued sets usually pass the zero and scaling checks. Attack them with addition, one piece at a time.</p>
+</div>
+
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> One-sided, bounded and separated sets</h4>
+  <ol>
+    <li>Take the nondecreasing functions on \([0, 1]\). Sums and positive multiples stay nondecreasing. But \(f(x) = x\) is a member and \(-f\) is decreasing. Scaling by \(-1\) fails.</li>
+    <li>Next, the unit disk \(x^2 + y^2\le1\). The point \((0.6, 0.8)\) has length 1, so it is inside. Doubling it gives \((1.2, 1.6)\), with length 2. Scaling by 2 fails.</li>
+    <li>Last, the integer points \(\mathbb Z^2\). Sums and negatives of integer points are integer points. But \(\tfrac12(1, 0) = (0.5, 0)\) is not. Scaling by \(\tfrac12\) fails.</li>
+  </ol>
+  <p>Each of these sets contains 0 and survives some checks. Only the right scalar reveals the failure.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · How sets fail">
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>What is the quickest reason that \(\{x\in\mathbb R^3 : x_1 - 2x_2 + x_3 = 4\}\) is not a subspace?</p>
+    <ol class="opts"><li>It does not contain 0</li><li>It is not closed under scaling by 2 only</li><li>It is a plane</li><li>It is unbounded</li></ol>
+    <div class="explain">Zero gives \(0\ne4\). One failed check is enough.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>For \(\{(x, y) : x^2 = y^2\}\), which check fails?</p>
+    <ol class="opts"><li>contains 0</li><li>scaling</li><li>addition</li><li>none: it is a subspace</li></ol>
+    <div class="explain">\((2, 2) + (3, -3) = (5, -1)\) leaves the set.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>For the first quadrant \(\{x_1\ge0, x_2\ge0\}\), which check fails?</p>
+    <ol class="opts"><li>addition</li><li>scaling by a negative number</li><li>contains 0</li><li>scaling by 2</li></ol>
+    <div class="explain">\((1, 0)\) is in it, \(-(1, 0)\) is not.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>For the integer points \(\mathbb Z^2\), which check fails?</p>
+    <ol class="opts"><li>addition</li><li>contains 0</li><li>scaling by \(-1\)</li><li>scaling by a fraction</li></ol>
+    <div class="explain">\(\tfrac12(1, 0)\) is not an integer point.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>Besides the lines through the origin, how many subspaces does \(\mathbb R^2\) have?</p>
+    <div class="explain">Two: \(\{0\}\) and \(\mathbb R^2\) itself (Theorem 3.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>The solutions of \(Ax = b\) form a subspace exactly when…</p>
+    <ol class="opts"><li>\(b = 0\)</li><li>\(A\) is square</li><li>\(A\) is invertible</li><li>the system has a solution</li></ol>
+    <div class="explain">Theorem 3.2.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why can't \(\{v : T(v) = b\}\) be a subspace when \(b\ne0\)?</summary>
+    <p class="outline">Outline</p><ul><li>A subspace contains 0.</li><li>\(T(0) = 0\ne b\).</li></ul></details></li>
+  <li><details><summary>List the failure shapes and the check each one fails.</summary>
+    <p class="outline">Outline</p><ul><li>Shifted: zero.</li><li>Glued: addition.</li><li>One-sided: scaling by \(-1\). Bounded: large scaling. Separated: fractions.</li></ul></details></li>
+  <li><details><summary>Classify the subspaces of \(\mathbb R^2\), and explain why a curve can never be one.</summary>
+    <p class="outline">Outline</p><ul><li>Dimension 0, 1 or 2.</li><li>\(\{0\}\), a line through 0, or \(\mathbb R^2\).</li><li>A curve is none of these.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "It contains 0, so it is a subspace." <span class="fix-l">Fix:</span> Containing 0 is necessary, not sufficient. Glued, one-sided and bounded sets all contain 0.</li>
+  <li><span class="wrong-l">Wrong:</span> Giving a "counterexample" whose vectors are not in the set. <span class="fix-l">Fix:</span> Check that your starting vectors are members. Only then show that the result is not.</li>
+  <li><span class="wrong-l">Wrong:</span> Saying "not closed" without a specific example. <span class="fix-l">Fix:</span> Name the vectors (and scalar), and show the result breaks the defining condition.</li>
+  <li><span class="wrong-l">Wrong:</span> Calling a line a subspace because it is "straight". <span class="fix-l">Fix:</span> It must also pass through the origin (E1.3 and E3.1).</li>
+</ul>
+
+<!-- ===================================================================== Review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+<div class="quiz" data-title="Module 02 review · mixed">
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>In E1.3 (\(\mathbb R^2\) with the origin moved to \((1, 1)\)), what is the first entry of the zero vector?</p>
+    <div class="explain">The zero vector is \((1, 1)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which set is a subspace of \(M_{2\times2}\)?</p>
+    <ol class="opts"><li>matrices with determinant 0</li><li>matrices with \(A(1, 1)^T = 0\)</li><li>invertible matrices</li><li>matrices with all entries \(\ge0\)</li></ol>
+    <div class="explain">\(A\mapsto A(1, 1)^T\) is linear, so its zero set is a subspace.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which pair shows \(\{x\in\mathbb R^2 : x_1\le x_2\}\) is not a subspace?</p>
+    <ol class="opts"><li>\((0, 0)\) and \((1, 1)\)</li><li>\((0, 1)\) and \((0, 2)\)</li><li>\((0, 1)\), scaled by \(-1\)</li><li>\((1, 1)\), scaled by 2</li></ol>
+    <div class="explain">\((0, 1)\) is in the set; \((0, -1)\) has \(0 &gt; -1\), so it is not.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Is \(\{p\in\mathcal P_3 : p(0) = p(2)\}\) a subspace?</p>
+    <ol class="opts"><li>Yes</li><li>No: it misses zero</li><li>No: not closed under addition</li><li>Only for even polynomials</li></ol>
+    <div class="explain">\(p\mapsto p(0) - p(2)\) is linear.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0" data-tol="0.001">
+    <p>For which \(c\) is the line \(3x - y = c\) a subspace of \(\mathbb R^2\)?</p>
+    <div class="explain">Only when it passes through the origin: \(c = 0\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>The union of the \(x\)-axis and the line \(y = 3x\) fails which check?</p>
+    <ol class="opts"><li>contains 0</li><li>scaling</li><li>negatives</li><li>addition</li></ol>
+    <div class="explain">\((4, 0) + (-1, -3) = (3, -3)\) is on neither line.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Is the empty set a subspace?</p>
+    <ol class="opts"><li>Yes, it passes both closure checks</li><li>No: it does not contain 0</li><li>Yes, it is the zero subspace</li><li>Only in \(\mathbb R^1\)</li></ol>
+    <div class="explain">The zero subspace is \(\{0\}\), which has one vector. The empty set has none.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Every subspace of \(\mathbb R^2\) is…</p>
+    <ol class="opts"><li>\(\{0\}\), a line through 0, or \(\mathbb R^2\)</li><li>a line</li><li>a line or a disk</li><li>any set containing 0</li></ol>
+    <div class="explain">Theorem 3.3.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>What is the dimension of a line through the origin in \(\mathbb R^2\)?</p>
+    <div class="explain">It is spanned by one nonzero vector.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Are the polynomials of degree <em>exactly</em> 3 a subspace of \(\mathcal P_3\)?</p>
+    <ol class="opts"><li>Yes</li><li>Yes, if we include zero</li><li>No: \(t^3 + (t - t^3) = t\) has degree 1</li><li>No: scaling fails</li></ol>
+    <div class="explain">Sums can lower the degree, and zero is missing too.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In the positive reals with \(x\oplus y = xy\) and \(c\odot x = x^c\), what is \((-1)\odot x\)?</p>
+    <ol class="opts"><li>\(-x\)</li><li>\(1/x\)</li><li>\(x^2\)</li><li>1</li></ol>
+    <div class="explain">\(x^{-1} = 1/x\), which is the negative of \(x\) in this space, as Theorem 1.2 predicts.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Is \(\{f\in C[0, 1] : f(0) = 0 \text{ and } f(1) = 0\}\) a subspace?</p>
+    <ol class="opts"><li>Yes</li><li>No: it misses zero</li><li>No: sums can fail</li><li>Only for polynomials</li></ol>
+    <div class="explain">Two linear conditions set to zero. The intersection of two subspaces is a subspace.</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the proof's 60-second version and try again.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> Unique zero and negatives</summary>
+    <ul><li>\(0' = 0' + 0 = 0\).</li><li>\(w = w + (v + w') = (w + v) + w' = w'\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> \(0v = 0\) and \((-1)v = -v\)</summary>
+    <ul><li>\(0v = 0v + 0v\); cancel.</li><li>\(v + (-1)v = 0v = 0\); uniqueness.</li></ul></details></li>
+  <li><details><summary><a href="#P1-3">P1.3</a> \(cv = 0\Rightarrow c = 0\) or \(v = 0\)</summary>
+    <ul><li>If \(c\ne0\), multiply by \(1/c\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> Subspace test</summary>
+    <ul><li>Rules inherited.</li><li>Closure; zero; \(-w = (-1)w\).</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> One-line test</summary>
+    <ul><li>\(c = -1\), \(u = w\): zero.</li><li>\(c = 1\): sums. \(u = 0\): multiples.</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> Zero sets of linear maps</summary>
+    <ul><li>\(T(0) = 0\).</li><li>\(T(u + cw) = 0\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> Quick failure tests</summary>
+    <ul><li>\(-w = (-1)w\).</li><li>\(u = (u + w) - w\) would be inside.</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> Shifted sets</summary>
+    <ul><li>\(b = 0\): zero set.</li><li>Subspace ⇒ \(T(0) = b\), but \(T(0) = 0\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-3">P3.3</a> Subspaces of the plane</summary>
+    <ul><li>Dimension 0, 1 or 2.</li><li>Origin, line through 0, whole plane.</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== Practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one on paper before opening the hint.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Scaling the zero vector</h4>
+  <p>Prove from the axioms that \(c\,0 = 0\) for every scalar \(c\).</p>
+  <details><summary>Hint</summary><p>Write \(0 = 0 + 0\) and distribute.</p></details>
+  <details><summary>Answer</summary><p>\(c\,0 = c(0 + 0) = c\,0 + c\,0\). Add \(-(c\,0)\) to both sides to get \(0 = c\,0\).</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> Polynomials through the origin</h4>
+  <p>Show that \(\{p\in\mathcal P_2 : p(0) = 0\}\) is a subspace, and give one nonzero member.</p>
+  <details><summary>Hint</summary><p>\(p\mapsto p(0)\) is linear.</p></details>
+  <details><summary>Answer</summary><p>It is the zero set of the linear map \(p\mapsto p(0)\) (Theorem 2.3). For example, \(t^2 + 2t\) has value 0 at \(t = 0\).</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> A line that misses the origin</h4>
+  <p>Show that the line \(y = 2x + 4\) is not a subspace of \(\mathbb R^2\), in two different ways.</p>
+  <details><summary>Hint</summary><p>Test zero. Then add two points of the line.</p></details>
+  <details><summary>Answer</summary><p>Zero fails: \(0\ne2\cdot0 + 4\). Addition fails: \((2, 8)\) and \((-1, 2)\) are on the line, but their sum \((1, 10)\) is not, since \(2\cdot1 + 4 = 6\).</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Matrices that square to zero</h4>
+  <p>Is \(\{A\in M_{2\times2} : A^2 = 0\}\) a subspace?</p>
+  <details><summary>Hint</summary><p>Try the two matrices with a single 1 off the diagonal.</p></details>
+  <details><summary>Answer</summary><p>No. \(\begin{bmatrix}0 &amp; 1\\ 0 &amp; 0\end{bmatrix}\) and \(\begin{bmatrix}0 &amp; 0\\ 1 &amp; 0\end{bmatrix}\) both square to zero. Their sum squares to \(I\). This is a glued set.</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> Trace zero</h4>
+  <p>Show that the \(n\times n\) matrices with trace 0 form a subspace.</p>
+  <details><summary>Hint</summary><p>Is the trace linear?</p></details>
+  <details><summary>Answer</summary><p>\(\operatorname{tr}(A + cB) = \operatorname{tr}A + c\operatorname{tr}B\), so the trace is linear. The set is its zero set (Theorem 2.3).</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> Equal entries</h4>
+  <p>Show that \(\{x\in\mathbb R^3 : x_1 = x_2 = x_3\}\) is a subspace, and describe it geometrically.</p>
+  <details><summary>Hint</summary><p>Write it as a span.</p></details>
+  <details><summary>Answer</summary><p>It equals \(\operatorname{span}\{(1, 1, 1)\}\), a line through the origin. A span is always a subspace.</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> Functions that never dip below their start</h4>
+  <p>Is \(\{f\in C[0, 1] : f(x)\ge f(0)\ \text{for all } x\}\) a subspace?</p>
+  <details><summary>Hint</summary><p>Which shape is it?</p></details>
+  <details><summary>Answer</summary><p>No. It is one-sided. \(f(x) = x\) is a member, but \(-f\) has \(-x &lt; 0 = -f(0)\) for \(x &gt; 0\). Scaling by \(-1\) fails.</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> An outsider stays outside (proof)</h4>
+  <p>Let \(W\) be a subspace, \(w\in W\) and \(u\notin W\). Prove that \(u + cw\notin W\) for every scalar \(c\).</p>
+  <details><summary>Hint</summary><p>Follow P3.1 with \(cw\) in place of \(w\).</p></details>
+  <details><summary>Answer</summary><p>\(cw\in W\). If \(u + cw\in W\), then \(u = (u + cw) - cw\in W\), a contradiction.</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>
