@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 04 · Linear Maps &amp; Determinants — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/linmap-2d.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="04">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 04</p>
+<h1>Linear Maps &amp; Determinants</h1>
+<p class="lead">A <em>linear map</em> is a rule that respects adding and scaling. Matrices are linear maps, and so are many operations on polynomials, such as taking a derivative. This module shows how to recognise a linear map and how to write it as a matrix. It then finds what a map destroys (its kernel) and what it can produce (its range). Finally it uses the <em>determinant</em>, one number per square matrix, to decide whether a map can be undone, including for whole families of banded matrices.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are four topics, all at the <span class="tier">standard</span> tier. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. §2 and §3 also have an interactive demo. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>What you need from before.</strong></p>
+  <ul>
+    <li>Vector spaces and subspaces, including spaces of polynomials and matrices (<a href="02-vector-spaces.html">Module 02</a>).</li>
+    <li>Span, basis and dimension (<a href="03-basis-dimension.html">Module 03</a>).</li>
+    <li>Solving \(Ax = 0\) by row reduction, and the null space \(\mathcal N(A)\) and column space \(\mathcal C(A)\) of a matrix.</li>
+  </ul>
+  <p><strong>Notation.</strong> \(\mathcal P_d\) is the space of polynomials of degree at most \(d\). \(M_{2\times2}\) is the space of \(2\times2\) matrices. \(e_1, e_2, \dots\) are the standard basis vectors: \(e_j\) has a 1 in place \(j\) and zeros elsewhere.</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · Linear maps & matrices">1 · Linear maps and their matrices <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Think of a currency exchange booth that charges no fee. Change twice as much money, and you get twice as much back. Change two amounts one after the other, or both at once, and you get the same total. A rule with these two habits is called <em>linear</em>.</p>
+<p>Now picture a booth with a fixed fee. It breaks both habits. Changing nothing still costs you the fee, and two small trades cost two fees. That rule is not linear.</p>
+<p>Many operations you know already behave like the fee-free booth. Taking a derivative is one: the derivative of a sum is the sum of the derivatives. Multiplying a vector by a matrix is another. This section gives the exact definition and a quick test.</p>
+<p>It also shows how to turn any linear map into a matrix. Once you pick a basis, every vector becomes a list of numbers, its <em>coordinates</em>. The linear map then becomes ordinary matrix multiplication on those lists. That lets you use matrix tools even for polynomials.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (linear map).</span> Let \(V\) and \(W\) be vector spaces. A map \(T : V\to W\) is <em>linear</em> if, for all \(u, v\in V\) and every scalar \(c\),
+  $$ T(u + v) = T(u) + T(v),\qquad T(cu) = c\,T(u). $$
+  Both rules together are the same as the one-line test \(T(au + bv) = a\,T(u) + b\,T(v)\) for all \(u, v\) and scalars \(a, b\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a linear map respects adding and scaling. You can add or scale before applying it, or after, and you get the same answer.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (basic facts).</span> Let \(T : V\to W\) be linear.</p>
+  <ol>
+    <li>\(T(0) = 0\).</li>
+    <li>If \(v_1,\dots,v_n\) is a basis of \(V\), then \(T(c_1v_1 + \dots + c_nv_n) = c_1T(v_1) + \dots + c_nT(v_n)\). So \(T\) is fixed by the \(n\) values \(T(v_j)\). Conversely, any choice of values \(w_1,\dots,w_n\in W\) gives exactly one linear map with \(T(v_j) = w_j\).</li>
+    <li>Sums, scalar multiples and compositions of linear maps are linear.</li>
+    <li>These building blocks are linear: \(p\mapsto p'\) and \(p\mapsto p''\); multiplying by a fixed function, \(p\mapsto q\,p\); evaluating at a fixed point, \(p\mapsto p(a)\); integrating, \(p\mapsto\int_a^bp\); and \(x\mapsto Ax\) for a fixed matrix \(A\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> a linear map always sends zero to zero. To know a linear map, you only need to know what it does to a basis. Anything built by adding, scaling and chaining linear pieces is linear too.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (matrix of a linear map).</span> Let \(\mathcal B = (v_1,\dots,v_n)\) be a basis of \(V\) and \(\mathcal C\) a basis of \(W\) with \(m\) vectors. Write \([w]_{\mathcal C}\) for the coordinates of \(w\) in \(\mathcal C\). The <em>matrix of \(T\)</em> is the \(m\times n\) matrix \(M\) whose \(j\)-th column is \([T(v_j)]_{\mathcal C}\).</p>
+  <p><span class="ttl">Theorem 1.2.</span> For every \(v\in V\): \([T(v)]_{\mathcal C} = M\,[v]_{\mathcal B}\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> column \(j\) records where the \(j\)-th basis vector goes, written as coordinates. After that, applying \(T\) is the same as multiplying the coordinates by \(M\).</p>
+</div>
+<div class="callout note">
+  <p><span class="ttl">The monomial basis.</span> For \(\mathcal P_d\) we almost always use the basis \(1, t, t^2,\dots,t^d\). The coordinates of a polynomial are then just its coefficients, lowest power first. For example, \(3 - t + 2t^2\) has coordinates \((3, -1, 2)\).</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1, part 1.) If \(T\) is linear, then \(T(0) = 0\). So a map with \(T(0)\ne0\) is not linear.</p></div>
+  <div class="proof-strategy">Write the zero vector as zero times some vector, then use the scaling rule.</div>
+  <ol class="proof-steps">
+    <li>Pick any \(v\in V\). Then \(0 = 0\cdot v\). <div class="why">Zero times any vector is the zero vector.</div></li>
+    <li>\(T(0) = T(0\cdot v) = 0\cdot T(v) = 0\). <div class="why">This is the scaling rule with \(c = 0\).</div></li>
+    <li>So if \(T(0)\ne0\), one of the two rules must fail. <div class="why">This is the fastest way to rule out maps with a constant term, like "add 1".</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Zero is zero times any vector. A linear map lets you pull the scalar out, so \(T\) of zero is zero times \(T(v)\), which is zero. That means the first thing to check on any map is what it does to zero. If you get something nonzero, like a constant added on, the map can't be linear and you're done."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.1, parts 3–4.) Fix polynomials \(q_0, q_1, q_2\). The map \(L(f) = q_2f'' + q_1f' + q_0f\) is linear. If \(\deg q_k\le k\) for each \(k\), then \(L\) sends \(\mathcal P_d\) into \(\mathcal P_d\).</p></div>
+  <div class="proof-strategy">Check the one-line test using the sum and constant-multiple rules for derivatives. For the degree claim, count the degree of each piece.</div>
+  <ol class="proof-steps">
+    <li>\((af + bg)' = af' + bg'\) and \((af + bg)'' = af'' + bg''\). <div class="why">These are the sum and constant-multiple rules of differentiation.</div></li>
+    <li>Multiply by the fixed polynomials: \(q_1(af' + bg') = a\,q_1f' + b\,q_1g'\), and the same for \(q_2\) and \(q_0\). <div class="why">Multiplication distributes over addition, and numbers can move to the front.</div></li>
+    <li>Add the three pieces and group: \(L(af + bg) = a\,L(f) + b\,L(g)\). <div class="why">That is exactly the one-line test from Definition 1.1.</div></li>
+    <li>If \(\deg f\le d\), then \(\deg(q_kf^{(k)})\le k + (d - k) = d\). <div class="why">Each derivative lowers the degree by one, and \(q_k\) raises it by at most \(k\). So the output stays in \(\mathcal P_d\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Differentiating respects sums and constant multiples. Multiplying by a fixed polynomial respects them too. Adding linear pieces gives something linear. So any combination of derivatives with fixed polynomial coefficients is a linear map. To see where it lands, count degrees. The \(k\)-th derivative drops the degree by \(k\). A coefficient of degree at most \(k\) puts it back. So the degree never goes up."</p></details>
+</div>
+
+<div class="proof" id="P1-3">
+  <div class="proof-claim"><p><span class="proof-id">P1.3</span> (Theorem 1.2.) \([T(v)]_{\mathcal C} = M\,[v]_{\mathcal B}\), where column \(j\) of \(M\) is \([T(v_j)]_{\mathcal C}\).</p></div>
+  <div class="proof-strategy">Expand \(v\) in the basis, push it through \(T\), and recognise a matrix–vector product as a combination of columns.</div>
+  <ol class="proof-steps">
+    <li>Write \(v = c_1v_1 + \dots + c_nv_n\), so \([v]_{\mathcal B} = (c_1,\dots,c_n)\). <div class="why">That is what coordinates mean.</div></li>
+    <li>\(T(v) = c_1T(v_1) + \dots + c_nT(v_n)\). <div class="why">Linearity, used \(n\) times.</div></li>
+    <li>Taking coordinates is linear too: \([T(v)]_{\mathcal C} = c_1[T(v_1)]_{\mathcal C} + \dots + c_n[T(v_n)]_{\mathcal C}\). <div class="why">Each vector has exactly one coordinate list, so coordinates of a sum are sums of coordinates.</div></li>
+    <li>The right side is \(c_1\) times column 1 plus … plus \(c_n\) times column \(n\), which is \(M[v]_{\mathcal B}\). <div class="why">A matrix times a vector is the combination of the matrix's columns with the vector's entries as weights.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Write the input as a combination of basis vectors. Linearity says the output is the same combination of the images of the basis vectors. In coordinates, that's the same combination of the columns of \(M\), because each column is the image of one basis vector. And a combination of columns with weights \(c_j\) is exactly \(M\) times the vector of \(c_j\)'s."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> Linear or not? Three maps on \(\mathcal P_2\)</h4>
+  <ol>
+    <li><strong>\(T(p) = p' + 1\).</strong> Start with the zero test. \(T(0) = 0 + 1 = 1\ne0\), so \(T\) is not linear (P1.1).</li>
+    <li><strong>\(T(p) = p(0)\cdot p\).</strong> The zero test passes, since \(T(0) = 0\). So try scaling, with \(p = 1 + t\). Then \(T(p) = 1\cdot(1 + t) = 1 + t\). Doubling first gives \(T(2p) = 2\cdot(2 + 2t) = 4 + 4t\). But \(2T(p) = 2 + 2t\). They differ, so \(T\) is not linear. The input appears twice, so doubling it multiplies the output by four.</li>
+    <li><strong>\(T(p) = p(2)\,t + p'(0)\,t^2\).</strong> Look at the pieces. \(p(2)\) is an evaluation, and \(p'(0)\) is a derivative followed by an evaluation. Both are linear in \(p\). Each is multiplied by a fixed polynomial and the results are added. By Theorem 1.1 (parts 3–4), \(T\) is linear.</li>
+  </ol>
+  <p>A good order of attack: test zero first. Then look for the input multiplied by itself, squared, or inside another function. If neither appears, try to build the map from linear pieces.</p>
+</div>
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> The matrix of a shift</h4>
+  <p>Let \(S(p) = p(t + 1)\) on \(\mathcal P_2\). It replaces \(t\) by \(t + 1\). Use the basis \(1, t, t^2\).</p>
+  <ol>
+    <li>First apply \(S\) to each basis polynomial. \(S(1) = 1\), \(S(t) = t + 1\) and \(S(t^2) = (t + 1)^2 = t^2 + 2t + 1\).</li>
+    <li>Next write each answer's coefficients, lowest power first, as a column:
+    $$ M = \begin{bmatrix}1&amp;1&amp;1\\0&amp;1&amp;2\\0&amp;0&amp;1\end{bmatrix}. $$</li>
+    <li>Now use the matrix on \(p = 3 - t + 2t^2\). Its coordinates are \((3, -1, 2)\), and \(M(3, -1, 2) = (4, 3, 2)\). So \(S(p) = 4 + 3t + 2t^2\).</li>
+    <li>Finally check directly: \(3 - (t + 1) + 2(t + 1)^2 = 4 + 3t + 2t^2\) ✓.</li>
+  </ol>
+</div>
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> A map known only on a basis</h4>
+  <p>A linear map \(T:\mathbb R^2\to\mathbb R^3\) has \(T(1, 1) = (5, -2, 3)\) and \(T(1, -1) = (1, 6, -1)\). Find \(T(4, 2)\) and the matrix of \(T\) in the standard bases.</p>
+  <ol>
+    <li>First write the input in the given basis. \((4, 2) = 3\,(1, 1) + 1\,(1, -1)\).</li>
+    <li>Then use linearity. \(T(4, 2) = 3\,(5, -2, 3) + (1, 6, -1) = (16, 0, 8)\).</li>
+    <li>For the matrix we need \(T(e_1)\) and \(T(e_2)\). Since \(e_1 = \tfrac12[(1, 1) + (1, -1)]\), we get \(T(e_1) = \tfrac12[(5, -2, 3) + (1, 6, -1)] = (3, 2, 1)\). In the same way \(e_2 = \tfrac12[(1, 1) - (1, -1)]\), so \(T(e_2) = (2, -4, 2)\).</li>
+    <li>Put these in as columns and check. The matrix has columns \((3, 2, 1)\) and \((2, -4, 2)\). Multiplying it by \((4, 2)\) gives \((16, 0, 8)\) ✓.</li>
+  </ol>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · Linear maps and their matrices">
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Which map \(\mathcal P_2\to\mathcal P_2\) is linear?</p>
+    <ol class="opts"><li>\(p\mapsto p + t^2\)</li><li>\(p\mapsto p(3)\,t\)</li><li>\(p\mapsto(p')^2\)</li><li>\(p\mapsto p(0)^2\)</li></ol>
+    <div class="explain">Evaluating at 3 is linear, and multiplying the number by the fixed polynomial \(t\) keeps it linear. The first fails the zero test. The last two square the input.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="27" data-tol="0.001">
+    <p>A linear map has \(T(e_1) = (2, 5)\) and \(T(e_2) = (-1, 3)\). What is the second entry of \(T(3, 4)\)?</p>
+    <div class="explain">\(T(3, 4) = 3\,(2, 5) + 4\,(-1, 3) = (2, 27)\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>Is \(T(p) = p' + 4\) linear?</p>
+    <ol class="opts"><li>Yes, because differentiation is linear</li><li>No, because \(T(0) = 4\)</li><li>No, because differentiation is not linear</li><li>Only on \(\mathcal P_1\)</li></ol>
+    <div class="explain">A linear map sends 0 to 0 (P1.1). The added constant breaks that.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="4" data-tol="0.001">
+    <p>Take \(D(p) = p'\) from \(\mathcal P_3\) to \(\mathcal P_2\), with monomial bases. How many columns does its matrix have?</p>
+    <div class="explain">One column per basis vector of the input space \(\mathcal P_3\): \(1, t, t^2, t^3\). So 4 columns, and 3 rows for \(\mathcal P_2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="10" data-tol="0.001">
+    <p>Let \(S(p) = p(t + 1)\). What is the coefficient of \(t\) in \(S(5t^2)\)?</p>
+    <div class="explain">\(5(t + 1)^2 = 5t^2 + 10t + 5\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Column \(j\) of the matrix of \(T\) (bases \(\mathcal B\) and \(\mathcal C\)) is…</p>
+    <ol class="opts"><li>the coordinates of \(T(v_j)\) in \(\mathcal C\)</li><li>the coordinates of \(v_j\) in \(\mathcal B\)</li><li>row \(j\) of the identity</li><li>\(T\) applied to the \(j\)-th vector of \(\mathcal C\)</li></ol>
+    <div class="explain">Column \(j\) records where the \(j\)-th <em>input</em> basis vector goes, written in output coordinates (Definition 1.2).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>How do you test whether a map is linear, and what is the fastest way to show it is not?</summary>
+    <p class="outline">Outline</p><ul><li>Check \(T(au + bv) = aT(u) + bT(v)\).</li><li>Fastest failure: \(T(0)\ne0\).</li><li>Next: look for the input squared or multiplied by itself, and find one concrete counterexample.</li><li>Or build the map from known linear pieces.</li></ul></details></li>
+  <li><details><summary>Why is a linear map fixed by what it does to a basis?</summary>
+    <p class="outline">Outline</p><ul><li>Every vector is a combination of basis vectors.</li><li>Linearity sends that combination to the same combination of images.</li><li>So the images of the basis decide everything.</li></ul></details></li>
+  <li><details><summary>How do you build the matrix of a map between polynomial spaces?</summary>
+    <p class="outline">Outline</p><ul><li>Apply the map to \(1, t, t^2, \dots\).</li><li>Write each result's coefficients, lowest power first, as a column.</li><li>Then coordinates of \(T(p)\) = matrix × coefficients of \(p\) (P1.3).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "\(T(0) = 0\), so \(T\) is linear." <span class="fix-l">Fix:</span> Passing the zero test is necessary, not enough. \(p\mapsto p(0)\,p\) passes it and still fails (E1.1).</li>
+  <li><span class="wrong-l">Wrong:</span> Writing the images of the basis vectors as rows. <span class="fix-l">Fix:</span> They go in as <em>columns</em>. Then the matrix times the coordinates gives the output.</li>
+  <li><span class="wrong-l">Wrong:</span> Switching the coefficient order between columns (highest power first in one, lowest first in another). <span class="fix-l">Fix:</span> Fix one order for the whole problem, usually lowest power first.</li>
+  <li><span class="wrong-l">Wrong:</span> Calling \(f(x) = 2x + 3\) linear because its graph is a straight line. <span class="fix-l">Fix:</span> In linear algebra, \(f(0)\) must be 0. A line with an offset is called <em>affine</em>.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · Kernel, range, rank–nullity">2 · Kernel, range and the rank–nullity theorem <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Picture a lamp straight overhead, casting shadows of objects onto the floor. The floor picture is all you can see after the light does its work. Everything you could ever see there is the <em>range</em>. Now look at the points straight above one spot on the floor. They all cast their shadow onto that same spot. The points whose shadow lands on the origin form a vertical line: that line is the <em>kernel</em>.</p>
+<p>Count dimensions. Space has 3. The floor keeps 2 of them, and the vertical line, which gets crushed, accounts for the last 1. So \(3 = 2 + 1\). That is no accident. Every input dimension either survives into the output or gets crushed to zero. This is the <em>rank–nullity theorem</em>.</p>
+<p>The kernel also tells you when a map loses information. If the kernel holds anything besides 0, two different inputs give the same output. Then you can't tell them apart afterwards.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (kernel and range).</span> For a linear map \(T : V\to W\),
+  $$ \ker T = \{v\in V : T(v) = 0\},\qquad \operatorname{range}T = \{T(v) : v\in V\}. $$
+  The <em>nullity</em> of \(T\) is \(\dim\ker T\). The <em>rank</em> of \(T\) is \(\dim\operatorname{range}T\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the kernel is every input the map crushes to zero. The range is every output the map can actually produce.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (both are subspaces).</span> \(\ker T\) is a subspace of \(V\), and \(\operatorname{range}T\) is a subspace of \(W\). If \(v_1,\dots,v_n\) span \(V\), then \(T(v_1),\dots,T(v_n)\) span \(\operatorname{range}T\).</p>
+  <p><span class="ttl">Theorem 2.2 (one-to-one test).</span> \(T\) is one-to-one (different inputs give different outputs) if and only if \(\ker T = \{0\}\).</p>
+  <p><span class="ttl">Theorem 2.3 (rank–nullity).</span> If \(V\) is finite-dimensional, then
+  $$ \dim V = \dim\ker T + \dim\operatorname{range}T. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the kernel and the range are both "flat" sets through zero. The images of a basis are enough to describe the range. A map loses information exactly when it crushes some nonzero input. And input dimensions are never created or lost: each one is either crushed or kept.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.4 (computing with the matrix).</span> Let \(M\) be the matrix of \(T\) in bases \(\mathcal B\) and \(\mathcal C\). Then \(v\in\ker T\) exactly when \([v]_{\mathcal B}\in\mathcal N(M)\). Also \(\operatorname{rank}T = \operatorname{rank}M\). If columns \(j_1,\dots,j_r\) are the pivot columns of \(M\), then \(T(v_{j_1}),\dots,T(v_{j_r})\) is a basis of \(\operatorname{range}T\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to find a kernel, solve \(Mc = 0\) and turn each solution back into a polynomial (or matrix). To find a range, keep the images of the basis vectors that sit in pivot columns.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.1.) \(\ker T\) is a subspace of \(V\).</p></div>
+  <div class="proof-strategy">Run the subspace test from Module 02: zero, sums, scalar multiples.</div>
+  <ol class="proof-steps">
+    <li>\(0\in\ker T\), because \(T(0) = 0\). <div class="why">P1.1.</div></li>
+    <li>If \(T(u) = 0\) and \(T(v) = 0\), then \(T(u + v) = T(u) + T(v) = 0\). <div class="why">The sum rule, so sums stay in the kernel.</div></li>
+    <li>If \(T(u) = 0\), then \(T(cu) = c\,T(u) = 0\). <div class="why">The scaling rule, so multiples stay in the kernel.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Zero goes to zero, so zero is in the kernel. If two inputs both go to zero, their sum goes to zero plus zero. If one input goes to zero, any multiple of it goes to a multiple of zero. So the kernel passes the subspace test. The same kind of check works for the range."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorem 2.2.) \(T\) is one-to-one if and only if \(\ker T = \{0\}\).</p></div>
+  <div class="proof-strategy">Turn "two inputs with the same output" into "their difference is in the kernel".</div>
+  <ol class="proof-steps">
+    <li>\(T(u) = T(v)\) if and only if \(T(u - v) = 0\), that is, \(u - v\in\ker T\). <div class="why">Linearity: \(T(u) - T(v) = T(u - v)\).</div></li>
+    <li>If \(\ker T = \{0\}\): then \(T(u) = T(v)\) forces \(u - v = 0\), so \(u = v\). <div class="why">So different inputs always give different outputs.</div></li>
+    <li>If \(T\) is one-to-one: \(T(v) = 0 = T(0)\) forces \(v = 0\). So \(\ker T = \{0\}\). <div class="why">Zero is already one input that gives output 0.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Two inputs have the same output exactly when their difference is crushed to zero. So if only zero is crushed, two inputs with the same output must be equal: the map is one-to-one. And if the map is one-to-one, only zero can go to zero, because zero already does."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.3, rank–nullity.) \(\dim V = \dim\ker T + \dim\operatorname{range}T\).</p></div>
+  <div class="proof-strategy">Start from a basis of the kernel and extend it to a basis of \(V\) (<a href="03-basis-dimension.html#s2">Module 03 §2</a>, Theorem 2.5). Then show the images of the <em>added</em> vectors form a basis of the range.</div>
+  <ol class="proof-steps">
+    <li>Let \(u_1,\dots,u_k\) be a basis of \(\ker T\). Extend it to a basis \(u_1,\dots,u_k, w_1,\dots,w_r\) of \(V\). So \(\dim V = k + r\). <div class="why">Every independent list can be extended to a basis.</div></li>
+    <li>The vectors \(T(w_1),\dots,T(w_r)\) span the range. <div class="why">By Theorem 2.1 the images of the whole basis span it, and each \(T(u_i)\) is 0, so it adds nothing.</div></li>
+    <li>They are independent. Suppose \(a_1T(w_1) + \dots + a_rT(w_r) = 0\). Then \(T(a_1w_1 + \dots + a_rw_r) = 0\), so \(a_1w_1 + \dots + a_rw_r\) lies in the kernel. <div class="why">Linearity pulls the combination inside \(T\).</div></li>
+    <li>So \(a_1w_1 + \dots + a_rw_r = b_1u_1 + \dots + b_ku_k\) for some numbers \(b_i\). Moving everything to one side gives a combination of the whole basis equal to 0. So every \(a_j\) (and every \(b_i\)) is 0. <div class="why">The vectors of a basis are independent.</div></li>
+    <li>Hence \(\dim\operatorname{range}T = r = \dim V - \dim\ker T\). <div class="why">We found a basis of the range with \(r\) vectors.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Take a basis of the kernel and extend it to a basis of the whole space with some extra vectors. The kernel vectors go to zero, so the images of the extra vectors span the range. They're also independent. If a combination of the images were zero, the same combination of the extra vectors would be in the kernel. Then it would be a combination of the kernel basis, and the independence of the full basis kills all the coefficients. So the range has as many dimensions as there are extra vectors: total minus kernel."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> A first-order operator on \(\mathcal P_4\)</h4>
+  <p>Let \(L(p) = (t - 2)\,p' - 4p\) on \(\mathcal P_4\). It is linear by P1.2, and it never raises the degree.</p>
+  <ol>
+    <li>First apply \(L\) to each basis monomial. In general \(L(t^k) = (k - 4)\,t^k - 2k\,t^{k-1}\). So:
+      <ul>
+        <li>\(L(1) = -4\) and \(L(t) = -2 - 3t\);</li>
+        <li>\(L(t^2) = -4t - 2t^2\) and \(L(t^3) = -6t^2 - t^3\);</li>
+        <li>\(L(t^4) = -8t^3\).</li>
+      </ul></li>
+    <li>Next put the coefficients in as columns. The last row is all zeros: no output has a \(t^4\) term.
+    $$ M = \begin{bmatrix}-4&amp;-2&amp;0&amp;0&amp;0\\0&amp;-3&amp;-4&amp;0&amp;0\\0&amp;0&amp;-2&amp;-6&amp;0\\0&amp;0&amp;0&amp;-1&amp;-8\\0&amp;0&amp;0&amp;0&amp;0\end{bmatrix} $$</li>
+    <li>Now solve \(Mc = 0\) from the bottom up. Write \(c = (c_0, \dots, c_4)\) and keep \(c_4\) free.
+      <ul>
+        <li>The \(t^3\) row gives \(-c_3 - 8c_4 = 0\), so \(c_3 = -8c_4\).</li>
+        <li>The \(t^2\) row gives \(-2c_2 - 6c_3 = 0\), so \(c_2 = 24c_4\).</li>
+        <li>The \(t\) row gives \(-3c_1 - 4c_2 = 0\), so \(c_1 = -32c_4\).</li>
+        <li>The constant row gives \(-4c_0 - 2c_1 = 0\), so \(c_0 = 16c_4\).</li>
+      </ul></li>
+    <li>Turn the solution back into a polynomial. With \(c_4 = 1\) we get \(16 - 32t + 24t^2 - 8t^3 + t^4\), which is \((t - 2)^4\). So \(\ker L = \operatorname{span}\{(t - 2)^4\}\), and the nullity is 1. As a check, \(L\big((t - 2)^4\big) = 4(t - 2)^4 - 4(t - 2)^4 = 0\) ✓.</li>
+    <li>Get the range from rank–nullity. The rank is \(5 - 1 = 4\). Every output lies in \(\mathcal P_3\), which also has dimension 4. So \(\operatorname{range}L = \mathcal P_3\), with basis \(1, t, t^2, t^3\).</li>
+  </ol>
+</div>
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> A map on matrices: \(C(X) = AX - XA\)</h4>
+  <p>Fix \(A = \begin{bmatrix}1&amp;2\\0&amp;3\end{bmatrix}\) and define \(C : M_{2\times2}\to M_{2\times2}\) by \(C(X) = AX - XA\). It is linear, because matrix products respect sums and scalars.</p>
+  <ol>
+    <li>Write a general input and multiply both ways. With \(X = \begin{bmatrix}x&amp;y\\z&amp;w\end{bmatrix}\):
+    $$ AX = \begin{bmatrix}x + 2z&amp;y + 2w\\3z&amp;3w\end{bmatrix},\qquad XA = \begin{bmatrix}x&amp;2x + 3y\\z&amp;2z + 3w\end{bmatrix}. $$</li>
+    <li>Subtract: \(C(X) = \begin{bmatrix}2z&amp;2w - 2x - 2y\\2z&amp;-2z\end{bmatrix}\).</li>
+    <li>Find the kernel by setting every entry to 0. That gives \(z = 0\) and \(w = x + y\). So
+    $$ X = x\begin{bmatrix}1&amp;0\\0&amp;1\end{bmatrix} + y\begin{bmatrix}0&amp;1\\0&amp;1\end{bmatrix}, $$
+    and those two matrices are a basis of \(\ker C\). The nullity is 2. (\(A\) itself is in the kernel, since \(A = I + 2\begin{bmatrix}0&amp;1\\0&amp;1\end{bmatrix}\). Every matrix commutes with itself.)</li>
+    <li>Read off the range from the output's shape. Every output is \(z\begin{bmatrix}2&amp;0\\2&amp;-2\end{bmatrix} + s\begin{bmatrix}0&amp;1\\0&amp;0\end{bmatrix}\), where \(s = 2w - 2x - 2y\) can be any number. So \(\begin{bmatrix}1&amp;0\\1&amp;-1\end{bmatrix}\) and \(\begin{bmatrix}0&amp;1\\0&amp;0\end{bmatrix}\) are a basis of the range. The rank is 2.</li>
+    <li>Check with rank–nullity: \(2 + 2 = 4 = \dim M_{2\times2}\) ✓.</li>
+  </ol>
+</div>
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> Value and slope at one point: \(E(p) = (p(2),\ p'(2))\)</h4>
+  <p>\(E\) goes from \(\mathcal P_3\) to \(\mathbb R^2\). It records the value and the slope of \(p\) at \(t = 2\).</p>
+  <ol>
+    <li>First build the matrix. \(E(1) = (1, 0)\), \(E(t) = (2, 1)\), \(E(t^2) = (4, 4)\) and \(E(t^3) = (8, 12)\). So \(M = \begin{bmatrix}1&amp;2&amp;4&amp;8\\0&amp;1&amp;4&amp;12\end{bmatrix}\).</li>
+    <li>Find the rank. The first two columns are independent, so the rank is 2. The range is all of \(\mathbb R^2\).</li>
+    <li>Use rank–nullity for the size of the kernel: \(4 - 2 = 2\).</li>
+    <li>Find the kernel by thinking about roots, not row reduction. \(p(2) = 0\) and \(p'(2) = 0\) say that 2 is a double root, so \((t - 2)^2\) divides \(p\). In \(\mathcal P_3\) that means \(p = (t - 2)^2(a + bt)\).</li>
+    <li>So a basis of \(\ker E\) is \((t - 2)^2 = 4 - 4t + t^2\) and \(t(t - 2)^2 = 4t - 4t^2 + t^3\). They have different degrees, so they are independent, and there are 2 of them, as predicted ✓.</li>
+  </ol>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-linmap" data-mode="kr"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · Kernel, range, rank–nullity">
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>A linear map \(T:\mathcal P_4\to\mathbb R^3\) has range all of \(\mathbb R^3\). What is \(\dim\ker T\)?</p>
+    <div class="explain">\(\dim\mathcal P_4 = 5\), and the rank is 3. So the nullity is \(5 - 3 = 2\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>Let \(D(p) = p'\) on \(\mathcal P_5\). What is the rank of \(D\)?</p>
+    <div class="explain">The kernel is the constants (dimension 1). \(\dim\mathcal P_5 = 6\), so the rank is \(6 - 1 = 5\). The range is \(\mathcal P_4\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Which is a basis of the kernel of \(p\mapsto p(1)\) on \(\mathcal P_2\)?</p>
+    <ol class="opts"><li>\(t - 1,\ t^2 - 1\)</li><li>\(1,\ t\)</li><li>\(t - 1\) only</li><li>\(t,\ t^2\)</li></ol>
+    <div class="explain">Both vanish at 1 and are independent. The rank is 1, so the nullity is \(3 - 1 = 2\): two vectors are needed.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>A linear map \(T\) is one-to-one exactly when…</p>
+    <ol class="opts"><li>\(\ker T = \{0\}\)</li><li>\(\operatorname{range}T = W\)</li><li>\(\dim V = \dim W\)</li><li>\(T(0) = 0\)</li></ol>
+    <div class="explain">P2.2. The last option is true for every linear map.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>A \(3\times5\) matrix has rank 3. What is the dimension of its null space?</p>
+    <div class="explain">The map goes from \(\mathbb R^5\), so the nullity is \(5 - 3 = 2\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Can a linear map \(\mathbb R^4\to\mathbb R^6\) have range all of \(\mathbb R^6\)?</p>
+    <ol class="opts"><li>No: the range has dimension at most 4</li><li>Yes, if it is one-to-one</li><li>Yes, always</li><li>Only if the kernel is nonzero</li></ol>
+    <div class="explain">Rank = 4 − nullity ≤ 4 &lt; 6.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>In plain words, what are the kernel and the range, and why are they subspaces?</summary>
+    <p class="outline">Outline</p><ul><li>Kernel: inputs crushed to 0. Range: outputs you can reach.</li><li>Both pass the subspace test because \(T\) respects sums and scalars (P2.1).</li></ul></details></li>
+  <li><details><summary>Prove the rank–nullity theorem.</summary>
+    <p class="outline">Outline</p><ul><li>Basis of the kernel, extended to a basis of \(V\).</li><li>Images of the extra vectors span the range.</li><li>They are independent: a dependence would put a combination in the kernel.</li><li>Count: \(\dim V = k + r\).</li></ul></details></li>
+  <li><details><summary>Give a recipe for the kernel and range of a map on polynomials.</summary>
+    <p class="outline">Outline</p><ul><li>Build the matrix on \(1, t, t^2, \dots\).</li><li>Kernel: solve \(Mc = 0\), turn each solution back into a polynomial.</li><li>Range: images of the pivot-column basis vectors.</li><li>Check: nullity + rank = \(\dim V\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Giving the kernel as coefficient vectors and stopping there. <span class="fix-l">Fix:</span> Turn each solution back into the object of the space: \((16, -32, 24, -8, 1)\) means the polynomial \((t - 2)^4\).</li>
+  <li><span class="wrong-l">Wrong:</span> Taking a basis of the range from the columns of the <em>reduced</em> matrix. <span class="fix-l">Fix:</span> Row operations change the column space. Use the pivot <em>positions</em>, then take the images \(T(v_j)\) from the original columns.</li>
+  <li><span class="wrong-l">Wrong:</span> Assuming the range is the whole target space. <span class="fix-l">Fix:</span> Check the rank. In E2.1 the target is \(\mathcal P_4\), but the range is only \(\mathcal P_3\).</li>
+  <li><span class="wrong-l">Wrong:</span> Using the dimension of the target space in rank–nullity. <span class="fix-l">Fix:</span> It is \(\dim\) of the <em>input</em> space that splits into nullity plus rank.</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · Determinants">3 · Determinants and invertibility <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Draw a 1-by-1 square on a rubber sheet. Now let a \(2\times2\) matrix stretch the sheet. The square becomes a parallelogram. The <em>determinant</em> is the area of that parallelogram, with a sign. The sign is negative when the sheet has been flipped over, like a pancake. In three dimensions, the determinant is the volume of the slanted box that the unit cube becomes.</p>
+<p>Every other region scales by the same factor. A shape of area 3 comes out with area \(3\,|\det A|\).</p>
+<p>If the determinant is 0, the square has been squashed flat onto a line or a point. Then different inputs land on the same output, and you cannot undo the map. So "\(\det A\ne0\)" is exactly the test for whether \(A\) is invertible.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (determinant by cofactor expansion).</span> For a \(1\times1\) matrix, \(\det[a] = a\). For an \(n\times n\) matrix \(A\), let \(A_{ij}\) be the <em>minor</em>: the matrix left after deleting row \(i\) and column \(j\). The <em>cofactor</em> is \(C_{ij} = (-1)^{i+j}\det A_{ij}\). Then
+  $$ \det A = a_{11}C_{11} + a_{12}C_{12} + \dots + a_{1n}C_{1n}. $$
+  For \(2\times2\) this gives \(\det\begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix} = ad - bc\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a big determinant is built from smaller ones. Walk along one row. Multiply each entry by the determinant of what is left when you cross out its row and column. The signs follow a checkerboard: \(+, -, +, \dots\)</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (expand anywhere).</span> Expanding along <em>any</em> row or <em>any</em> column, with the checkerboard signs \((-1)^{i+j}\), gives the same number.</p>
+  <p><span class="ttl">Theorem 3.2 (rules).</span></p>
+  <ul>
+    <li>Swapping two rows changes the sign of the determinant.</li>
+    <li>Multiplying one row by \(c\) multiplies the determinant by \(c\). So \(\det(cA) = c^n\det A\) for an \(n\times n\) matrix.</li>
+    <li>Adding a multiple of one row to another row does not change the determinant.</li>
+    <li>For a triangular matrix, the determinant is the product of the diagonal entries.</li>
+    <li>\(\det(AB) = \det A\,\det B\) and \(\det A^T = \det A\). If \(A\) is invertible, \(\det(A^{-1}) = 1/\det A\).</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> pick the row or column with the most zeros, since zeros kill terms. Row operations change the determinant in simple, predictable ways. That makes elimination the fast way to compute big determinants.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (invertibility test).</span> For a square matrix \(A\), these say the same thing:</p>
+  <ul>
+    <li>\(\det A\ne0\);</li>
+    <li>\(A\) is invertible;</li>
+    <li>\(Ax = 0\) only for \(x = 0\);</li>
+    <li>the columns of \(A\) are independent.</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> a nonzero determinant means nothing gets squashed, so the map can be undone. A zero determinant means some nonzero input is sent to 0.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Theorem 3.2, triangular case.) If \(U\) is upper triangular, then \(\det U = u_{11}u_{22}\cdots u_{nn}\).</p></div>
+  <div class="proof-strategy">Use induction on \(n\), expanding down the first column, which has only one nonzero entry.</div>
+  <ol class="proof-steps">
+    <li>For \(n = 1\), \(\det[u_{11}] = u_{11}\). <div class="why">That is the definition.</div></li>
+    <li>For \(n &gt; 1\), the first column of \(U\) is \((u_{11}, 0, \dots, 0)\). Expanding down it leaves one term: \(u_{11}\det U_{11}\). <div class="why">Every other entry in that column is 0, so its term vanishes. The sign at position \((1, 1)\) is \(+\).</div></li>
+    <li>\(U_{11}\) (cross out row 1 and column 1) is upper triangular of size \(n - 1\), with diagonal \(u_{22},\dots,u_{nn}\). <div class="why">Deleting the first row and column keeps the triangular shape.</div></li>
+    <li>By induction \(\det U_{11} = u_{22}\cdots u_{nn}\), so \(\det U = u_{11}u_{22}\cdots u_{nn}\). <div class="why">The smaller case is assumed true, so the claim passes from size \(n - 1\) to size \(n\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"An upper triangular matrix has zeros under the diagonal. Expand down the first column: only the top entry survives, times the determinant of the smaller triangular matrix left over. Repeat. Each step peels off one diagonal entry, so the determinant is the product of the diagonal."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Theorem 3.3.) A square matrix \(A\) is invertible if and only if \(\det A\ne0\).</p></div>
+  <div class="proof-strategy">Row-reduce \(A\) to a triangular matrix \(U\), and track what the row operations do to the determinant.</div>
+  <ol class="proof-steps">
+    <li>Reduce \(A\) to an upper triangular \(U\) using only row swaps and "add a multiple of one row to another". <div class="why">Gaussian elimination never needs anything else.</div></li>
+    <li>Then \(\det U = \pm\det A\). <div class="why">Each swap flips the sign, and each addition changes nothing (Theorem 3.2).</div></li>
+    <li>\(\det U = u_{11}\cdots u_{nn}\). <div class="why">P3.1.</div></li>
+    <li>\(A\) is invertible exactly when every diagonal entry of \(U\) is nonzero. <div class="why">A zero on the diagonal of the echelon form means a column without a pivot. That gives a free variable, so \(Ax = 0\) has a nonzero solution.</div></li>
+    <li>Putting it together: \(A\) invertible ⇔ all \(u_{ii}\ne0\) ⇔ \(\det U\ne0\) ⇔ \(\det A\ne0\). <div class="why">A product of numbers is nonzero exactly when every factor is nonzero.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Row-reduce the matrix to triangular form using swaps and row additions. Swaps flip the sign of the determinant, and additions don't change it. So the triangular matrix has the same determinant up to sign. Its determinant is the product of its diagonal, the pivots. The matrix is invertible exactly when there's a pivot in every column, so exactly when that product is nonzero."</p></details>
+</div>
+
+<div class="proof" id="P3-3">
+  <div class="proof-claim"><p><span class="proof-id">P3.3</span> (Theorem 3.2.) For an \(n\times n\) matrix, \(\det(cA) = c^n\det A\). If \(A\) is invertible, \(\det(A^{-1}) = 1/\det A\).</p></div>
+  <div class="proof-strategy">Scaling the whole matrix scales each of its \(n\) rows. For the inverse, use the product rule on \(AA^{-1} = I\).</div>
+  <ol class="proof-steps">
+    <li>\(cA\) is \(A\) with each of its \(n\) rows multiplied by \(c\). <div class="why">Scaling a matrix scales every entry, row by row.</div></li>
+    <li>Each row scaling multiplies the determinant by \(c\), so the total factor is \(c^n\). <div class="why">Theorem 3.2, applied \(n\) times.</div></li>
+    <li>\(\det A\,\det(A^{-1}) = \det(AA^{-1}) = \det I = 1\). So \(\det(A^{-1}) = 1/\det A\). <div class="why">The product rule, and the identity is triangular with ones on its diagonal.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Multiplying a matrix by \(c\) multiplies every row by \(c\), and each row brings one factor of \(c\). With \(n\) rows you get \(c\) to the \(n\), not just \(c\). For the inverse: the determinant of a product is the product of determinants, and \(A\) times its inverse is the identity, whose determinant is 1. So the two determinants multiply to 1."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> Choose the best column</h4>
+  <p>\(A = \begin{bmatrix}3&amp;0&amp;2\\-1&amp;4&amp;5\\2&amp;0&amp;-3\end{bmatrix}\).</p>
+  <ol>
+    <li>First look for zeros. Column 2 has two of them, so expand down column 2. Only the middle entry, 4, survives.</li>
+    <li>Find its sign and minor. The sign at position \((2, 2)\) is \((-1)^{2+2} = +\). Crossing out row 2 and column 2 leaves \(\begin{bmatrix}3&amp;2\\2&amp;-3\end{bmatrix}\), with determinant \(3(-3) - 2\cdot2 = -13\).</li>
+    <li>Multiply: \(\det A = 4\cdot(-13) = -52\). It is not zero, so \(A\) is invertible.</li>
+  </ol>
+</div>
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> A \(4\times4\) determinant by elimination</h4>
+  <p>\(A = \begin{bmatrix}2&amp;-1&amp;3&amp;5\\6&amp;-6&amp;13&amp;17\\-4&amp;-4&amp;6&amp;-12\\8&amp;-1&amp;20&amp;5\end{bmatrix}\). We only add multiples of one row to another, so the determinant never changes.</p>
+  <ol>
+    <li>Clear column 1 below the first pivot. Do \(R_2 - 3R_1\), \(R_3 + 2R_1\) and \(R_4 - 4R_1\). The new rows 2–4 are \((0, -3, 4, 2)\), \((0, -6, 12, -2)\) and \((0, 3, 8, -15)\).</li>
+    <li>Clear column 2 below the second pivot, \(-3\). Do \(R_3 - 2R_2\) and \(R_4 + R_2\). The new rows 3–4 are \((0, 0, 4, -6)\) and \((0, 0, 12, -13)\).</li>
+    <li>Clear column 3. Do \(R_4 - 3R_3\), which gives \((0, 0, 0, 5)\).</li>
+    <li>The matrix is now triangular, with diagonal \(2, -3, 4, 5\). We made no swaps, so \(\det A = 2\cdot(-3)\cdot4\cdot5 = -120\).</li>
+  </ol>
+  <p>Cofactor expansion of a \(4\times4\) matrix can need 24 products of four entries. Elimination took six row operations.</p>
+</div>
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> For which \(k\) is the matrix invertible?</h4>
+  <p>\(B(k) = \begin{bmatrix}1&amp;2&amp;k\\0&amp;k&amp;3\\2&amp;k&amp;1\end{bmatrix}\).</p>
+  <ol>
+    <li>Expand along row 1, keeping \(k\) as a letter:
+    $$ \det B = 1\,(k\cdot1 - 3\cdot k) - 2\,(0\cdot1 - 3\cdot2) + k\,(0\cdot k - k\cdot2). $$</li>
+    <li>Simplify each bracket and collect terms: \(\det B = -2k + 12 - 2k^2\).</li>
+    <li>Factor it to see the zeros: \(\det B = -2(k^2 + k - 6) = -2(k + 3)(k - 2)\).</li>
+    <li>So \(B(k)\) is singular exactly when \(k = -3\) or \(k = 2\). For every other \(k\) it is invertible. Quick check at \(k = 0\): the formula gives 12, and so does the expansion.</li>
+  </ol>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-linmap" data-mode="area"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · Determinants">
+  <div class="q" data-type="num" data-answer="14" data-tol="0.001">
+    <p>What is \(\det\begin{bmatrix}4&amp;-1\\6&amp;2\end{bmatrix}\)?</p>
+    <div class="explain">\(4\cdot2 - (-1)\cdot6 = 8 + 6 = 14\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-30" data-tol="0.001">
+    <p>What is \(\det\begin{bmatrix}2&amp;7&amp;-1\\0&amp;-3&amp;4\\0&amp;0&amp;5\end{bmatrix}\)?</p>
+    <div class="explain">It is triangular, so multiply the diagonal: \(2\cdot(-3)\cdot5 = -30\) (P3.1).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="40" data-tol="0.001">
+    <p>A \(3\times3\) matrix has \(\det A = 5\). What is \(\det(2A)\)?</p>
+    <div class="explain">Each of the 3 rows is doubled: \(2^3\cdot5 = 40\) (P3.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>What does swapping two rows do to the determinant?</p>
+    <ol class="opts"><li>Nothing</li><li>It changes the sign</li><li>It doubles it</li><li>It makes it 0</li></ol>
+    <div class="explain">A swap flips the orientation, so the sign changes (Theorem 3.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-12" data-tol="0.001">
+    <p>\(\det A = 4\) and \(\det B = -3\) (same size). What is \(\det(AB)\)?</p>
+    <div class="explain">\(\det(AB) = \det A\,\det B = -12\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>If \(\det A = 0\), then…</p>
+    <ol class="opts"><li>\(Ax = 0\) has a nonzero solution</li><li>\(A\) has a zero row</li><li>\(A\) is the zero matrix</li><li>\(A\) has a zero entry</li></ol>
+    <div class="explain">Theorem 3.3. The matrix in the demo's rank-one preset has no zero entries but still has determinant 0.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>What does the determinant of a \(2\times2\) matrix measure, and what does its sign mean?</summary>
+    <p class="outline">Outline</p><ul><li>The signed area of the image of the unit square.</li><li>Every area is scaled by \(|\det A|\).</li><li>Negative: the plane is flipped. Zero: squashed flat.</li></ul></details></li>
+  <li><details><summary>Why is elimination the efficient way to compute a big determinant?</summary>
+    <p class="outline">Outline</p><ul><li>Row additions don't change it; swaps only flip the sign.</li><li>A triangular determinant is the product of the diagonal (P3.1).</li><li>Cofactor expansion grows like \(n!\) terms.</li></ul></details></li>
+  <li><details><summary>Prove that \(A\) is invertible exactly when \(\det A\ne0\).</summary>
+    <p class="outline">Outline</p><ul><li>Reduce to triangular \(U\): \(\det U = \pm\det A\).</li><li>\(\det U\) = product of pivots.</li><li>Invertible ⇔ a pivot in every column ⇔ product nonzero.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Forgetting the checkerboard signs in a cofactor expansion. <span class="fix-l">Fix:</span> The sign at position \((i, j)\) is \((-1)^{i+j}\). Position \((1, 2)\) is negative, and so is \((2, 1)\).</li>
+  <li><span class="wrong-l">Wrong:</span> \(\det(A + B) = \det A + \det B\). <span class="fix-l">Fix:</span> The determinant is <em>not</em> linear in the whole matrix. Only products split: \(\det(AB) = \det A\det B\).</li>
+  <li><span class="wrong-l">Wrong:</span> \(\det(2A) = 2\det A\). <span class="fix-l">Fix:</span> For an \(n\times n\) matrix it is \(2^n\det A\), because every row is doubled.</li>
+  <li><span class="wrong-l">Wrong:</span> Dividing a row by a number during elimination and forgetting to account for it. <span class="fix-l">Fix:</span> Scaling a row scales the determinant. Avoid it, or multiply the factor back in at the end.</li>
+</ul>
+
+<!-- ===================================================================== §4 -->
+<h2 id="s4" data-toc="4 · Banded matrices & recurrences">4 · Determinants of banded matrices: recurrences <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Think of climbing a staircase one or two steps at a time. To count the ways to reach step \(n\), you only need the counts for steps \(n - 1\) and \(n - 2\). You never have to start over from the bottom.</p>
+<p>Some matrices come in families, one for each size \(n\). A <em>tridiagonal</em> matrix has nonzero entries only on the main diagonal and on the two diagonals right next to it. Its determinant behaves like the staircase. Expanding along the last row only reaches back one or two sizes. So each determinant is built from the two before it.</p>
+<p>This turns a hard question into an easy one. "What is the determinant of the \(100\times100\) version?" becomes "what is the 100th term of a simple sequence?" From the sequence you can decide, for every size at once, whether the matrix is invertible.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.1 (tridiagonal matrix and its leading determinants).</span> A tridiagonal matrix of size \(n\) has diagonal entries \(a_1,\dots,a_n\), entries \(b_1,\dots,b_{n-1}\) just above the diagonal, entries \(c_1,\dots,c_{n-1}\) just below it, and zeros everywhere else:
+  $$ T_n = \begin{bmatrix}a_1&amp;b_1&amp;&amp;&amp;\\c_1&amp;a_2&amp;b_2&amp;&amp;\\&amp;\ddots&amp;\ddots&amp;\ddots&amp;\\&amp;&amp;c_{n-2}&amp;a_{n-1}&amp;b_{n-1}\\&amp;&amp;&amp;c_{n-1}&amp;a_n\end{bmatrix}. $$
+  Write \(D_k\) for the determinant of the top-left \(k\times k\) corner, and set \(D_0 = 1\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> only three diagonals are filled in. \(D_k\) is the determinant of the matrix you get by keeping the first \(k\) rows and columns.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (three-term recurrence).</span> \(D_1 = a_1\), and for \(n\ge2\)
+  $$ D_n = a_n\,D_{n-1} - b_{n-1}c_{n-1}\,D_{n-2}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the next determinant is "newest diagonal entry times the last determinant", minus "the two newest off-diagonal entries multiplied together, times the determinant before that".</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.2 (solving a constant-coefficient recurrence).</span> Suppose \(D_n = \alpha D_{n-1} - \beta D_{n-2}\) for all \(n\ge2\). If the <em>characteristic equation</em> \(r^2 - \alpha r + \beta = 0\) has two different roots \(r_1\ne r_2\), then
+  $$ D_n = A\,r_1^{\,n} + B\,r_2^{\,n} $$
+  for numbers \(A, B\) fixed by the two starting values \(D_0\) and \(D_1\). (When the two roots are equal, \(r_1 = r_2 = r\), the form becomes \((A + Bn)\,r^n\).)</p>
+  <p class="plain"><span class="lbl">In plain words:</span> guess that \(D_n = r^n\). The guess works exactly when \(r\) solves the quadratic. Then mix the two solutions so that the first two terms come out right.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.3 (strict diagonal dominance).</span> If every row of a square matrix has \(|a_{ii}| &gt; \sum_{j\ne i}|a_{ij}|\), the matrix is invertible.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> if each diagonal entry outweighs all the other entries in its row put together, nothing can be squashed to zero. This gives invertibility for every size at once, without computing any determinant.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P4-1">
+  <div class="proof-claim"><p><span class="proof-id">P4.1</span> (Theorem 4.1.) \(D_n = a_nD_{n-1} - b_{n-1}c_{n-1}D_{n-2}\).</p></div>
+  <div class="proof-strategy">Expand along the last row, which has only two nonzero entries. One of the two minors needs a second, one-term expansion.</div>
+  <ol class="proof-steps">
+    <li>The last row of \(T_n\) is \((0, \dots, 0, c_{n-1}, a_n)\). Expanding along it gives two terms:
+    $$ D_n = a_n\,(+1)\det M_{n,n} + c_{n-1}\,(-1)^{2n-1}\det M_{n,n-1}. $$ <div class="why">Every other entry in the last row is 0. The signs come from \((-1)^{i+j}\).</div></li>
+    <li>\(M_{n,n}\) (cross out the last row and column) is \(T_{n-1}\), so the first term is \(a_nD_{n-1}\). <div class="why">What remains is the top-left corner of size \(n - 1\).</div></li>
+    <li>In \(M_{n,n-1}\) (cross out the last row and column \(n - 1\)), the last column has a single nonzero entry: \(b_{n-1}\), at the bottom. <div class="why">Column \(n\) of \(T_n\) held only \(b_{n-1}\) and \(a_n\), and the row with \(a_n\) is gone.</div></li>
+    <li>Expand \(M_{n,n-1}\) down that last column: \(\det M_{n,n-1} = b_{n-1}D_{n-2}\). <div class="why">That entry sits in the bottom-right corner, so its sign is \(+\). Crossing out its row and column leaves \(T_{n-2}\).</div></li>
+    <li>The sign \((-1)^{2n-1}\) is \(-1\), so \(D_n = a_nD_{n-1} - c_{n-1}b_{n-1}D_{n-2}\). <div class="why">\(2n - 1\) is always odd.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Expand along the last row. It has only two nonzero entries: the diagonal entry \(a_n\) and the one to its left, \(c_{n-1}\). The diagonal entry multiplies the determinant of the matrix one size smaller. The other entry's minor has a last column with just one nonzero entry, \(b_{n-1}\). Expanding that gives \(b_{n-1}\) times the determinant two sizes smaller. That term comes with a minus sign, because of the checkerboard. So it's \(a_nD_{n-1}\) minus \(b_{n-1}c_{n-1}D_{n-2}\)."</p></details>
+</div>
+
+<div class="proof" id="P4-2">
+  <div class="proof-claim"><p><span class="proof-id">P4.2</span> (Theorem 4.3.) A strictly diagonally dominant matrix is invertible.</p></div>
+  <div class="proof-strategy">Suppose some nonzero \(x\) has \(Ax = 0\), and look at the row where \(x\) has its biggest entry.</div>
+  <ol class="proof-steps">
+    <li>Suppose \(Ax = 0\) with \(x\ne0\). Pick \(i\) with \(|x_i|\) as large as possible, so \(|x_i| &gt; 0\). <div class="why">If no such \(x\) exists, \(A\) is invertible by Theorem 3.3. So we look for a contradiction.</div></li>
+    <li>Row \(i\) of \(Ax = 0\) says \(a_{ii}x_i = -\sum_{j\ne i}a_{ij}x_j\). <div class="why">Move the diagonal term to one side.</div></li>
+    <li>Take sizes: \(|a_{ii}|\,|x_i|\le\sum_{j\ne i}|a_{ij}|\,|x_j|\le\Big(\sum_{j\ne i}|a_{ij}|\Big)|x_i|\). <div class="why">The size of a sum is at most the sum of the sizes, and every \(|x_j|\le|x_i|\).</div></li>
+    <li>Divide by \(|x_i| &gt; 0\): \(|a_{ii}|\le\sum_{j\ne i}|a_{ij}|\). This contradicts strict dominance. <div class="why">So no such \(x\) exists, and \(A\) is invertible.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If the matrix weren't invertible, some nonzero vector would be sent to zero. Look at the biggest entry of that vector, and at the matching row. The diagonal term has to cancel all the others. But the others are at most the off-diagonal sum times the biggest entry. That's strictly smaller than the diagonal term, so they can't cancel it. Contradiction, so the matrix is invertible."</p></details>
+</div>
+
+<div class="proof" id="P4-3">
+  <div class="proof-claim"><p><span class="proof-id">P4.3</span> (Theorem 4.2.) If \(r_1\ne r_2\) solve \(r^2 - \alpha r + \beta = 0\), every solution of \(D_n = \alpha D_{n-1} - \beta D_{n-2}\) has the form \(Ar_1^{\,n} + Br_2^{\,n}\).</p></div>
+  <div class="proof-strategy">Show the two powers solve the recurrence, that mixtures of solutions are solutions, and that two starting values pin a solution down.</div>
+  <ol class="proof-steps">
+    <li>\(r^n\) solves the recurrence exactly when \(r^n - \alpha r^{n-1} + \beta r^{n-2} = r^{n-2}(r^2 - \alpha r + \beta) = 0\). <div class="why">Substitute the guess and factor out \(r^{n-2}\).</div></li>
+    <li>If two sequences solve the recurrence, so does any mixture \(A\,(\text{first}) + B\,(\text{second})\). <div class="why">The recurrence is linear in the sequence, in the sense of §1.</div></li>
+    <li>We can match any starting values: solve \(A + B = D_0\) and \(Ar_1 + Br_2 = D_1\). <div class="why">This \(2\times2\) system has determinant \(r_2 - r_1\ne0\), so it has a unique solution (Theorem 3.3).</div></li>
+    <li>Two solutions that agree at \(n = 0\) and \(n = 1\) agree for all \(n\). <div class="why">Induction: the recurrence computes each term from the two before it.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Try \(D_n = r^n\). Plugging in, it works exactly when \(r\) is a root of \(r^2 - \alpha r + \beta\). Because the recurrence is linear, any mix of the two root sequences also works. With two different roots, I can choose the mix to hit the first two values: that's a \(2\times2\) system with nonzero determinant. And since each term is forced by the two before it, matching the first two values means matching all of them."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E4-1">
+  <h4><span class="tag">E4.1</span> Diagonal 5, above 2, below 3</h4>
+  <p>Every \(a_i = 5\), every \(b_i = 2\) and every \(c_i = 3\). Here is the \(4\times4\) member:
+  $$ \begin{bmatrix}5&amp;2&amp;0&amp;0\\3&amp;5&amp;2&amp;0\\0&amp;3&amp;5&amp;2\\0&amp;0&amp;3&amp;5\end{bmatrix} $$</p>
+  <ol>
+    <li>Write the recurrence. Here \(bc = 6\), so \(D_n = 5D_{n-1} - 6D_{n-2}\), with \(D_0 = 1\) and \(D_1 = 5\).</li>
+    <li>Compute a few terms. \(D_2 = 25 - 6 = 19\), \(D_3 = 95 - 30 = 65\) and \(D_4 = 325 - 114 = 211\). Check \(D_2\) directly: \(5\cdot5 - 2\cdot3 = 19\) ✓.</li>
+    <li>Solve the recurrence. \(r^2 - 5r + 6 = 0\) has roots 3 and 2, so \(D_n = A\cdot3^n + B\cdot2^n\).</li>
+    <li>Fit the start. \(A + B = 1\) and \(3A + 2B = 5\), so \(A = 3\) and \(B = -2\). That gives \(D_n = 3^{n+1} - 2^{n+1}\).</li>
+    <li>Decide invertibility. \(3^{n+1} &gt; 2^{n+1}\), so \(D_n &gt; 0\) for every \(n\). Every member of the family is invertible.</li>
+  </ol>
+</div>
+<div class="example" id="E4-2">
+  <h4><span class="tag">E4.2</span> Diagonal 2, above 3, below −1: positivity without a formula</h4>
+  <p>Every \(a_i = 2\), \(b_i = 3\) and \(c_i = -1\).</p>
+  <ol>
+    <li>Write the recurrence. Now \(bc = -3\), so the minus sign turns into a plus: \(D_n = 2D_{n-1} + 3D_{n-2}\).</li>
+    <li>Compute a few terms. \(D_1 = 2\), \(D_2 = 4 + 3 = 7\), \(D_3 = 14 + 6 = 20\), \(D_4 = 40 + 21 = 61\), \(D_5 = 122 + 60 = 182\).</li>
+    <li>Prove every term is positive, by induction. \(D_0 = 1\) and \(D_1 = 2\) are positive. If two terms in a row are positive, the next is a sum of positive numbers, so it is positive too.</li>
+    <li>Conclude: \(D_n &gt; 0\), so every member is invertible.</li>
+  </ol>
+  <p>Theorem 4.3 does not help here: in the middle rows, \(|2|\) is less than \(3 + 1 = 4\). The recurrence settles the question anyway. (A closed form exists, but we never needed it.)</p>
+</div>
+<div class="example" id="E4-3">
+  <h4><span class="tag">E4.3</span> All entries 1 on the three diagonals: invertible only for some sizes</h4>
+  <p>Every \(a_i = b_i = c_i = 1\).</p>
+  <ol>
+    <li>Write the recurrence. \(D_n = D_{n-1} - D_{n-2}\), with \(D_0 = 1\) and \(D_1 = 1\).</li>
+    <li>List the terms. \(D_1,\dots,D_8\) are \(1, 0, -1, -1, 0, 1, 1, 0\). After six steps the pattern repeats.</li>
+    <li>Read off the singular sizes. \(D_n = 0\) exactly when \(n = 2, 5, 8, 11, \dots\), that is, when \(n\) leaves remainder 2 on division by 3.</li>
+    <li>Confirm with a vector the matrix crushes. For \(n = 5\), the vector \(x = (1, -1, 0, 1, -1)\) gives \(T_5x = 0\). For \(n = 2\), \(x = (1, -1)\) works.</li>
+  </ol>
+  <p>So "is \(T_n\) invertible?" can depend on the size. Here the answer is yes for most \(n\), but not for every \(n\).</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 4 · Banded matrices and recurrences">
+  <div class="q" data-type="num" data-answer="56" data-tol="0.001">
+    <p>A tridiagonal family has diagonal 4 and every entry above and below it equal to 1. What is \(D_3\)?</p>
+    <div class="explain">\(D_1 = 4\) and \(D_2 = 16 - 1 = 15\). Then \(D_3 = 4\cdot15 - 1\cdot4 = 56\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>For constant diagonal \(a\), entries \(b\) above and \(c\) below, which recurrence holds?</p>
+    <ol class="opts"><li>\(D_n = aD_{n-1} - bc\,D_{n-2}\)</li><li>\(D_n = aD_{n-1} + bc\,D_{n-2}\)</li><li>\(D_n = aD_{n-1} - (b + c)D_{n-2}\)</li><li>\(D_n = a^2D_{n-1}\)</li></ol>
+    <div class="explain">Theorem 4.1. The minus sign comes from the checkerboard sign \((-1)^{2n-1}\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="125" data-tol="0.001">
+    <p>A \(3\times3\) tridiagonal matrix has diagonal \(3, 5, 7\), entries 2 above the diagonal and \(-1\) below it. What is \(D_3\)?</p>
+    <div class="explain">\(bc = -2\). \(D_1 = 3\) and \(D_2 = 5\cdot3 + 2\cdot1 = 17\). Then \(D_3 = 7\cdot17 + 2\cdot3 = 125\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>A tridiagonal family has diagonal 6, entries 2 above and 3 below. What can you say for every size \(n\)?</p>
+    <ol class="opts"><li>It is invertible, by strict diagonal dominance</li><li>It is singular for even \(n\)</li><li>You need the closed form to decide</li><li>Nothing without computing \(D_n\)</li></ol>
+    <div class="explain">In every row, \(6 &gt; 2 + 3\), so Theorem 4.3 applies to every size at once.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>A recurrence is \(D_n = 7D_{n-1} - 10D_{n-2}\). What is the larger root of its characteristic equation?</p>
+    <div class="explain">\(r^2 - 7r + 10 = (r - 5)(r - 2)\), so the roots are 5 and 2.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Is the \(8\times8\) member of the family in E4.3 invertible?</p>
+    <ol class="opts"><li>No: \(D_8 = 0\)</li><li>Yes</li><li>Only because 8 is even</li><li>It cannot be decided</li></ol>
+    <div class="explain">8 leaves remainder 2 on division by 3, so \(D_8 = 0\).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Derive the three-term recurrence for a tridiagonal determinant.</summary>
+    <p class="outline">Outline</p><ul><li>Expand along the last row: two nonzero entries.</li><li>The diagonal entry gives \(a_nD_{n-1}\).</li><li>The other minor has one nonzero entry in its last column, giving \(b_{n-1}D_{n-2}\).</li><li>The checkerboard sign makes it a minus (P4.1).</li></ul></details></li>
+  <li><details><summary>How do you solve \(D_n = \alpha D_{n-1} - \beta D_{n-2}\)?</summary>
+    <p class="outline">Outline</p><ul><li>Guess \(r^n\): it works when \(r^2 - \alpha r + \beta = 0\).</li><li>Mix the two root sequences.</li><li>Fit \(A, B\) to \(D_0, D_1\) (P4.3).</li></ul></details></li>
+  <li><details><summary>Give three ways to show a whole family of matrices is invertible for every size.</summary>
+    <p class="outline">Outline</p><ul><li>A closed form that is never 0 (E4.1).</li><li>An induction showing every \(D_n\) is positive (E4.2).</li><li>Strict diagonal dominance, with no determinant at all (P4.2).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Writing \(+\,bc\,D_{n-2}\). <span class="fix-l">Fix:</span> The checkerboard sign makes it \(-\,bc\,D_{n-2}\). Check with the \(2\times2\) case: \(D_2 = a_1a_2 - b_1c_1\).</li>
+  <li><span class="wrong-l">Wrong:</span> Starting with \(D_0 = 0\). <span class="fix-l">Fix:</span> \(D_0 = 1\) (the "empty" determinant). That is what makes \(D_2 = a_2D_1 - b_1c_1D_0\) come out right.</li>
+  <li><span class="wrong-l">Wrong:</span> Using \(b^2\) when the entries above and below differ. <span class="fix-l">Fix:</span> The recurrence uses the product \(bc\) of the entry above and the entry below.</li>
+  <li><span class="wrong-l">Wrong:</span> Using dominance when it is not strict. <span class="fix-l">Fix:</span> Theorem 4.3 needs "greater than" in every row. \(\begin{bmatrix}1&amp;1\\1&amp;1\end{bmatrix}\) has "equal to" in both rows, and it is singular.</li>
+</ul>
+
+<!-- ===================================================================== review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+
+<h3>Mixed quiz</h3>
+<div class="quiz" data-title="Module 04 review · mixed">
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Is \(T(p) = p(t^2)\), from \(\mathcal P_2\) to \(\mathcal P_4\), linear?</p>
+    <ol class="opts"><li>Yes</li><li>No: it squares \(t\)</li><li>No: \(T(0)\ne0\)</li><li>Only on constants</li></ol>
+    <div class="explain">Substituting \(t^2\) for \(t\) respects sums and scalar multiples of \(p\). Squaring the <em>variable</em> is fine; squaring the <em>input</em> \(p\) would not be.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>A linear map \(\mathcal P_3\to\mathbb R^2\) has range all of \(\mathbb R^2\). What is its nullity?</p>
+    <div class="explain">\(4 - 2 = 2\) by rank–nullity.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>What is \(\det\begin{bmatrix}2&amp;5\\1&amp;3\end{bmatrix}\)?</p>
+    <div class="explain">\(6 - 5 = 1\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>What is the kernel of \(D(p) = p'\) on \(\mathcal P_3\)?</p>
+    <ol class="opts"><li>\(\{0\}\)</li><li>all of \(\mathcal P_3\)</li><li>the constant polynomials</li><li>the polynomials with \(p(0) = 0\)</li></ol>
+    <div class="explain">A derivative is zero exactly for constants.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="30" data-tol="0.001">
+    <p>A tridiagonal family has diagonal 6, entries 2 above and 3 below. What is \(D_2\)?</p>
+    <div class="explain">\(D_2 = 6\cdot6 - 2\cdot3 = 30\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>A \(3\times3\) matrix has determinant 0. Which must be true?</p>
+    <ol class="opts"><li>It has a zero row</li><li>Its rank is at most 2</li><li>It is the zero matrix</li><li>Its rank is 0</li></ol>
+    <div class="explain">Not invertible means a nonzero kernel. Rank–nullity then gives rank ≤ 2.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In E2.3, what is the range of \(E(p) = (p(2), p'(2))\)?</p>
+    <ol class="opts"><li>All of \(\mathbb R^2\)</li><li>A line in \(\mathbb R^2\)</li><li>\(\{0\}\)</li><li>\(\mathcal P_1\)</li></ol>
+    <div class="explain">The rank is 2, so the range is a 2-dimensional subspace of \(\mathbb R^2\): all of it.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="9" data-tol="0.001">
+    <p>A square matrix has \(\det A = -3\). What is \(\det(A^TA)\)?</p>
+    <div class="explain">\(\det A^T\,\det A = (-3)(-3) = 9\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>A linear map \(\mathbb R^5\to\mathbb R^5\) has kernel \(\{0\}\). Then…</p>
+    <ol class="opts"><li>its range is all of \(\mathbb R^5\)</li><li>its range is \(\{0\}\)</li><li>its rank is 4</li><li>nothing more can be said</li></ol>
+    <div class="explain">Rank = 5 − 0 = 5, so the range is everything. For a map from a space to itself, one-to-one and onto go together.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which entries of \(T_n\) does the tridiagonal recurrence use to get from \(D_{n-1}\) and \(D_{n-2}\) to \(D_n\)?</p>
+    <ol class="opts"><li>All entries of the last row and column</li><li>Only \(a_n\)</li><li>Only \(b_{n-1}\) and \(c_{n-1}\)</li><li>\(a_n\), \(b_{n-1}\) and \(c_{n-1}\)</li></ol>
+    <div class="explain">\(D_n = a_nD_{n-1} - b_{n-1}c_{n-1}D_{n-2}\): the newest diagonal entry and the newest pair of off-diagonal entries.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="665" data-tol="0.001">
+    <p>Using the closed form from E4.1, what is \(D_5\)?</p>
+    <div class="explain">\(3^6 - 2^6 = 729 - 64 = 665\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>For any fixed \(2\times2\) matrix \(A\), the map \(C(X) = AX - XA\)…</p>
+    <ol class="opts"><li>is always one-to-one</li><li>is never one-to-one, because \(C(I) = 0\)</li><li>is one-to-one exactly when \(\det A\ne0\)</li><li>is not linear</li></ol>
+    <div class="explain">\(AI - IA = 0\), so \(I\) is a nonzero vector in the kernel (P2.2).</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> A linear map sends 0 to 0</summary>
+    <ul><li>\(0 = 0\cdot v\).</li><li>\(T(0\cdot v) = 0\cdot T(v) = 0\).</li><li>So \(T(0)\ne0\) rules out linearity.</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> Differential operators with polynomial coefficients are linear</summary>
+    <ul><li>Derivatives respect sums and multiples.</li><li>So does multiplying by a fixed polynomial.</li><li>Degree count: \(k + (d - k) = d\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-3">P1.3</a> Coordinates of \(T(v)\) = matrix × coordinates of \(v\)</summary>
+    <ul><li>Expand \(v\) in the basis.</li><li>Linearity: same combination of the \(T(v_j)\).</li><li>A combination of columns is a matrix–vector product.</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> The kernel is a subspace</summary>
+    <ul><li>\(T(0) = 0\).</li><li>Sums and multiples of crushed vectors are crushed.</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> One-to-one ⇔ kernel is \(\{0\}\)</summary>
+    <ul><li>\(T(u) = T(v)\) ⇔ \(u - v\in\ker T\).</li><li>Both directions follow.</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> Rank–nullity</summary>
+    <ul><li>Kernel basis, extended to a basis of \(V\).</li><li>Images of the extra vectors span the range and are independent.</li><li>Count them.</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> Triangular determinant = product of the diagonal</summary>
+    <ul><li>Expand down the first column: one term.</li><li>The minor is triangular again.</li><li>Induction.</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> Invertible ⇔ \(\det A\ne0\)</summary>
+    <ul><li>Eliminate with swaps and row additions: \(\det U = \pm\det A\).</li><li>\(\det U\) = product of pivots.</li><li>Invertible ⇔ every pivot nonzero.</li></ul></details></li>
+  <li><details><summary><a href="#P3-3">P3.3</a> \(\det(cA) = c^n\det A\) and \(\det(A^{-1}) = 1/\det A\)</summary>
+    <ul><li>Each of the \(n\) rows brings a factor \(c\).</li><li>Product rule on \(AA^{-1} = I\).</li></ul></details></li>
+  <li><details><summary><a href="#P4-1">P4.1</a> The tridiagonal recurrence</summary>
+    <ul><li>Last row: two nonzero entries.</li><li>One minor is \(T_{n-1}\); the other expands to \(b_{n-1}D_{n-2}\).</li><li>Sign \((-1)^{2n-1} = -1\).</li></ul></details></li>
+  <li><details><summary><a href="#P4-2">P4.2</a> Strict diagonal dominance ⇒ invertible</summary>
+    <ul><li>Suppose \(Ax = 0\), \(x\ne0\); take the largest \(|x_i|\).</li><li>Row \(i\): the diagonal term can't be cancelled.</li><li>Contradiction.</li></ul></details></li>
+  <li><details><summary><a href="#P4-3">P4.3</a> Solving a constant-coefficient recurrence</summary>
+    <ul><li>\(r^n\) works ⇔ \(r\) is a root.</li><li>Mixtures of solutions are solutions.</li><li>Fit \(D_0, D_1\) (nonzero \(2\times2\) determinant); induction does the rest.</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one before opening the hint. The answers are short on purpose: write out the full reasoning yourself.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Linear or not?</h4>
+  <p>Is \(T(p) = p(2t) - p(0)\) a linear map on \(\mathcal P_3\)?</p>
+  <details><summary>Hint</summary><p>Test zero, then build the map from linear pieces.</p></details>
+  <details><summary>Answer</summary><p>Yes. Substituting \(2t\) for \(t\) is linear in \(p\), evaluating at 0 is linear, and a difference of linear maps is linear. Note \(T(0) = 0\), as it must be.</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> Can it be undone?</h4>
+  <p>Find the matrix of \(T(p) = p' + p\) on \(\mathcal P_2\) in the basis \(1, t, t^2\). Is \(T\) invertible?</p>
+  <details><summary>Hint</summary><p>Apply \(T\) to \(1, t, t^2\). The matrix you get is triangular.</p></details>
+  <details><summary>Answer</summary><p>\(T(1) = 1\), \(T(t) = 1 + t\), \(T(t^2) = 2t + t^2\), so the matrix is \(\begin{bmatrix}1&amp;1&amp;0\\0&amp;1&amp;2\\0&amp;0&amp;1\end{bmatrix}\). It is triangular with determinant 1, so \(T\) is invertible.</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Kernel and range of a difference of values</h4>
+  <p>Let \(T(p) = p(1) - p(-1)\), from \(\mathcal P_3\) to \(\mathbb R\). Find a basis of the kernel and the rank.</p>
+  <details><summary>Hint</summary><p>Evaluate \(T\) on \(1, t, t^2, t^3\).</p></details>
+  <details><summary>Answer</summary><p>The values are \(0, 2, 0, 2\). The rank is 1 (the range is all of \(\mathbb R\)), so the nullity is 3. A kernel basis: \(1\), \(t^2\), and \(t^3 - t\).</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Too many inputs (proof)</h4>
+  <p>Prove that no linear map from \(\mathbb R^4\) to \(\mathbb R^3\) is one-to-one.</p>
+  <details><summary>Hint</summary><p>Rank–nullity, then P2.2.</p></details>
+  <details><summary>Answer</summary><p>The rank is at most 3, so the nullity is at least \(4 - 3 = 1\). The kernel contains a nonzero vector, so the map is not one-to-one.</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> A determinant with a parameter</h4>
+  <p>For which \(c\) is \(\begin{bmatrix}c&amp;1&amp;1\\1&amp;c&amp;1\\1&amp;1&amp;c\end{bmatrix}\) singular?</p>
+  <details><summary>Hint</summary><p>Expand and factor. One root is easy to spot: try making all rows equal.</p></details>
+  <details><summary>Answer</summary><p>The determinant is \((c - 1)^2(c + 2)\). It is singular for \(c = 1\) and \(c = -2\).</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> A growing family</h4>
+  <p>A tridiagonal family has diagonal 3 and every entry above and below it equal to \(-1\). Find \(D_1,\dots,D_4\), and show \(D_n &gt; D_{n-1} &gt; 0\) for every \(n\ge1\).</p>
+  <details><summary>Hint</summary><p>The recurrence is \(D_n = 3D_{n-1} - D_{n-2}\). Look at \(D_n - D_{n-1}\).</p></details>
+  <details><summary>Answer</summary><p>\(3, 8, 21, 55\). \(D_n - D_{n-1} = 2D_{n-1} - D_{n-2} = D_{n-1} + (D_{n-1} - D_{n-2})\). If \(D_{n-1} &gt; D_{n-2} &gt; 0\), this is positive. Start the induction with \(D_1 = 3 &gt; D_0 = 1\). So every member is invertible.</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> A lower triangular matrix</h4>
+  <p>What is \(\det\begin{bmatrix}2&amp;0&amp;0\\7&amp;-3&amp;0\\4&amp;9&amp;-5\end{bmatrix}\)?</p>
+  <details><summary>Hint</summary><p>\(\det A^T = \det A\), and the transpose is upper triangular.</p></details>
+  <details><summary>Answer</summary><p>The product of the diagonal: \(2\cdot(-3)\cdot(-5) = 30\).</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> Commuting with a diagonal matrix</h4>
+  <p>Let \(D = \operatorname{diag}(2, 7)\) and \(C(X) = DX - XD\) on \(M_{2\times2}\). Find the kernel and the range.</p>
+  <details><summary>Hint</summary><p>Apply \(C\) to the four matrices with a single entry 1.</p></details>
+  <details><summary>Answer</summary><p>The two diagonal ones go to 0. The one with its 1 in the top-right goes to \(-5\) times itself. The one with its 1 in the bottom-left goes to \(5\) times itself. So the kernel is the diagonal matrices and the range is the matrices with zero diagonal. Each has dimension 2.</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>

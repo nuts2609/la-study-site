@@ -8,7 +8,7 @@
     { n: "01", slug: "01-linear-systems", title: "Linear Systems & Matrices", desc: "Gaussian elimination, matrix algebra, invertibility.", ready: false },
     { n: "02", slug: "02-vector-spaces", title: "Vector Spaces & Subspaces", desc: "The vector-space axioms, the subspace test, and the common ways a set fails to be a subspace.", ready: true },
     { n: "03", slug: "03-basis-dimension", title: "Basis & Dimension", desc: "Span and independence, bases and the counting theorems, sums and intersections, the Grassmann formula, and direct sums.", ready: true },
-    { n: "04", slug: "04-linear-maps-determinants", title: "Linear Maps & Determinants", desc: "Kernel, range, rank–nullity, determinant recurrences.", ready: false },
+    { n: "04", slug: "04-linear-maps-determinants", title: "Linear Maps & Determinants", desc: "Linear maps and their matrices, kernel and range, rank–nullity, determinants, recurrences for banded matrices.", ready: true },
     { n: "05", slug: "05-orthogonality-projections", title: "Orthogonality & Projections", desc: "Inner products and orthogonal complements, projection onto a subspace, projection matrices, and Gram–Schmidt with QR.", ready: true },
     { n: "06", slug: "06-least-squares", title: "Least Squares", desc: "Normal equations, data fitting, model selection, ridge, multi-objective LS.", ready: true },
     { n: "07", slug: "07-ls-classification", title: "Least-Squares Classification", desc: "Two-class regularized LS classifiers, one-vs-all for many classes, and how LS compares with logistic regression and SVMs.", ready: true },
