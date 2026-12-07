@@ -53,15 +53,16 @@ constrained LS → SVD). It teaches concepts and techniques; it is NOT a homewor
      Eckart–Young; Procrustes (centroids + R = UVᵀ).
   2. HW1: dimension arguments; direct-sum characterization; Grassmann formula;
      normal equations; projection-matrix properties.
-- Build order after the Module 6 pilot: M8 → M9 → M10 → M7 → M5 → M3 → M2 → M4 → M1.
+- Status: all ten modules (01–10) are built. Further work is edits to existing modules,
+  and each edit still needs its check script, the leak check and the Chrome test.
 
 ## Definition of done (per module)
 All template blocks present at tier counts; no code snippets or code blocks on the page;
 `scripts/verify/mNN_check.py` passes with every worked-example and quiz number in its
 EXPECTED table; coverage audit ticked for every lettered part mapped to the module;
 `scripts/verify/leak_check.py` clean (exit 0);
-KaTeX/nav/quizzes/proofs/demos work from file:// at desktop and ~400px widths.
-From Module 10 on, also: the plain-language pass (see "Plain-language style") is done.
+KaTeX/nav/quizzes/proofs/demos work from file:// at desktop and ~400px widths;
+the plain-language pass (see "Plain-language style") is done.
 
 ## Tech (from SPEC.md)
 - Plain HTML/CSS/JS. No build tools, bundlers, frameworks, npm. Pages must open from
@@ -96,11 +97,17 @@ From Module 10 on, also: the plain-language pass (see "Plain-language style") is
   data); exact arithmetic (`fractions`) where a reference answer is needed.
 - `scripts/verify/` is tooling only: never link to it or quote it on the site.
 
-## Plain-language style (Module 10 onward)
-- Applies to every module built from Module 10 on, and to new sections added later.
-  Finished modules (06, 08, 09) are not rewritten unless the user asks.
-- Audience: a student meeting the topic for the first time. Plain words first, notation
-  second. Formal statements stay exact; plain wording is added, not substituted.
+## Plain-language style (all modules)
+- Applies to every module (01–10 all follow it) and to every new section or later edit.
+- Audience: a student meeting the topic for the first time, who may have skipped the
+  lectures. Plain words first, notation second. Formal statements stay exact; plain
+  wording is added, not substituted.
+- Learn from scratch: each module opens with a plain on-ramp. Its organisation note
+  lists prerequisites, each linked to the earlier module and section that teaches it, and
+  explains notation in words.
+- No untaught prerequisites: don't rely on an idea that no earlier module teaches. If a
+  page must use one, explain it in one plain sentence where it first appears and link to
+  where it is covered (e.g. Module 06's note on eigenvalues, linking to Module 09 §0).
 - Every definition/theorem callout is followed by an "In plain words:" line (1–2 short
   sentences, few or no symbols).
 - Define each technical term in everyday words the first time it appears on the page.
@@ -127,6 +134,8 @@ From Module 10 on, also: the plain-language pass (see "Plain-language style") is
   transposed, in JS). Reword standard textbook sentences: the checker flags 7-word phrases.
 - Write `scripts/verify/mNN_check.py` first; put every page value in EXPECTED; exit 0.
   Then audit: every decimal on the page must appear as a literal in the script.
+  Theorem/section labels such as "7.1" look like decimals to the audit; they are not
+  numbers and need not be in the script.
 - Page hygiene: tables in `.table-wrap`; no long inline-math runs of numbers or point lists
   (use plain text or one math run per item so they wrap at 400 px).
 - Integration: set the module `ready: true` in `nav.js`; add it to the `index.html`
@@ -137,8 +146,8 @@ From Module 10 on, also: the plain-language pass (see "Plain-language style") is
   proofs, demos, KaTeX errors, horizontal overflow); screenshot the demos into the
   scratchpad; delete temporary test pages afterwards.
 - Final report: what was built (counts per section), verification results, any data
-  replaced after leak-check hits, files touched, what the plain-language pass changed,
-  and the next module in the build order. Do not commit.
+  replaced after leak-check hits, files touched, and what the plain-language pass
+  changed. Do not commit.
 
 ## Repo hygiene
 - NEVER commit `reference/` or `notes/` (both gitignored; never force-add).

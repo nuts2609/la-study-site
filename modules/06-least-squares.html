@@ -24,21 +24,29 @@
 
 <p class="module-kicker">Module 06</p>
 <h1>Least Squares</h1>
-<p class="lead">When a linear system has more equations than unknowns, it usually has no exact solution. Least squares finds the \(x\) that makes \(Ax\) as close to \(b\) as possible, which also makes it the main tool for fitting models to data.</p>
+<p class="lead">Real measurements are noisy. When you have more equations than unknowns, the equations usually disagree a little, so no exact solution exists. <em>Least squares</em> picks the \(x\) that comes closest: it makes the total squared miss as small as possible. This one idea is the main tool for fitting lines, curves and models to data.</p>
 
 <div class="callout note">
   <p class="ttl">How this module is organised</p>
-  <p>There are eight topics. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. Topics marked <span class="tier extra">★ extra depth</span> have more examples, longer quizzes and interactive demos.</p>
-  <p>Prerequisites: matrix multiplication, column space, linear independence, the dot product. Notation: vectors \(x, b\); matrices \(A\); transpose \(A^T\); column space \(\mathcal C(A)\); Euclidean norm \(\|x\|_2\), written \(\|x\|\).</p>
-  <p>Later modules build on this one: <a href="07-ls-classification.html">07 Classification</a> uses LS with ±1 targets, <a href="08-constrained-ls.html">08 Constrained LS</a> adds equality and sign constraints, and <a href="09-svd.html">09 SVD</a> explains ridge regression through singular values.</p>
+  <p>There are eight topics. Each one follows the same steps. Intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. Topics marked <span class="tier extra">★ extra depth</span> have more examples, longer quizzes and interactive demos.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>What you need from before.</strong></p>
+  <ul>
+    <li>Matrix–vector products, the transpose, and the column space \(\mathcal C(A)\): every output \(Ax\) can produce (<a href="01-linear-systems.html">Module 01</a>).</li>
+    <li>Linear independence: no column is a combination of the others (<a href="03-basis-dimension.html#s1">Module 03</a>).</li>
+    <li>Dot products, perpendicular (orthogonal) vectors and projections (<a href="05-orthogonality-projections.html#s2">Module 05</a>). Module 05 is helpful but not required: §1–§2 here rebuild what they need.</li>
+  </ul>
+  <p><strong>Notation in words.</strong> \(\|x\|\) is the length of the vector \(x\): the square root of the sum of its squared entries. So \(\|x\|^2\) is just the sum of squares. A hat, as in \(\hat x\), marks the best-fit answer. LS is short for least squares.</p>
+  <p>Later modules build on this one. <a href="07-ls-classification.html">Module 07</a> uses least squares to sort data into classes. <a href="08-constrained-ls.html">Module 08</a> adds rules the answer must obey. <a href="09-svd.html">Module 09</a> explains ridge regression with singular values.</p>
 </div>
 
 <!-- ===================================================================== §1 -->
 <h2 id="s1" data-toc="1 · Setup & geometry">1 · Setup &amp; geometry <span class="tier">standard</span></h2>
 
 <h3>Intuition</h3>
-<p>Write the system as \(Ax = b\), where \(A\) is \(m\times n\) with \(m &gt; n\) (more equations than unknowns). The vector \(Ax\) is always a combination of the columns of \(A\), so it lives in the column space \(\mathcal C(A)\), which is an \(n\)-dimensional "flat sheet" inside \(\mathbb R^m\). Data are noisy, so \(b\) almost never lies exactly on that sheet.</p>
-<p>The best we can do is pick the point \(\hat b\) of the sheet that is <em>closest</em> to \(b\). The closest point is found by dropping a perpendicular from \(b\) onto the sheet. Everything else in this module comes from that one picture.</p>
+<p>Imagine a kite flying above a flat field. You must stay on the ground, but you want to stand as close to the kite as you can. The best spot is directly underneath it. From there, the string to the kite points straight up: it is perpendicular to the ground.</p>
+<p>Least squares is the same picture in more dimensions. Write the system as \(Ax = b\), where \(A\) is \(m\times n\) with \(m &gt; n\) (more equations than unknowns). The vector \(Ax\) is always a combination of the columns of \(A\). So it lives in the column space \(\mathcal C(A)\), a flat "field" inside \(\mathbb R^m\). Data are noisy, so \(b\) (the kite) almost never lies exactly on that field.</p>
+<p>The best we can do is pick the point \(\hat b\) of the field that is <em>closest</em> to \(b\). We find it by dropping a perpendicular from \(b\) onto the field. Everything else in this module comes from that one picture.</p>
 
 <figure class="figure">
 <svg viewBox="0 0 420 270" role="img" aria-label="b above the plane C(A), its projection p in the plane, and the residual r perpendicular to the plane">
@@ -67,12 +75,15 @@
   <p><span class="ttl">Definition (least-squares problem).</span> Given \(A\in\mathbb R^{m\times n}\) and \(b\in\mathbb R^m\), a <em>least-squares solution</em> is any \(\hat x\in\mathbb R^n\) that minimizes
   $$ f(x) = \|Ax - b\|^2 = \sum_{i=1}^m \big((Ax)_i - b_i\big)^2 . $$
   The <em>residual</em> is \(r = b - A\hat x\). Its squared norm \(\|r\|^2\) is the sum of squared errors (SSE).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> We usually cannot make every equation hold, so we make the total squared miss as small as possible. The residual is the list of misses, one per equation.</p>
 </div>
 <div class="callout def">
   <p><span class="ttl">Column space.</span> \(\mathcal C(A) = \{Ax : x\in\mathbb R^n\}\), the span of the columns of \(A\). The system \(Ax=b\) is <em>consistent</em> exactly when \(b\in\mathcal C(A)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The column space is every output \(Ax\) can produce (<a href=\"01-linear-systems.html#s3\">Module 01</a>). The system has an exact solution only when \(b\) is one of those outputs.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 1.1.</span> \(\min_x \|Ax-b\| = 0\) if and only if \(Ax = b\) has a solution. When it does, the least-squares solutions are exactly the ordinary solutions.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> If an exact solution exists, least squares finds it and the error is zero. Least squares only does something new when no exact solution exists.</p>
 </div>
 <p>Minimizing \(\|Ax-b\|\) and minimizing \(\|Ax-b\|^2\) give the same \(\hat x\), because squaring is increasing on \([0,\infty)\). We use the square because it is a smooth quadratic with no square root, which makes it easy to differentiate.</p>
 
@@ -95,19 +106,23 @@
 <h3>Worked examples</h3>
 <div class="example" id="E1-1">
   <h4><span class="tag">E1.1</span> Solving geometrically with a normal vector</h4>
-  <p>Take \(A = \begin{bmatrix}1&0\\0&1\\1&1\end{bmatrix}\) and \(b = (2,1,6)\). The column space is the plane of vectors \((u,v,u+v)\), i.e. \(z = x + y\). Its normal vector is \(n = (1,1,-1)\).</p>
+  <p>Take \(A = \begin{bmatrix}1&0\\0&1\\1&1\end{bmatrix}\) and \(b = (2,1,6)\). The column space is the plane of vectors \((u,v,u+v)\), i.e. \(z = x + y\). A <em>normal vector</em> is one perpendicular to the whole plane. Here it is \(n = (1,1,-1)\).</p>
   <ol>
-    <li>Is \(b\) on the plane? \(n\cdot b = 2 + 1 - 6 = -3 \ne 0\), so no. The system is inconsistent.</li>
-    <li>Remove the normal component: \(\hat b = b - \dfrac{n\cdot b}{n\cdot n}\,n = (2,1,6) - \dfrac{-3}{3}(1,1,-1) = (3,2,5)\).</li>
-    <li>Read off \(\hat x\) from \(\hat b = (u, v, u+v)\): \(\hat x = (3,2)\).</li>
-    <li>The residual is \(r = b - \hat b = (-1,-1,1)\), with \(\|r\|^2 = 3\). Check: \(r\) is a multiple of \(n\), so it is perpendicular to the plane. Both columns give \((1,0,1)\cdot r = 0\) and \((0,1,1)\cdot r = 0\).</li>
+    <li>First check whether an exact solution exists. A point is on the plane exactly when its dot product with \(n\) is zero. Here \(n\cdot b = 2 + 1 - 6 = -3 \ne 0\), so \(b\) is off the plane and the system is inconsistent.</li>
+    <li>Next, drop straight down onto the plane. We remove the part of \(b\) that points along \(n\): \(\hat b = b - \dfrac{n\cdot b}{n\cdot n}\,n = (2,1,6) - \dfrac{-3}{3}(1,1,-1) = (3,2,5)\).</li>
+    <li>Now read off the weights. Since \(\hat b = (u, v, u+v)\) with \(u = 3, v = 2\), we get \(\hat x = (3,2)\).</li>
+    <li>Finally, check the miss. The residual is \(r = b - \hat b = (-1,-1,1)\), with \(\|r\|^2 = 3\). It is a multiple of \(n\), so it is perpendicular to the plane. Both columns confirm it: \((1,0,1)\cdot r = 0\) and \((0,1,1)\cdot r = 0\).</li>
   </ol>
 </div>
 <div class="example" id="E1-2">
   <h4><span class="tag">E1.2</span> Projecting onto a single column</h4>
-  <p>Use only the first column \(a = (1,0,1)\), so the model is \(b \approx c\,a\). The closest multiple of \(a\) is
-  $$ \hat c = \frac{a\cdot b}{a\cdot a} = \frac{2+6}{2} = 4,\qquad r = b - 4a = (-2, 1, 2),\qquad \|r\|^2 = 9. $$
-  Check: \(a\cdot r = -2 + 2 = 0\). Allowing both columns in E1.1 reduced the SSE from 9 to 3. A larger column space can only bring \(\hat b\) closer to \(b\).</p>
+  <p>Now use only the first column \(a = (1,0,1)\), so the model is \(b \approx c\,a\).</p>
+  <ol>
+    <li>Find the best multiple of \(a\). The closest multiple divides the overlap \(a\cdot b\) by the length squared \(a\cdot a\): \(\hat c = \dfrac{a\cdot b}{a\cdot a} = \dfrac{2+6}{2} = 4\).</li>
+    <li>Compute the miss: \(r = b - 4a = (-2, 1, 2)\), so \(\|r\|^2 = 9\).</li>
+    <li>Check that the miss is perpendicular to \(a\): \(a\cdot r = -2 + 2 = 0\) ✓.</li>
+    <li>Compare with E1.1. Allowing both columns reduced the sum of squared errors from 9 to 3. A larger column space can only bring \(\hat b\) closer to \(b\).</li>
+  </ol>
 </div>
 
 <h3>Quiz</h3>
@@ -163,21 +178,25 @@
 <h2 id="s2" data-toc="2 · Normal equations & projections">2 · Normal equations &amp; projection matrices <span class="tier">standard · core proofs</span></h2>
 
 <h3>Intuition</h3>
-<p>The picture in §1 says the residual must be perpendicular to every column of \(A\). Writing "perpendicular to every column" as one matrix equation gives \(A^T(b - A\hat x) = 0\), the <strong>normal equations</strong> ("normal" means perpendicular). The map \(b\mapsto \hat b\) is linear, so it is given by a matrix \(P\), the <strong>projection matrix</strong>.</p>
+<p>Think of the sun straight overhead at noon. Every object casts its shadow directly below it. Finding a shadow follows one fixed rule: drop straight down. And the shadow of a shadow is the same shadow, so doing it twice changes nothing.</p>
+<p>The picture in §1 says the miss \(b - A\hat x\) (the <em>residual</em>) must be perpendicular to every column of \(A\). Two vectors are perpendicular when their dot product is zero. Writing "perpendicular to every column" as one matrix equation gives \(A^T(b - A\hat x) = 0\). These are the <strong>normal equations</strong> ("normal" is an old word for perpendicular). The rule \(b\mapsto \hat b\) is the shadow rule. It respects adding and scaling, so it is given by a matrix \(P\), the <strong>projection matrix</strong>.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout thm">
   <p><span class="ttl">Theorem 2.1 (normal equations).</span> \(\hat x\) minimizes \(\|Ax-b\|^2\) if and only if
   $$ A^TA\,\hat x = A^Tb \qquad\Longleftrightarrow\qquad A^T(b - A\hat x) = 0 . $$
   The normal equations always have at least one solution.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The best \(x\) is the one whose miss is perpendicular to every column of \(A\). Writing that down gives a square system that always has a solution.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 2.2 (uniqueness).</span> \(A^TA\) is invertible \(\iff\) the columns of \(A\) are linearly independent (full column rank). In that case \(\hat x = (A^TA)^{-1}A^Tb\) is the unique minimizer.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> If no column of \(A\) is a combination of the others, there is exactly one best \(x\), and this formula gives it.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 2.3 (projection).</span> \(\hat b = A\hat x\) is the unique closest point of \(\mathcal C(A)\) to \(b\), even when \(\hat x\) is not unique. With full column rank,
   $$ P = A(A^TA)^{-1}A^T \quad\text{satisfies}\quad P^2 = P,\;\; P^T = P,\;\; \operatorname{range}(P) = \mathcal C(A),\;\; Pb = \hat b, $$
   and \(I - P\) is the orthogonal projection onto \(\mathcal C(A)^\perp = \mathcal N(A^T)\), with \((I-P)b = r\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The closest point is always unique, even when several \(x\) produce it. The matrix \(P\) sends any \(b\) to that closest point. Applying it twice changes nothing, and \(I - P\) gives the leftover miss.</p>
 </div>
 <p>A matrix with \(P^2=P\) is a <em>projection</em>. If it is also symmetric it is an <em>orthogonal</em> projection: it moves each vector straight down onto its range.</p>
 
@@ -274,26 +293,37 @@
 <div class="example" id="E2-1">
   <h4><span class="tag">E2.1</span> A non-polynomial design: constant plus cosine</h4>
   <p>Fit \(y \approx x_1 + x_2\cos t\) at \(t = 0, \tfrac{\pi}{2}, \pi, \tfrac{3\pi}{2}\), with measurements \(y = (5,2,1,4)\).</p>
-  <p>$$ A = \begin{bmatrix}1&1\\1&0\\1&-1\\1&0\end{bmatrix},\quad A^TA = \begin{bmatrix}4&0\\0&2\end{bmatrix},\quad A^Ty = \begin{bmatrix}12\\4\end{bmatrix} \;\Rightarrow\; \hat x = \begin{bmatrix}3\\2\end{bmatrix}. $$
-  Fitted values: \(3 + 2\cos t = (5,3,1,3)\). Residual \(r = (0,-1,0,1)\), SSE \(=2\). Check \(A^Tr = (0+(-1)+0+1,\;0+0+0+0) = (0,0)\). ✓</p>
-  <p class="muted">The columns are orthogonal, so \(A^TA\) is diagonal and each coefficient is computed separately. Orthogonal designs are the easy case.</p>
+  <ol>
+    <li>Build the matrix. Column 1 is all ones (for \(x_1\)); column 2 holds \(\cos t\) at each time (for \(x_2\)):
+    $$ A = \begin{bmatrix}1&1\\1&0\\1&-1\\1&0\end{bmatrix}. $$</li>
+    <li>Form both sides of the normal equations:
+    $$ A^TA = \begin{bmatrix}4&0\\0&2\end{bmatrix},\qquad A^Ty = \begin{bmatrix}12\\4\end{bmatrix}. $$</li>
+    <li>Solve. \(A^TA\) is diagonal, so each coefficient is one division: \(\hat x = (12/4,\ 4/2) = (3, 2)\).</li>
+    <li>Compute the fit and the miss. Fitted values are \(3 + 2\cos t = (5,3,1,3)\). The residual is \(r = (0,-1,0,1)\), so SSE \(=2\).</li>
+    <li>Check perpendicularity to both columns: \(A^Tr = (0+(-1)+0+1,\;0+0+0+0) = (0,0)\) ✓.</li>
+  </ol>
+  <p class="muted">The columns are orthogonal (perpendicular), so \(A^TA\) is diagonal and each coefficient is computed separately. Orthogonal designs are the easy case.</p>
 </div>
 <div class="example" id="E2-2">
   <h4><span class="tag">E2.2</span> An explicit projection matrix</h4>
-  <p>For the single column \(a = (1,2,2)\): \(a^Ta = 9\) and \(P = \dfrac{aa^T}{a^Ta} = \dfrac19\begin{bmatrix}1&2&2\\2&4&4\\2&4&4\end{bmatrix}\).</p>
-  <ul>
-    <li>Idempotent: \(P^2 = \dfrac{a(a^Ta)a^T}{81} = \dfrac{9\,aa^T}{81} = P\). Symmetric by inspection. \(\operatorname{trace}P = 9/9 = 1 = \operatorname{rank}P\).</li>
-    <li>For \(b = (3,0,3)\): \(Pb = \frac{a\cdot b}{9}a = \frac{9}{9}a = (1,2,2)\), and \((I-P)b = (2,-2,1)\). Check \(a\cdot(2,-2,1) = 2 - 4 + 2 = 0\). ✓</li>
-  </ul>
+  <p>Take the single column \(a = (1,2,2)\).</p>
+  <ol>
+    <li>Build \(P\). For one column, the formula reduces to \(P = \dfrac{aa^T}{a^Ta}\). Here \(a^Ta = 9\), so
+    $$ P = \frac19\begin{bmatrix}1&2&2\\2&4&4\\2&4&4\end{bmatrix}. $$</li>
+    <li>Check "twice is the same as once": \(P^2 = \dfrac{a(a^Ta)a^T}{81} = \dfrac{9\,aa^T}{81} = P\). \(P\) is also symmetric by inspection. Its trace (the sum of the diagonal) is \(9/9 = 1\), matching its rank.</li>
+    <li>Apply it to \(b = (3,0,3)\). Then \(Pb = \frac{a\cdot b}{9}a = \frac{9}{9}a = (1,2,2)\), and the leftover is \((I-P)b = (2,-2,1)\).</li>
+    <li>Check that the leftover is perpendicular to \(a\): \(a\cdot(2,-2,1) = 2 - 4 + 2 = 0\) ✓.</li>
+  </ol>
 </div>
 <div class="example" id="E2-3">
   <h4><span class="tag">E2.3</span> Rank-deficient \(A\): many solutions, one projection</h4>
-  <p>\(A = \begin{bmatrix}1&2\\2&4\\1&2\end{bmatrix}\), \(b = (1,1,4)\). The second column is twice the first, so \(A^TA = \begin{bmatrix}6&12\\12&24\end{bmatrix}\) has determinant 0.</p>
-  <ul>
-    <li>\(\mathcal C(A) = \operatorname{span}\{a\}\) with \(a = (1,2,1)\). Projection: \(\hat b = \frac{a\cdot b}{a\cdot a}a = \frac{7}{6}(1,2,1) \approx (1.1667,\,2.3333,\,1.1667)\).</li>
-    <li>Every \(x\) with \(x_1 + 2x_2 = \tfrac76\) gives \(Ax = \hat b\). That is a whole line of least-squares solutions.</li>
-    <li>The shortest one (what an SVD-based least-squares solver returns) is \(\hat x \approx (0.2333,\,0.4667) = \tfrac{7}{30}(1,2)\).</li>
-  </ul>
+  <p>Take \(A = \begin{bmatrix}1&2\\2&4\\1&2\end{bmatrix}\) and \(b = (1,1,4)\).</p>
+  <ol>
+    <li>Notice the problem first. The second column is twice the first, so \(A^TA = \begin{bmatrix}6&12\\12&24\end{bmatrix}\) has determinant 0. The formula with \((A^TA)^{-1}\) cannot be used.</li>
+    <li>Project anyway. The column space is just the line through \(a = (1,2,1)\). So \(\hat b = \frac{a\cdot b}{a\cdot a}a = \frac{7}{6}(1,2,1) \approx (1.1667,\,2.3333,\,1.1667)\).</li>
+    <li>Find every \(x\) that reaches \(\hat b\). Any \(x\) with \(x_1 + 2x_2 = \tfrac76\) gives \(Ax = \hat b\). That is a whole line of least-squares solutions.</li>
+    <li>Pick the shortest one, which is what an SVD-based least-squares solver returns: \(\hat x \approx (0.2333,\,0.4667) = \tfrac{7}{30}(1,2)\).</li>
+  </ol>
   <p>This is P2.4 in action: \(\hat b\) is unique even though \(\hat x\) is not.</p>
 </div>
 
@@ -364,17 +394,20 @@
 <h2 id="s3" data-toc="3 · ★ Line fitting & influence">3 · Line fitting &amp; influence <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
-<p>Fitting a straight line \(y \approx c_0 + c_1 t\) to points \((t_i, y_i)\) is least squares with two columns: a column of ones (for the intercept) and the column of \(t_i\) values. The fitted line balances the vertical errors. Points far from the centre of the \(t\)-values act like long levers: moving one of them up or down tilts the line much more than moving a point near the middle.</p>
+<p>Picture a long plank held up by springs, one spring per data point. Each spring pulls the plank toward its own point. The plank settles where all the pulls balance. A spring near the end of the plank has a long lever, so it can tilt the plank a lot. A spring near the middle mostly lifts it up or down.</p>
+<p>Fitting a straight line \(y \approx c_0 + c_1 t\) to points \((t_i, y_i)\) works the same way. It is least squares with two columns. One column is all ones, for the <em>intercept</em> \(c_0\) (the height where \(t = 0\)). The other holds the \(t_i\) values, for the slope \(c_1\). The fitted line balances the vertical errors. Points far from the centre of the \(t\)-values act like long levers. Moving one of them up or down tilts the line much more than moving a point near the middle.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
   <p><span class="ttl">Setup.</span> \(A = \begin{bmatrix}1 &amp; t_1\\ \vdots &amp; \vdots\\ 1 &amp; t_n\end{bmatrix}\), \(c = (c_0, c_1)\). Write \(\bar t,\bar y\) for the means, \(S_{tt} = \sum (t_i-\bar t)^2\) and \(S_{ty} = \sum (t_i - \bar t)(y_i - \bar y)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A line fit has two columns: all ones (for the starting height) and the \(t\)-values (for the slope). A bar means an average. \(S_{tt}\) measures how spread out the \(t\)-values are.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 3.1 (line fit).</span> The normal equations are
   $$ \begin{bmatrix} n &amp; \sum t_i \\ \sum t_i &amp; \sum t_i^2\end{bmatrix}\begin{bmatrix}c_0\\c_1\end{bmatrix} = \begin{bmatrix}\sum y_i\\ \sum t_iy_i\end{bmatrix}. $$
   If the \(t_i\) are not all equal, the unique solution is
   $$ \hat c_1 = \frac{S_{ty}}{S_{tt}},\qquad \hat c_0 = \bar y - \hat c_1\bar t . $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The best slope is how much \(t\) and \(y\) move together, divided by how much \(t\) moves on its own. The best line always passes through the point of averages.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 3.2 (influence and leverage).</span> The slope is a fixed linear combination of the data:
@@ -382,6 +415,7 @@
   The <em>leverage</em> of point \(k\) is the diagonal entry \(h_k = P_{kk}\) of the projection matrix. For a line it equals
   $$ h_k = \frac1n + \frac{(t_k - \bar t)^2}{S_{tt}} . $$
   Leverages lie in \([0,1]\) and add up to \(\operatorname{trace}P = 2\), the number of parameters.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Each \(y\)-value pulls on the slope. The pull grows with how far its \(t\) sits from the average \(t\). Leverage measures that pull, and far-out points have the most.</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">Centred form.</span> With the columns \(1\) and \(t - \bar t\), the two columns are orthogonal, so \(A^TA = \operatorname{diag}(n, S_{tt})\). The fitted line is the same, but the intercept becomes \(\bar y\), the fitted value at the centre of the data.</p>
@@ -422,44 +456,55 @@
 <h3>Worked examples</h3>
 <div class="example" id="E3-1">
   <h4><span class="tag">E3.1</span> Symmetric design: the normal equations decouple</h4>
-  <p>Data \(t = (-2,-1,0,1,2)\), \(y = (0.8,\,2.1,\,2.9,\,4.2,\,5.0)\). Since \(\sum t_i = 0\):
-  $$ A^TA = \begin{bmatrix}5 &amp; 0\\0 &amp; 10\end{bmatrix},\quad A^Ty = \begin{bmatrix}15\\10.5\end{bmatrix}\;\Rightarrow\; \hat c_0 = 3,\;\hat c_1 = 1.05 . $$
-  Fitted: \((0.9, 1.95, 3, 4.05, 5.1)\). Residuals \(r = (-0.1,\,0.15,\,-0.1,\,0.15,\,-0.1)\), SSE \(= 0.075\).</p>
-  <p><strong>Check:</strong> \(\sum r_i = -0.3 + 0.3 = 0\) ✓, and \(\sum t_ir_i = 0.2 - 0.15 + 0 + 0.15 - 0.2 = 0\) ✓. The residual is orthogonal to both columns.</p>
+  <p>Data: \(t = (-2,-1,0,1,2)\) and \(y = (0.8,\,2.1,\,2.9,\,4.2,\,5.0)\).</p>
+  <ol>
+    <li>Form the normal equations. The \(t\)-values are balanced around 0, so \(\sum t_i = 0\) and the off-diagonal entries vanish:
+    $$ A^TA = \begin{bmatrix}5 &amp; 0\\0 &amp; 10\end{bmatrix},\qquad A^Ty = \begin{bmatrix}15\\10.5\end{bmatrix}. $$</li>
+    <li>Solve each equation on its own, since the matrix is diagonal: \(\hat c_0 = 15/5 = 3\) and \(\hat c_1 = 10.5/10 = 1.05\).</li>
+    <li>Compute the fitted values and the misses. Fitted: \((0.9, 1.95, 3, 4.05, 5.1)\). Residuals: \(r = (-0.1,\,0.15,\,-0.1,\,0.15,\,-0.1)\), so SSE \(= 0.075\).</li>
+    <li>Check that the miss is perpendicular to both columns. Against the ones column: \(\sum r_i = -0.3 + 0.3 = 0\) ✓. Against the \(t\) column: \(\sum t_ir_i = 0.2 - 0.15 + 0 + 0.15 - 0.2 = 0\) ✓.</li>
+  </ol>
 </div>
 <div class="example" id="E3-2">
   <h4><span class="tag">E3.2</span> One far-away point changes everything</h4>
-  <p>Add a sixth point \((8,\,6.0)\). The trend of the first five would predict about \(3 + 1.05\cdot 8 = 11.4\) there, so this point is far <em>below</em> the trend, and it sits far to the right.</p>
-  <div class="table-wrap"><table>
-    <tr><th class="l"></th><th>intercept</th><th>slope</th></tr>
-    <tr><td class="l">5 points</td><td>3.0000</td><td>1.0500</td></tr>
-    <tr><td class="l">with \((8, 6.0)\)</td><td>2.8579</td><td>0.4816</td></tr>
-  </table></div>
-  <p>The slope more than halves. Leverages with \(\bar t = 4/3\) and \(S_{tt} = 190/3 \approx 63.33\):</p>
-  <div class="table-wrap"><table>
-    <tr><th class="l">\(t_k\)</th><td>−2</td><td>−1</td><td>0</td><td>1</td><td>2</td><td>8</td></tr>
-    <tr><th class="l">\(h_k\)</th><td>0.342</td><td>0.253</td><td>0.195</td><td>0.168</td><td>0.174</td><td><strong>0.868</strong></td></tr>
-  </table></div>
-  <p>The new point alone carries \(0.868\) of the total leverage \(2\). With \(h_k\) close to 1, the line is forced to pass near that point.</p>
+  <ol>
+    <li>Add a sixth point \((8,\,6.0)\) to E3.1. First ask what the old line predicts there: about \(3 + 1.05\cdot 8 = 11.4\). So this point is far <em>below</em> the trend, and it also sits far to the right.</li>
+    <li>Refit with all six points and compare the coefficients:
+    <div class="table-wrap"><table>
+      <tr><th class="l"></th><th>intercept</th><th>slope</th></tr>
+      <tr><td class="l">5 points</td><td>3.0000</td><td>1.0500</td></tr>
+      <tr><td class="l">with \((8, 6.0)\)</td><td>2.8579</td><td>0.4816</td></tr>
+    </table></div>
+    The slope more than halves.</li>
+    <li>Find out why with leverages. Use \(\bar t = 4/3\) and \(S_{tt} = 190/3 \approx 63.33\) in the formula of Theorem 3.2:
+    <div class="table-wrap"><table>
+      <tr><th class="l">\(t_k\)</th><td>−2</td><td>−1</td><td>0</td><td>1</td><td>2</td><td>8</td></tr>
+      <tr><th class="l">\(h_k\)</th><td>0.342</td><td>0.253</td><td>0.195</td><td>0.168</td><td>0.174</td><td><strong>0.868</strong></td></tr>
+    </table></div></li>
+    <li>Read the table. The new point alone carries \(0.868\) of the total leverage \(2\). With \(h_k\) close to 1, the line is forced to pass near that point.</li>
+  </ol>
 </div>
 <div class="example" id="E3-3">
   <h4><span class="tag">E3.3</span> Same perturbation, different place</h4>
-  <p>Back to the five points of E3.1 (\(\bar t = 0\), \(S_{tt} = 10\)). Add \(+1\) to a single \(y\)-value:</p>
-  <div class="table-wrap"><table>
-    <tr><th class="l">perturbed point</th><th>new intercept</th><th>new slope</th><th>predicted slope change \(\frac{t_k-\bar t}{S_{tt}}\)</th></tr>
-    <tr><td class="l">\(t = 0\) (centre)</td><td>3.2</td><td>1.05</td><td>0</td></tr>
-    <tr><td class="l">\(t = 2\) (end)</td><td>3.2</td><td>1.25</td><td>0.2</td></tr>
-  </table></div>
-  <p>Both perturbations raise the intercept by \(1/n = 0.2\). Only the one at the end tilts the line.</p>
+  <ol>
+    <li>Go back to the five points of E3.1, where \(\bar t = 0\) and \(S_{tt} = 10\). We add \(+1\) to one \(y\)-value at a time and refit.</li>
+    <li>Compare a point in the centre with a point at the end:
+    <div class="table-wrap"><table>
+      <tr><th class="l">perturbed point</th><th>new intercept</th><th>new slope</th><th>predicted slope change \(\frac{t_k-\bar t}{S_{tt}}\)</th></tr>
+      <tr><td class="l">\(t = 0\) (centre)</td><td>3.2</td><td>1.05</td><td>0</td></tr>
+      <tr><td class="l">\(t = 2\) (end)</td><td>3.2</td><td>1.25</td><td>0.2</td></tr>
+    </table></div></li>
+    <li>Read the result. Both changes raise the intercept by \(1/n = 0.2\). Only the one at the end tilts the line, exactly as the formula predicts.</li>
+  </ol>
 </div>
 <div class="example" id="E3-4">
   <h4><span class="tag">E3.4</span> Centred vs uncentred: same line, different coefficients</h4>
   <p>Suppose the E3.1 data were recorded in calendar years \(t = 2021,\dots,2025\) instead of \(-2,\dots,2\).</p>
-  <ul>
-    <li>Uncentred fit: \(y \approx -2121.15 + 1.05\,t\). The slope is unchanged, but the intercept is a meaningless "prediction for year 0".</li>
-    <li>Centred fit: \(y \approx 3 + 1.05\,(t - 2023)\). The intercept is the fitted value in the middle year.</li>
-    <li>Conditioning: \(\operatorname{cond}(A^TA)\) is \(2\) for the centred design and about \(8.4\times10^{12}\) for raw years. The two raw columns \((1,\dots,1)\) and \((2021,\dots,2025)\) point in almost the same direction.</li>
-  </ul>
+  <ol>
+    <li>Fit with the raw years. The result is \(y \approx -2121.15 + 1.05\,t\). The slope is unchanged, but the intercept is a meaningless "prediction for year 0".</li>
+    <li>Fit with centred years instead, measuring time from the middle year. The result is \(y \approx 3 + 1.05\,(t - 2023)\). Now the intercept is the fitted value in the middle year.</li>
+    <li>Compare how sensitive the two computations are. \(\operatorname{cond}(A^TA)\) is \(2\) for the centred design and about \(8.4\times10^{12}\) for raw years. The two raw columns \((1,\dots,1)\) and \((2021,\dots,2025)\) point in almost the same direction.</li>
+  </ol>
 </div>
 
 <p class="muted">Computing leverages without forming \(P\): with a reduced QR factorization \(A = QR\), the projection is \(P = QQ^T\), so \(h_k = P_{kk} = \|Q_{k,:}\|^2\), the squared length of row \(k\) of \(Q\).</p>
@@ -546,7 +591,7 @@
 <ul class="mistakes">
   <li><span class="wrong-l">Wrong:</span> Leaving out the column of ones, so the line is forced through the origin. <span class="fix-l">Fix:</span> Include the intercept column unless theory says \(y = 0\) at \(t = 0\).</li>
   <li><span class="wrong-l">Wrong:</span> Checking orthogonality of \(r\) against the <em>rows</em> \((1, t_i)\). <span class="fix-l">Fix:</span> Check against the columns: \(\sum r_i = 0\) and \(\sum t_i r_i = 0\).</li>
-  <li><span class="wrong-l">Wrong:</span> "A point with a small residual can't be influential." <span class="fix-l">Fix:</span> A high-leverage point pulls the line onto itself, so its residual is small <em>because</em> it is influential. Look at \(h_k\) too.</li>
+  <li><span class="wrong-l">Wrong:</span> "A point with a small residual can't be influential." <span class="fix-l">Fix:</span> A high-leverage point pulls the line onto itself. Its residual is small <em>because</em> it is influential. Look at \(h_k\) too.</li>
   <li><span class="wrong-l">Wrong:</span> Rounding \(\hat c_1\) early and then computing \(\hat c_0 = \bar y - \hat c_1\bar t\) with a large \(\bar t\). <span class="fix-l">Fix:</span> Keep full precision, or centre \(t\) first. Rounding errors get multiplied by \(\bar t\).</li>
   <li><span class="wrong-l">Wrong:</span> Interpreting an intercept far outside the data range (such as "year 0"). <span class="fix-l">Fix:</span> Report the fitted value at a meaningful \(t\), usually \(\bar t\).</li>
 </ul>
@@ -555,21 +600,25 @@
 <h2 id="s4" data-toc="4 · ★ Features & piecewise-linear fits">4 · Feature design &amp; piecewise-linear fits <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
+<p>Think of a road crew laying straight stretches of road. They may change direction only at a few marked spots. The road never jumps; it only bends. That is a <em>piecewise-linear</em> shape: straight pieces joined end to end.</p>
 <p>"Linear" least squares means linear in the <em>unknown coefficients</em>, not linear in \(t\). Any functions \(\varphi_1(t),\dots,\varphi_p(t)\) can serve as columns of \(A\): powers, sines, logs, or kinks. A <strong>hinge</strong> feature \((t-\kappa)_+ = \max(t - \kappa, 0)\) is zero up to the knot \(\kappa\) and then rises with slope 1. Adding \(\gamma(t-\kappa)_+\) to a line bends it by \(\gamma\) at \(\kappa\) without breaking it. That one trick fits trends that speed up, level off or reverse.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
   <p><span class="ttl">Basis-function model.</span> \(f(t) = \theta_1\varphi_1(t) + \dots + \theta_p\varphi_p(t)\). The design matrix has entries \(A_{ij} = \varphi_j(t_i)\), and fitting is ordinary least squares in \(\theta\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Any fixed functions of \(t\) can serve as columns. As long as the unknown coefficients only multiply those columns, it is still ordinary least squares.</p>
 </div>
 <div class="callout def">
   <p><span class="ttl">Hinge (piecewise-linear) model.</span> With knots \(\kappa_1 &lt; \dots &lt; \kappa_K\):
   $$ f(t) = \alpha + \beta t + \sum_{k=1}^K \gamma_k (t - \kappa_k)_+ ,\qquad A = \big[\,\mathbf 1,\; t,\; (t-\kappa_1)_+,\;\dots,\;(t-\kappa_K)_+\big]. $$
   It has \(p = K + 2\) parameters. The slope is \(\beta\) before \(\kappa_1\) and increases by \(\gamma_k\) at each knot.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A hinge is zero until its knot and then grows like a straight line. Adding hinges lets a line bend at chosen points without breaking.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 4.1.</span> For a fixed knot \(\kappa\), the continuous functions that are linear on \((-\infty,\kappa]\) and on \([\kappa,\infty)\) form a 3-dimensional space with basis \(\{1,\,t,\,(t-\kappa)_+\}\). The "two lines with a continuity constraint" description of the same space reads
   $$ f(t) = \begin{cases}\alpha_1 + \beta_1 t, &amp; t\le\kappa\\ \alpha_2 + \beta_2 t, &amp; t\ge\kappa\end{cases},\qquad \alpha_1 + \beta_1\kappa = \alpha_2 + \beta_2\kappa , $$
   and the two descriptions are linked by \(\alpha = \alpha_1\), \(\beta = \beta_1\), \(\gamma = \beta_2 - \beta_1\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A line with one bend at a known spot needs three numbers. Two separate lines that are forced to meet at the knot describe exactly the same shapes.</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">Unknown knots.</span> The model is linear in \((\alpha,\beta,\gamma)\) but <em>not</em> in \(\kappa\). Practical approach: for each candidate \(\kappa\) on a grid, solve the ordinary least-squares problem, record the SSE, and keep the best. With several unknown knots, search over combinations (or add knots greedily one at a time). Choose the <em>number</em> of knots with validation data (§5): training SSE always drops when you add knots.</p>
@@ -606,34 +655,55 @@
 <h3>Worked examples</h3>
 <div class="example" id="E4-1">
   <h4><span class="tag">E4.1</span> One knot: a rise that turns into a slow decline</h4>
-  <p>Data at \(t = 0, 0.5, \dots, 4\): \(y = (1.1,\allowbreak\,1.9,\allowbreak\,3.05,\allowbreak\,4.0,\allowbreak\,3.7,\allowbreak\,3.6,\allowbreak\,3.15,\allowbreak\,3.05,\allowbreak\,2.75)\). Knot at \(\kappa = 1.5\). The columns are \(\mathbf 1\), \(t\) and \((t-1.5)_+ = (0,0,0,0,0.5,1,1.5,2,2.5)\). Least squares gives</p>
-  <p>$$ \hat\alpha = 1.0356,\quad \hat\beta = 1.9683,\quad \hat\gamma = -2.4600,\qquad\text{slope after the knot} = \hat\beta+\hat\gamma = -0.4917,\qquad \text{SSE} = 0.0455 . $$</p>
-  <p><strong>Contrast:</strong> fitting two separate lines (left on \(t\le1.5\), right on \(t\ge1.5\)) gives \(1.035 + 1.97t\) and \(4.72 - 0.49t\), which disagree at \(t=1.5\) by \(-0.005\). The gap is tiny here because the data are clean. Nothing in the separate fits forces it to be zero, and they spend 4 parameters instead of 3.</p>
+  <p>Data at \(t = 0, 0.5, \dots, 4\): \(y = (1.1,\allowbreak\,1.9,\allowbreak\,3.05,\allowbreak\,4.0,\allowbreak\,3.7,\allowbreak\,3.6,\allowbreak\,3.15,\allowbreak\,3.05,\allowbreak\,2.75)\). The values rise and then slowly fall, so we try one bend at \(\kappa = 1.5\).</p>
+  <ol>
+    <li>Build the three columns: \(\mathbf 1\), \(t\), and the hinge \((t-1.5)_+ = (0,0,0,0,0.5,1,1.5,2,2.5)\). The hinge is zero up to the knot and then grows with slope 1.</li>
+    <li>Solve the least-squares problem:
+    $$ \hat\alpha = 1.0356,\quad \hat\beta = 1.9683,\quad \hat\gamma = -2.4600,\qquad \text{SSE} = 0.0455 . $$</li>
+    <li>Read the slopes. Before the knot the slope is \(\hat\beta\). After it, the slope is \(\hat\beta+\hat\gamma = -0.4917\): the rise has turned into a slow decline.</li>
+    <li>Contrast with a common shortcut: fitting two separate lines, one on \(t\le1.5\) and one on \(t\ge1.5\). This gives \(1.035 + 1.97t\) and \(4.72 - 0.49t\). They disagree at \(t=1.5\) by \(-0.005\).</li>
+    <li>Why the hinge is better. The gap is tiny here only because the data are clean. Nothing in the separate fits forces it to be zero, and they spend 4 parameters instead of 3.</li>
+  </ol>
 </div>
 <div class="example" id="E4-2">
   <h4><span class="tag">E4.2</span> Two knots: rise, plateau, decline</h4>
-  <p>\(t = 0,1,\dots,10\) with \(y = (2.2,\allowbreak\,3.4,\allowbreak\,5.1,\allowbreak\,6.3,\allowbreak\,7.35,\allowbreak\,7.25,\allowbreak\,7.15,\allowbreak\,7.45,\allowbreak\,6.15,\allowbreak\,5.35,\allowbreak\,4.15)\). Knots at \(3.5\) and \(7\), so \(A = [\mathbf 1,\, t,\, (t-3.5)_+,\, (t-7)_+]\) has 4 columns.</p>
-  <div class="table-wrap"><table>
-    <tr><th class="l"></th><th>\(\alpha\)</th><th>\(\beta\)</th><th>\(\gamma_1\)</th><th>\(\gamma_2\)</th><th>SSE</th></tr>
-    <tr><td class="l">two-knot fit</td><td>2.1121</td><td>1.4433</td><td>−1.3950</td><td>−1.0982</td><td>0.1531</td></tr>
-    <tr><td class="l">single line</td><td colspan="4" class="l">—</td><td>26.4860</td></tr>
-  </table></div>
-  <p>Segment slopes: \(1.4433 \to 1.4433 - 1.3950 = 0.0484 \to 0.0484 - 1.0982 = -1.0499\), i.e. rising, nearly flat, falling. The single line misses all of that structure.</p>
+  <p>Data at \(t = 0,1,\dots,10\): \(y = (2.2,\allowbreak\,3.4,\allowbreak\,5.1,\allowbreak\,6.3,\allowbreak\,7.35,\allowbreak\,7.25,\allowbreak\,7.15,\allowbreak\,7.45,\allowbreak\,6.15,\allowbreak\,5.35,\allowbreak\,4.15)\).</p>
+  <ol>
+    <li>Choose the shape. The data rise, level off, then fall, so we use two knots, at \(3.5\) and \(7\). The matrix \(A = [\mathbf 1,\, t,\, (t-3.5)_+,\, (t-7)_+]\) has 4 columns.</li>
+    <li>Fit it, and fit a single straight line for comparison:
+    <div class="table-wrap"><table>
+      <tr><th class="l"></th><th>\(\alpha\)</th><th>\(\beta\)</th><th>\(\gamma_1\)</th><th>\(\gamma_2\)</th><th>SSE</th></tr>
+      <tr><td class="l">two-knot fit</td><td>2.1121</td><td>1.4433</td><td>−1.3950</td><td>−1.0982</td><td>0.1531</td></tr>
+      <tr><td class="l">single line</td><td colspan="4" class="l">—</td><td>26.4860</td></tr>
+    </table></div></li>
+    <li>Read off the slope of each piece by adding the bends one at a time: \(1.4433 \to 1.4433 - 1.3950 = 0.0484 \to 0.0484 - 1.0982 = -1.0499\). That is rising, nearly flat, then falling.</li>
+    <li>Compare. The single line misses all of that structure, and its SSE is far larger.</li>
+  </ol>
 </div>
 <div class="example" id="E4-3">
   <h4><span class="tag">E4.3</span> Finding an unknown knot by scanning</h4>
-  <p>Using the E4.1 data, refit for each candidate knot and record the SSE:</p>
-  <div class="table-wrap"><table>
-    <tr><th class="l">\(\kappa\)</th><td>0.5</td><td>1.0</td><td>1.5</td><td>2.0</td><td>2.5</td><td>3.0</td><td>3.5</td></tr>
-    <tr><th class="l">SSE</th><td>2.9052</td><td>0.9619</td><td><strong>0.0455</strong></td><td>0.7718</td><td>1.7884</td><td>3.0261</td><td>3.9843</td></tr>
-  </table></div>
-  <p>The SSE curve has a clear minimum at \(\kappa = 1.5\). For a finer answer, refine the grid near the minimum. Each grid point costs one small least-squares solve.</p>
+  <ol>
+    <li>Suppose we don't know where the E4.1 data bend. The plan: try several knot positions, refit for each, and keep the best.</li>
+    <li>Record the SSE for each candidate knot:
+    <div class="table-wrap"><table>
+      <tr><th class="l">\(\kappa\)</th><td>0.5</td><td>1.0</td><td>1.5</td><td>2.0</td><td>2.5</td><td>3.0</td><td>3.5</td></tr>
+      <tr><th class="l">SSE</th><td>2.9052</td><td>0.9619</td><td><strong>0.0455</strong></td><td>0.7718</td><td>1.7884</td><td>3.0261</td><td>3.9843</td></tr>
+    </table></div></li>
+    <li>Pick the minimum. The SSE has a clear low point at \(\kappa = 1.5\).</li>
+    <li>For a finer answer, refine the grid near the minimum. Each grid point costs only one small least-squares solve.</li>
+  </ol>
 </div>
 <div class="example" id="E4-4">
   <h4><span class="tag">E4.4</span> A nonlinear model made linear: exponential growth</h4>
-  <p>Cell counts at hours \(0,\dots,5\): \(y = (12,\allowbreak\,19,\allowbreak\,33,\allowbreak\,52,\allowbreak\,90,\allowbreak\,148)\). The model \(y = c\,e^{kt}\) is nonlinear in \(c\), but \(\ln y = \ln c + k t\) is linear in \((\ln c, k)\). A line fit to \((t, \ln y)\) gives</p>
-  <p>$$ \ln\hat c = 2.4660,\;\; \hat c = 11.775,\qquad \hat k = 0.5052\ \text{per hour},\qquad \text{doubling time} = \frac{\ln 2}{\hat k} = 1.372\ \text{h}. $$
-  The prediction at \(t = 6\) is \(\hat c e^{6\hat k}\approx 244\).</p>
+  <p>Cell counts at hours \(0,\dots,5\): \(y = (12,\allowbreak\,19,\allowbreak\,33,\allowbreak\,52,\allowbreak\,90,\allowbreak\,148)\). We want a model \(y = c\,e^{kt}\).</p>
+  <ol>
+    <li>Make the model linear. It is nonlinear in \(c\) and \(k\), but taking logs gives \(\ln y = \ln c + k t\). That is a straight line in \(t\), with unknowns \(\ln c\) and \(k\).</li>
+    <li>Fit a line to the points \((t, \ln y)\):
+    $$ \ln\hat c = 2.4660,\qquad \hat k = 0.5052\ \text{per hour}. $$</li>
+    <li>Undo the log to get the original constant: \(\hat c = 11.775\).</li>
+    <li>Interpret the rate. The count doubles every \(\dfrac{\ln 2}{\hat k} = 1.372\) hours.</li>
+    <li>Predict one hour beyond the data: \(\hat c e^{6\hat k}\approx 244\) at \(t = 6\).</li>
+  </ol>
   <p class="muted">Caveat: this minimizes squared errors in \(\ln y\), which are roughly <em>relative</em> errors. That is a different objective from squared errors in \(y\) (see Common mistakes).</p>
 </div>
 
@@ -718,7 +788,7 @@
 <h3>Common mistakes</h3>
 <ul class="mistakes">
   <li><span class="wrong-l">Wrong:</span> Fitting separate lines on each side and calling the result "piecewise linear". <span class="fix-l">Fix:</span> Use hinge features (or impose \(\alpha_1+\beta_1\kappa = \alpha_2+\beta_2\kappa\)). Otherwise the fit can jump at the knot.</li>
-  <li><span class="wrong-l">Wrong:</span> Double-counting the intercept, for example with columns \(\mathbf 1\), \(\mathbf 1_{t&lt;\kappa}\) and \(\mathbf 1_{t\ge\kappa}\) (the two indicators add up to \(\mathbf 1\), so the columns are dependent and the fit can jump). <span class="fix-l">Fix:</span> Use exactly \(\mathbf 1, t\), and one hinge per knot. Check that the column count is \(K+2\).</li>
+  <li><span class="wrong-l">Wrong:</span> Double-counting the intercept, for example with columns \(\mathbf 1\), \(\mathbf 1_{t&lt;\kappa}\) and \(\mathbf 1_{t\ge\kappa}\) The two indicators add up to \(\mathbf 1\). So the columns are dependent, and the fit can jump. <span class="fix-l">Fix:</span> Use exactly \(\mathbf 1, t\), and one hinge per knot. Check that the column count is \(K+2\).</li>
   <li><span class="wrong-l">Wrong:</span> Placing a knot outside the data range or between two consecutive data points with nothing beyond it. <span class="fix-l">Fix:</span> The hinge column becomes all zeros or nearly collinear, making \(A\) rank-deficient. Keep at least two data points on each side of every knot.</li>
   <li><span class="wrong-l">Wrong:</span> Adding knots until the training SSE is tiny. <span class="fix-l">Fix:</span> Select the number of knots by validation error (§5).</li>
   <li><span class="wrong-l">Wrong:</span> Treating the log-linear fit as the least-squares fit of \(y\). <span class="fix-l">Fix:</span> State which errors you are minimizing. If you need least squares in \(y\) itself, use the log fit only as a starting point for a nonlinear solver.</li>
@@ -728,22 +798,27 @@
 <h2 id="s5" data-toc="5 · ★ Over/underfitting & validation">5 · Model selection: over/underfitting &amp; validation <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
-<p>A richer model (higher degree, more knots) always fits the <em>training</em> data at least as well. With enough parameters it passes through every point. But the data contain noise, and a model flexible enough to chase the noise predicts new data badly. To judge a model honestly, test it on data it has not seen. Training error measures memorization; validation error measures generalization.</p>
+<p>Imagine a weather forecaster who explains every wiggle in last month's temperatures with its own special reason. Their story fits last month perfectly. But those special reasons say nothing useful about next week. A simpler story, "warmer in the afternoon, cooler at night", fits last month a bit worse and predicts much better.</p>
+<p>A richer model (higher degree, more knots) always fits the <em>training</em> data (the data used for fitting) at least as well. With enough parameters it passes through every point. But the data contain noise, and a model flexible enough to chase the noise predicts new data badly. To judge a model honestly, test it on data it has not seen. Training error measures memorization; validation error measures generalization.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
   <p><span class="ttl">Polynomial model and Vandermonde matrix.</span> A degree-\(d\) polynomial \(p(t) = c_0 + c_1t + \dots + c_dt^d\) has \(d+1\) coefficients. Its design matrix is \(V = [t_i^{\,j}]_{i,\,j=0..d}\), the Vandermonde matrix.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A polynomial fit is least squares whose columns are \(1, t, t^2\), and so on. That matrix is called the Vandermonde matrix.</p>
 </div>
 <div class="callout def">
   <p><span class="ttl">Training and validation error.</span> Split the data into a training set \(\mathcal T\) and a validation set \(\mathcal V\). Fit on \(\mathcal T\) only. Then
   $$ \text{MSE}_{\text{train}} = \frac{1}{|\mathcal T|}\sum_{i\in\mathcal T}(y_i - \hat p(t_i))^2,\qquad \text{MSE}_{\text{val}} = \frac{1}{|\mathcal V|}\sum_{i\in\mathcal V}(y_i - \hat p(t_i))^2 . $$
   <em>Underfitting</em>: both errors are high (the model is too simple). <em>Overfitting</em>: training error is low but validation error is high (the model is too flexible).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Fit on one part of the data and test on the rest. Too simple: both errors are high. Too flexible: great on the training part, poor on the held-out part.</p>
 </div>
 <div class="callout thm">
-  <p><span class="ttl">Theorem 5.1 (interpolation).</span> If \(t_1,\dots,t_n\) are distinct, the \(n\times n\) Vandermonde matrix is invertible. Hence for any \(y\) there is a unique polynomial of degree \(\le n-1\) through all \(n\) points, and for every \(d\ge n-1\) the least-squares training error is zero.</p>
+  <p><span class="ttl">Theorem 5.1 (interpolation).</span> If \(t_1,\dots,t_n\) are distinct, the \(n\times n\) Vandermonde matrix is invertible. Hence for any \(y\) there is a unique polynomial of degree \(\le n-1\) through all \(n\) points. For every \(d\ge n-1\) the least-squares training error is zero.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Through \(n\) points with different \(t\)-values there is exactly one polynomial of degree at most \(n - 1\). So a high enough degree always fits the training data perfectly.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 5.2 (nested models).</span> If \(\mathcal C(A_1)\subseteq\mathcal C(A_2)\), for example because \(A_2\) is \(A_1\) with extra columns, then \(\min\|A_2x - y\|\le\min\|A_1x - y\|\). Training error never increases with the degree.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Adding columns gives the fit more options, so the training error can only drop or stay the same. That is why training error alone cannot choose the model.</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">Procedures.</span> <strong>Hold-out:</strong> fit each candidate on \(\mathcal T\), pick the one with the smallest \(\text{MSE}_{\text{val}}\), then refit the chosen model on all the data. <strong>\(k\)-fold cross-validation:</strong> split into \(k\) parts, use each part once as the validation set, and average the \(k\) validation errors. This is more reliable when data are scarce. If you need an unbiased final number, keep a separate <em>test</em> set untouched until the very end.</p>
@@ -783,35 +858,46 @@
   <h4><span class="tag">E5.1</span> Degree sweep with a hold-out set</h4>
   <p>Fifteen noisy measurements of a smooth curve at \(t = 0, 0.1, \dots, 1.4\):</p>
   <p>\(y = (0.08,\allowbreak\,0.31,\allowbreak\,0.76,\allowbreak\,0.84,\allowbreak\,1.04,\allowbreak\,0.87,\allowbreak\,0.54,\allowbreak\,0.38,\allowbreak\,-0.13,\allowbreak\,-0.37,\allowbreak\,-0.84,\allowbreak\,-0.89,\allowbreak\,-0.98,\allowbreak\,-0.93,\allowbreak\,-0.55)\).</p>
-  <p>The validation set is every third point, \(t\in\{0.1, 0.4, 0.7, 1.0, 1.3\}\) (5 points). The other 10 points are for training.</p>
-  <div class="table-wrap"><table>
-    <tr><th>degree \(d\)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>
-    <tr><th class="l">MSE train</th><td>0.45440</td><td>0.17160</td><td>0.14118</td><td>0.00450</td><td>0.00188</td><td>0.00152</td><td>0.00142</td><td>0.00108</td><td>0.00001</td><td>0.00000</td></tr>
-    <tr><th class="l">MSE val</th><td>0.57908</td><td>0.20869</td><td>0.15247</td><td>0.02689</td><td>0.01863</td><td>0.01481</td><td><strong>0.01284</strong></td><td>0.02284</td><td>0.10281</td><td>0.11765</td></tr>
-  </table></div>
-  <ul>
-    <li>\(d\le 2\): both errors are large. The model <strong>underfits</strong>.</li>
-    <li>\(d = 3\): a big drop in both errors. The model now has enough shape.</li>
-    <li>\(d = 7\) to \(9\): training error goes to 0, but validation error rises sharply. The model <strong>overfits</strong>.</li>
-  </ul>
+  <ol>
+    <li>Split the data before fitting anything. Hold out every third point, \(t\in\{0.1, 0.4, 0.7, 1.0, 1.3\}\), as the validation set (5 points). The other 10 points are for training.</li>
+    <li>Fit polynomials of each degree on the training points only. Then measure the mean squared error (MSE, the average squared miss) on both sets:
+    <div class="table-wrap"><table>
+      <tr><th>degree \(d\)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>
+      <tr><th class="l">MSE train</th><td>0.45440</td><td>0.17160</td><td>0.14118</td><td>0.00450</td><td>0.00188</td><td>0.00152</td><td>0.00142</td><td>0.00108</td><td>0.00001</td><td>0.00000</td></tr>
+      <tr><th class="l">MSE val</th><td>0.57908</td><td>0.20869</td><td>0.15247</td><td>0.02689</td><td>0.01863</td><td>0.01481</td><td><strong>0.01284</strong></td><td>0.02284</td><td>0.10281</td><td>0.11765</td></tr>
+    </table></div></li>
+    <li>Read the low degrees. For \(d\le 2\) both errors are large: the model <strong>underfits</strong>.</li>
+    <li>Read the middle. At \(d = 3\) both errors drop sharply: the model now has enough shape.</li>
+    <li>Read the high degrees. For \(d = 7\) to \(9\) training error goes to 0, but validation error rises sharply: the model <strong>overfits</strong>.</li>
+  </ol>
 </div>
 <div class="example" id="E5-2">
   <h4><span class="tag">E5.2</span> High-degree interpolation oscillates (Runge's example)</h4>
-  <p>Interpolate the smooth bump \(f(t) = \dfrac{1}{1+25t^2}\) at 11 equally spaced nodes in \([-1,1]\) with a degree-10 polynomial. The polynomial matches \(f\) exactly at all 11 nodes, yet:</p>
-  <p>$$ \max_{t\in[-1,1]}|p(t) - f(t)| \approx 1.9156 \ \text{(near } t = \pm0.94), \qquad p(0.95)\approx 1.924\ \text{ while } f(0.95)\approx 0.042 . $$
-  Zero error at the data says nothing about the error <em>between</em> the data points, especially near the ends of the interval.</p>
+  <ol>
+    <li>Take the smooth bump \(f(t) = \dfrac{1}{1+25t^2}\). Pass a degree-10 polynomial through it at 11 equally spaced points in \([-1,1]\).</li>
+    <li>At those 11 points, the polynomial matches \(f\) exactly. Now look <em>between</em> them. The largest gap is \(\max_{t\in[-1,1]}|p(t) - f(t)| \approx 1.9156\), near \(t = \pm0.94\).</li>
+    <li>Check one point near the end: \(p(0.95)\approx 1.924\), while \(f(0.95)\approx 0.042\).</li>
+    <li>The lesson: zero error at the data says nothing about the error between the data points, especially near the ends of the interval.</li>
+  </ol>
 </div>
 <div class="example" id="E5-3">
   <h4><span class="tag">E5.3</span> Choosing the degree and reporting the final model</h4>
   <ol>
-    <li>The smallest validation error in E5.1 is at \(d = 6\) (0.01284).</li>
-    <li>Note how flat the curve is: degrees 4–6 are all within about 0.006 of each other, and only 5 points are held out, so those differences are partly noise. A common, more conservative rule is to take the <em>simplest</em> model whose validation error is close to the minimum (here \(d = 4\) or \(5\)). With so little data, \(k\)-fold cross-validation would give a steadier estimate.</li>
-    <li>After choosing, refit the chosen degree on <em>all</em> 15 points. For \(d = 6\) the refit coefficients (in powers of \(t\)) are approximately \((0.072,\allowbreak\,1.668,\allowbreak\,16.474,\allowbreak\,-59.914,\allowbreak\,69.483,\allowbreak\,-35.762,\allowbreak\,7.247)\). Large coefficients with alternating signs are typical of high-degree fits and another hint to prefer the simpler model.</li>
+    <li>Find the best validation score. In E5.1 the smallest validation error is at \(d = 6\) (0.01284).</li>
+    <li>Look at how flat the curve is near the bottom. Degrees 4–6 are all within about 0.006 of each other. Only 5 points are held out, so those differences are partly noise.</li>
+    <li>Apply a safer rule. Take the <em>simplest</em> model whose validation error is close to the minimum: here \(d = 4\) or \(5\). With so little data, \(k\)-fold cross-validation (rotating which part is held out) would give a steadier estimate.</li>
+    <li>Refit the chosen degree on <em>all</em> 15 points. For \(d = 6\), the refit coefficients (in powers of \(t\)) are approximately \((0.072,\allowbreak\,1.668,\allowbreak\,16.474,\allowbreak\,-59.914,\allowbreak\,69.483,\allowbreak\,-35.762,\allowbreak\,7.247)\).</li>
+    <li>Notice the large coefficients with alternating signs. They are typical of high-degree fits, and another hint to prefer the simpler model.</li>
   </ol>
 </div>
 <div class="example" id="E5-4">
   <h4><span class="tag">E5.4</span> Zero training error, worst validation error</h4>
-  <p>With 10 training points, degree \(9\) has 10 coefficients. By Theorem 5.1 it interpolates exactly: \(\text{MSE}_{\text{train}} = 0\). Its validation error, \(0.11765\), is about 9 times worse than at \(d = 6\). The \(10\times10\) Vandermonde system is also badly conditioned (\(\operatorname{cond}\approx 2.1\times10^7\)), so the coefficients are very sensitive to the noise. Zero training error here is a warning sign, not a success.</p>
+  <ol>
+    <li>Count parameters. With 10 training points, degree \(9\) has 10 coefficients. By Theorem 5.1 it passes through every training point, so \(\text{MSE}_{\text{train}} = 0\).</li>
+    <li>Now check the held-out points. Its validation error, \(0.11765\), is about 9 times worse than at \(d = 6\).</li>
+    <li>Check the sensitivity too. The \(10\times10\) Vandermonde system is badly conditioned (\(\operatorname{cond}\approx 2.1\times10^7\)), so the coefficients swing with the noise.</li>
+    <li>Conclusion: zero training error here is a warning sign, not a success.</li>
+  </ol>
 </div>
 
 <h3>Interactive demo</h3>
@@ -907,22 +993,26 @@
 <h2 id="s6" data-toc="6 · ★ Ridge regularization">6 · Ridge (Tikhonov) regularization <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
-<p>When two features carry almost the same information, the data can't tell their coefficients apart. Least squares then picks wild, offsetting values, and tiny changes in the data swing them around. Ridge regression adds a penalty \(\lambda\|x\|^2\) that charges for large coefficients. Among fits of nearly equal quality it prefers the one with the smallest coefficients. The price is a little extra training error; the gain is stability.</p>
+<p>Two friends share a restaurant bill, but you only see the total they paid. Any split matches that total. It could be half each, or one pays a huge amount and the other gets nearly all of it back. Without more information, a sensible rule is to prefer modest amounts.</p>
+<p>When two <em>features</em> (input columns) carry almost the same information, the data can't tell their coefficients apart. Least squares then picks wild, offsetting values, and tiny changes in the data swing them around. Ridge regression adds a penalty \(\lambda\|x\|^2\) that charges for large coefficients. Among fits of nearly equal quality it prefers the one with the smallest coefficients. The price is a little extra training error; the gain is stability.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
   <p><span class="ttl">Ridge problem.</span> For \(\lambda &gt; 0\):
   $$ \min_x \; \|Ax - y\|^2 + \lambda\|x\|^2 . $$
   At \(\lambda = 0\) this is ordinary least squares. In practice the intercept is usually <em>not</em> penalized and the features are scaled to comparable units first.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Ridge adds a charge for large coefficients. A bigger \(\lambda\) means a bigger charge, and \(\lambda = 0\) means no charge.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 6.1 (closed form).</span> For every \(\lambda&gt;0\) and every \(A\) (any shape, any rank), \(A^TA + \lambda I\) is symmetric positive definite, and the unique minimizer is
   $$ \hat x(\lambda) = (A^TA + \lambda I)^{-1}A^Ty . $$
   Equivalently, \(\hat x(\lambda)\) is the ordinary least-squares solution of the stacked system
   $$ \begin{bmatrix} A\\ \sqrt{\lambda}\,I\end{bmatrix} x \approx \begin{bmatrix} y\\ 0\end{bmatrix}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> With any positive \(\lambda\), ridge has exactly one answer, whatever \(A\) looks like. The same answer comes from ordinary least squares on a taller, stacked system.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 6.2 (trade-off).</span> As \(\lambda\) increases, \(\|\hat x(\lambda)\|\) never increases and the training error \(\|A\hat x(\lambda) - y\|^2\) never decreases. As \(\lambda\to\infty\), \(\hat x(\lambda)\to 0\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Raising \(\lambda\) makes the coefficients smaller and the fit to the data a little worse. Pushed to the extreme, every coefficient shrinks to zero.</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">Conditioning.</span> If \(A^TA\) has eigenvalues \(\mu_1\ge\dots\ge\mu_n\ge 0\), then \(A^TA+\lambda I\) has eigenvalues \(\mu_i + \lambda\). Its condition number \((\mu_1+\lambda)/(\mu_n+\lambda)\) drops sharply once \(\lambda\) exceeds the tiny eigenvalue \(\mu_n\). <a href="09-svd.html#s3">Module 09 §3</a> revisits this through singular values.</p>
@@ -975,42 +1065,60 @@
 
 <h3>Worked examples</h3>
 <p>All four examples use the same data: two sensors read almost the same quantity, \(x_2 \approx x_1\), and we model \(y \approx w_1x_1 + w_2x_2\) with no intercept.</p>
-<p>\(x_1 = (1,2,3,4,5,6)\), \(x_2 = (1.01,\allowbreak\,1.98,\allowbreak\,3.01,\allowbreak\,4.02,\allowbreak\,4.99,\allowbreak\,5.99)\), \(y = (2.1,\allowbreak\,3.9,\allowbreak\,6.2,\allowbreak\,7.8,\allowbreak\,10.1,\allowbreak\,11.9)\). The eigenvalues of \(A^TA\) are \(\approx 181.94\) and \(\approx 0.000595\).</p>
+<p>\(x_1 = (1,2,3,4,5,6)\), \(x_2 = (1.01,\allowbreak\,1.98,\allowbreak\,3.01,\allowbreak\,4.02,\allowbreak\,4.99,\allowbreak\,5.99)\), \(y = (2.1,\allowbreak\,3.9,\allowbreak\,6.2,\allowbreak\,7.8,\allowbreak\,10.1,\allowbreak\,11.9)\). The eigenvalues of \(A^TA\) are \(\approx 181.94\) and \(\approx 0.000595\). (Eigenvalues measure how strongly \(A^TA\) stretches its two special directions. A tiny one means the data can barely "see" one direction; <a href="09-svd.html#s0">Module 09</a> explains this fully.)</p>
 <div class="example" id="E6-1">
   <h4><span class="tag">E6.1</span> Instability at \(\lambda = 0\)</h4>
-  <div class="table-wrap"><table>
-    <tr><th class="l"></th><th>original \(y\)</th><th>\(y_1\) increased by 0.1</th></tr>
-    <tr><td class="l">\(\lambda = 0\)</td><td>\((1.2664,\;0.7295)\)</td><td>\((0.3998,\;1.5974)\)</td></tr>
-    <tr><td class="l">\(\lambda = 0.1\)</td><td>\((0.9992,\;0.9957)\)</td><td>\((0.9946,\;1.0014)\)</td></tr>
-  </table></div>
-  <p>A change of 0.1 in one reading moves the unregularized coefficients by almost 0.9 each, in opposite directions. Only their sum \(w_1 + w_2\approx 2\) is pinned down by the data. A small ridge penalty resolves the ambiguity: it splits the weight almost evenly and barely reacts to the perturbation.</p>
+  <ol>
+    <li>Solve twice: once with the data as given, and once with the first reading \(y_1\) nudged up by 0.1. Do this with no penalty and with a small one:
+    <div class="table-wrap"><table>
+      <tr><th class="l"></th><th>original \(y\)</th><th>\(y_1\) increased by 0.1</th></tr>
+      <tr><td class="l">\(\lambda = 0\)</td><td>\((1.2664,\;0.7295)\)</td><td>\((0.3998,\;1.5974)\)</td></tr>
+      <tr><td class="l">\(\lambda = 0.1\)</td><td>\((0.9992,\;0.9957)\)</td><td>\((0.9946,\;1.0014)\)</td></tr>
+    </table></div></li>
+    <li>Read the first row. A change of 0.1 in one reading moves the unpenalized coefficients by almost 0.9 each, in opposite directions.</li>
+    <li>Ask why. Only their sum \(w_1 + w_2\approx 2\) is pinned down by the data, just like the restaurant bill in the intuition.</li>
+    <li>Read the second row. A small ridge penalty settles the question: it splits the weight almost evenly and barely reacts to the nudge.</li>
+  </ol>
 </div>
 <div class="example" id="E6-2">
   <h4><span class="tag">E6.2</span> The coefficient path</h4>
-  <div class="table-wrap"><table>
-    <tr><th>\(\lambda\)</th><th>\(w_1\)</th><th>\(w_2\)</th><th>\(\|w\|\)</th><th>\(\|r\|^2\)</th></tr>
-    <tr><td>0</td><td>1.2664</td><td>0.7295</td><td>1.4615</td><td>0.1176</td></tr>
-    <tr><td>0.001</td><td>1.0982</td><td>0.8977</td><td>1.4184</td><td>0.1176</td></tr>
-    <tr><td>0.01</td><td>1.0131</td><td>0.9827</td><td>1.4114</td><td>0.1177</td></tr>
-    <tr><td>0.1</td><td>0.9992</td><td>0.9957</td><td>1.4106</td><td>0.1178</td></tr>
-    <tr><td>0.5</td><td>0.9957</td><td>0.9948</td><td>1.4075</td><td>0.1204</td></tr>
-    <tr><td>5</td><td>0.9715</td><td>0.9711</td><td>1.3736</td><td>0.3769</td></tr>
-    <tr><td>50</td><td>0.7830</td><td>0.7827</td><td>1.1071</td><td>16.9591</td></tr>
-    <tr><td>500</td><td>0.2663</td><td>0.2662</td><td>0.3765</td><td>194.94</td></tr>
-  </table></div>
-  <p>Exactly as Theorem 6.2 predicts, \(\|w\|\) decreases and \(\|r\|^2\) increases down the table. From \(\lambda = 0\) to \(0.1\) the norm drops while the training error barely moves: that range is nearly free stabilization. Beyond \(\lambda\approx 5\) the penalty starts to cost real fit, and at \(\lambda = 500\) the model is shrunk toward zero.</p>
+  <ol>
+    <li>Solve the ridge problem for a range of \(\lambda\) values. Record the coefficients, their length \(\|w\|\), and the training error \(\|r\|^2\):
+    <div class="table-wrap"><table>
+      <tr><th>\(\lambda\)</th><th>\(w_1\)</th><th>\(w_2\)</th><th>\(\|w\|\)</th><th>\(\|r\|^2\)</th></tr>
+      <tr><td>0</td><td>1.2664</td><td>0.7295</td><td>1.4615</td><td>0.1176</td></tr>
+      <tr><td>0.001</td><td>1.0982</td><td>0.8977</td><td>1.4184</td><td>0.1176</td></tr>
+      <tr><td>0.01</td><td>1.0131</td><td>0.9827</td><td>1.4114</td><td>0.1177</td></tr>
+      <tr><td>0.1</td><td>0.9992</td><td>0.9957</td><td>1.4106</td><td>0.1178</td></tr>
+      <tr><td>0.5</td><td>0.9957</td><td>0.9948</td><td>1.4075</td><td>0.1204</td></tr>
+      <tr><td>5</td><td>0.9715</td><td>0.9711</td><td>1.3736</td><td>0.3769</td></tr>
+      <tr><td>50</td><td>0.7830</td><td>0.7827</td><td>1.1071</td><td>16.9591</td></tr>
+      <tr><td>500</td><td>0.2663</td><td>0.2662</td><td>0.3765</td><td>194.94</td></tr>
+    </table></div></li>
+    <li>Check the trend against Theorem 6.2. Going down the table, \(\|w\|\) decreases and \(\|r\|^2\) increases, as predicted.</li>
+    <li>Look at the small values. From \(\lambda = 0\) to \(0.1\) the length drops while the training error barely moves. That range buys stability almost for free.</li>
+    <li>Look at the large values. Beyond \(\lambda\approx 5\) the penalty starts to cost real fit. At \(\lambda = 500\) the model is shrunk toward zero.</li>
+  </ol>
 </div>
 <div class="example" id="E6-3">
   <h4><span class="tag">E6.3</span> Conditioning vs \(\lambda\)</h4>
-  <div class="table-wrap"><table>
-    <tr><th>\(\lambda\)</th><td>0</td><td>0.001</td><td>0.01</td><td>0.1</td><td>0.5</td><td>5</td><td>50</td><td>500</td></tr>
-    <tr><th>\(\operatorname{cond}(A^TA+\lambda I)\)</th><td>3.06e5</td><td>1.14e5</td><td>1.72e4</td><td>1810</td><td>364</td><td>37.4</td><td>4.64</td><td>1.36</td></tr>
-  </table></div>
-  <p>Each entry is \((181.94 + \lambda)/(0.000595 + \lambda)\). Once \(\lambda\) is well above the small eigenvalue, the condition number collapses.</p>
+  <ol>
+    <li>Use the two eigenvalues of \(A^TA\) given above. Adding \(\lambda I\) adds \(\lambda\) to each of them. So the condition number (largest over smallest) is \((181.94 + \lambda)/(0.000595 + \lambda)\).</li>
+    <li>Evaluate it for each \(\lambda\):
+    <div class="table-wrap"><table>
+      <tr><th>\(\lambda\)</th><td>0</td><td>0.001</td><td>0.01</td><td>0.1</td><td>0.5</td><td>5</td><td>50</td><td>500</td></tr>
+      <tr><th>\(\operatorname{cond}(A^TA+\lambda I)\)</th><td>3.06e5</td><td>1.14e5</td><td>1.72e4</td><td>1810</td><td>364</td><td>37.4</td><td>4.64</td><td>1.36</td></tr>
+    </table></div></li>
+    <li>Read the pattern. Once \(\lambda\) is well above the small eigenvalue, the condition number collapses.</li>
+  </ol>
 </div>
 <div class="example" id="E6-4">
   <h4><span class="tag">E6.4</span> Ridge as stacked least squares</h4>
-  <p>For \(\lambda = 0.5\), append the rows \(\sqrt{0.5}\,I_2\) to \(A\) and two zeros to \(y\), then solve with ordinary least squares. The result is \((0.9957,\,0.9948)\), identical to \((A^TA + 0.5I)^{-1}A^Ty\). The two extra rows act like two "fake observations" saying \(w_1\approx0\) and \(w_2\approx0\), each with weight \(\lambda\).</p>
+  <ol>
+    <li>Build the taller system for \(\lambda = 0.5\). Append the rows \(\sqrt{0.5}\,I_2\) to \(A\), and two zeros to \(y\).</li>
+    <li>Solve it with ordinary least squares. The result is \((0.9957,\,0.9948)\), identical to \((A^TA + 0.5I)^{-1}A^Ty\).</li>
+    <li>Interpret the extra rows. They act like two "fake observations" saying \(w_1\approx0\) and \(w_2\approx0\), each with weight \(\lambda\).</li>
+  </ol>
 </div>
 
 <p class="muted">With an intercept, leave it unpenalized: either centre \(y\) and the features first, or put a 0 instead of \(\lambda\) in the intercept's diagonal entry.</p>
@@ -1066,7 +1174,7 @@
   <div class="q" data-type="mcq" data-answer="0">
     <p>In E6.1, why does a 0.1 change in one measurement swing the unregularized \(w_1, w_2\) by almost 0.9?</p>
     <ol class="opts"><li>The columns are nearly parallel, so the data determine \(w_1+w_2\) well but \(w_1-w_2\) hardly at all</li><li>Least squares is unstable for every data set</li><li>The measurement was an outlier</li><li>There are too few data points to fit 2 coefficients</li></ol>
-    <div class="explain">The direction \((1,-1)\) is almost in the null space of \(A\) (eigenvalue 0.000595), so moving along it barely changes the fit and noise pushes the solution far along it.</div>
+    <div class="explain">The direction \((1,-1)\) is almost in the null space of \(A\) (eigenvalue 0.000595). So moving along it barely changes the fit, and noise can push the solution far along it.</div>
   </div>
   <div class="q" data-type="mcq" data-answer="2">
     <p>Why is the intercept usually left unpenalized?</p>
@@ -1109,6 +1217,7 @@
 <h2 id="s7" data-toc="7 · ★ Multi-objective & weighted LS">7 · Multi-objective &amp; weighted least squares <span class="tier extra">★ extra depth</span></h2>
 
 <h3>Intuition</h3>
+<p>Planning a trip, you want it both fast and cheap. The toll road is quicker but costs more. Which route is best depends on how much you care about each goal. A "how much do I care" dial turns the two goals into one choice.</p>
 <p>Often there are two goals that pull in different directions: match the measurements, <em>and</em> keep the answer smooth, small, or close to a prior guess. Weighting the goals and adding them turns the pair into one least-squares problem. The weight \(\lambda\) is a dial. Turning it sweeps out every best-possible compromise, a curve along which you can't improve one goal without hurting the other. Weighted least squares is the same idea applied to individual measurements: trust precise data more.</p>
 
 <h3>Definitions &amp; theorems</h3>
@@ -1117,6 +1226,7 @@
   $$ \min_x\; J_1(x) + \lambda J_2(x) . $$
   <span class="ttl">Weighted least squares.</span> With weights \(w_i &gt; 0\) and \(W = \operatorname{diag}(w_i)\):
   $$ \min_x \sum_i w_i\,(a_i^Tx - b_i)^2 = \|W^{1/2}(Ax - b)\|^2 . $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Two goals become one by adding them with a weight \(\lambda\). Weighted least squares does the same for single measurements: more trusted measurements get bigger weights.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 7.1 (stacking).</span> \(J_1 + \lambda J_2 = \|\hat Ax - \hat b\|^2\) with
@@ -1124,12 +1234,14 @@
   so the minimizers satisfy
   $$ (A_1^TA_1 + \lambda A_2^TA_2)\,x = A_1^Tb_1 + \lambda A_2^Tb_2 . $$
   The solution is unique if and only if \(\mathcal N(A_1)\cap\mathcal N(A_2) = \{0\}\). Weighted least squares has normal equations \(A^TWAx = A^TWb\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A weighted sum of two goals is just one bigger least-squares problem, with the two systems stacked. Its answer is unique unless some nonzero \(x\) is invisible to both systems.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 7.2 (trade-off and limits).</span> As \(\lambda\) increases, \(J_1(\hat x(\lambda))\) never decreases and \(J_2(\hat x(\lambda))\) never increases. The points \((J_2, J_1)\) trace the <em>trade-off (Pareto) curve</em>.</p>
   <p>If \(A_1\) and \(A_2\) both have independent columns, with individual minimizers \(x_1^\star\) and \(x_2^\star\), then
   $$ \hat x(\lambda)\to x_1^\star\ \ (\lambda\to0^+),\qquad \hat x(\lambda)\to x_2^\star\ \ (\lambda\to\infty). $$
   If an objective has many minimizers, the limit picks the one among them that is best for the <em>other</em> objective.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Turning the dial \(\lambda\) up helps the second goal and hurts the first. At the two extremes, the answer becomes the best solution for one goal alone.</p>
 </div>
 <div class="callout note">
   <p><span class="ttl">Choosing weights from noise levels.</span> If measurement \(i\) has independent noise with variance \(\sigma_i^2\), use \(w_i = 1/\sigma_i^2\). After scaling by \(1/\sigma_i\), every residual has the same variance 1, so no measurement is unfairly trusted. For Gaussian noise this is exactly maximum-likelihood estimation. Among linear unbiased estimators it also has the smallest variance (Gauss–Markov). For two groups of measurements, the same rule fixes the relative weight between the two objectives.</p>
@@ -1180,38 +1292,50 @@
 <h3>Worked examples</h3>
 <div class="example" id="E7-1">
   <h4><span class="tag">E7.1</span> Smoothing a noisy signal</h4>
-  <p>Measurements \(y = (1.0,\allowbreak\,1.6,\allowbreak\,1.1,\allowbreak\,2.0,\allowbreak\,2.4,\allowbreak\,2.1,\allowbreak\,3.0,\allowbreak\,2.7,\allowbreak\,3.4,\allowbreak\,3.2)\). We want \(x\) close to \(y\) (\(J_1 = \|x - y\|^2\)) but smooth (\(J_2 = \|Dx\|^2\), with \(D\) the \(9\times10\) first-difference matrix, \((Dx)_i = x_{i+1} - x_i\)). Here \(A_1 = I\), \(b_1 = y\), \(A_2 = D\), \(b_2 = 0\), so the normal equations are
-  $$ (I + \lambda D^TD)\,x = y . $$
-  For \(\lambda = 2\): \(\hat x\approx(1.317,\allowbreak\,1.476,\allowbreak\,1.572,\allowbreak\,1.904,\allowbreak\,2.189,\allowbreak\,2.368,\allowbreak\,2.681,\allowbreak\,2.834,\allowbreak\,3.055,\allowbreak\,3.103)\), a smooth rising curve through the zig-zag data.</p>
-  <p>Limits: as \(\lambda\to0\), \(\hat x\to y\). As \(\lambda\to\infty\), \(\hat x\) becomes constant, because constants are exactly the vectors with \(Dx = 0\). Among constants, the one closest to \(y\) is the mean, \(2.25\). This is the "many minimizers" case of Theorem 7.2: \(D\) has dependent columns.</p>
+  <p>Measurements: \(y = (1.0,\allowbreak\,1.6,\allowbreak\,1.1,\allowbreak\,2.0,\allowbreak\,2.4,\allowbreak\,2.1,\allowbreak\,3.0,\allowbreak\,2.7,\allowbreak\,3.4,\allowbreak\,3.2)\). They zig-zag, and we want a smooth version.</p>
+  <ol>
+    <li>Name the two goals. Stay close to the data: \(J_1 = \|x - y\|^2\). Be smooth: \(J_2 = \|Dx\|^2\), where \(D\) is the \(9\times10\) first-difference matrix, \((Dx)_i = x_{i+1} - x_i\). It measures the jumps between neighbours.</li>
+    <li>Match them to the general form: \(A_1 = I\), \(b_1 = y\), \(A_2 = D\), \(b_2 = 0\). So the normal equations are
+    $$ (I + \lambda D^TD)\,x = y . $$</li>
+    <li>Solve for \(\lambda = 2\): \(\hat x\approx(1.317,\allowbreak\,1.476,\allowbreak\,1.572,\allowbreak\,1.904,\allowbreak\,2.189,\allowbreak\,2.368,\allowbreak\,2.681,\allowbreak\,2.834,\allowbreak\,3.055,\allowbreak\,3.103)\). This is a smooth rising curve through the zig-zag data.</li>
+    <li>Check the small-\(\lambda\) end. As \(\lambda\to0\), smoothness stops mattering, so \(\hat x\to y\).</li>
+    <li>Check the large-\(\lambda\) end. As \(\lambda\to\infty\), \(\hat x\) becomes constant, because constants are exactly the vectors with \(Dx = 0\). Among constants, the one closest to \(y\) is the mean, \(2.25\). This is the "many minimizers" case of Theorem 7.2: \(D\) has dependent columns.</li>
+  </ol>
 </div>
 <div class="example" id="E7-2">
   <h4><span class="tag">E7.2</span> The trade-off curve</h4>
-  <div class="table-wrap"><table>
-    <tr><th>\(\lambda\)</th><td>0</td><td>0.5</td><td>2</td><td>5</td><td>50</td><td>\(\infty\)</td></tr>
-    <tr><th>\(J_1 = \|x-y\|^2\)</th><td>0</td><td>0.3055</td><td>0.7124</td><td>1.2732</td><td>4.6399</td><td>6.405</td></tr>
-    <tr><th>\(J_2 = \|Dx\|^2\)</th><td>3.1</td><td>0.8477</td><td>0.4305</td><td>0.2580</td><td>0.0160</td><td>0</td></tr>
-  </table></div>
-  <p>\(J_1\) rises and \(J_2\) falls monotonically (Theorem 7.2). Going from \(\lambda = 0\) to \(0.5\) cuts the roughness by 73% at the cost of a small fit error: the "knee" of the curve is usually where good compromises live.</p>
+  <ol>
+    <li>Repeat E7.1 for several \(\lambda\) and record both goals:
+    <div class="table-wrap"><table>
+      <tr><th>\(\lambda\)</th><td>0</td><td>0.5</td><td>2</td><td>5</td><td>50</td><td>\(\infty\)</td></tr>
+      <tr><th>\(J_1 = \|x-y\|^2\)</th><td>0</td><td>0.3055</td><td>0.7124</td><td>1.2732</td><td>4.6399</td><td>6.405</td></tr>
+      <tr><th>\(J_2 = \|Dx\|^2\)</th><td>3.1</td><td>0.8477</td><td>0.4305</td><td>0.2580</td><td>0.0160</td><td>0</td></tr>
+    </table></div></li>
+    <li>Check the direction. \(J_1\) only rises and \(J_2\) only falls, as Theorem 7.2 says.</li>
+    <li>Find the bargain. Going from \(\lambda = 0\) to \(0.5\) cuts the roughness by 73%, at the cost of a small fit error. The "knee" of the curve is usually where good compromises live.</li>
+  </ol>
 </div>
 <div class="example" id="E7-3">
   <h4><span class="tag">E7.3</span> Two sensors with different precision</h4>
-  <p>A temperature is read three times by sensor 1 (noise \(\sigma_1 = 0.1\)): \(20.1, 19.9, 20.2\). It is read three times by sensor 2 (noise \(\sigma_2 = 0.5\)): \(21.0, 19.0, 20.6\). Estimate it with a single number \(\theta\).</p>
-  <ul>
-    <li>Weights \(w = 1/\sigma^2\): \(100\) for sensor 1 and \(4\) for sensor 2. Each precise reading counts 25 times as much.</li>
-    <li>Weighted LS with \(A = \mathbf 1\): \(\hat\theta = \dfrac{\sum w_iy_i}{\sum w_i} = \dfrac{100(60.2) + 4(60.6)}{300 + 12} = \dfrac{6262.4}{312}\approx 20.0718\).</li>
-    <li>The plain average would give \(20.1333\), pulled toward the noisy sensor's wide spread.</li>
-  </ul>
-  <p>Viewed as two objectives, \(\tfrac{1}{\sigma_1^2}J_1 + \tfrac{1}{\sigma_2^2}J_2\) has the same minimizer as \(J_1 + \lambda J_2\) with \(\lambda = \sigma_1^2/\sigma_2^2 = 0.04\) (divide through by \(1/\sigma_1^2\)).</p>
+  <p>A temperature is read three times by sensor 1 (noise \(\sigma_1 = 0.1\)): \(20.1, 19.9, 20.2\). It is read three times by sensor 2 (noise \(\sigma_2 = 0.5\)): \(21.0, 19.0, 20.6\). We want one number \(\theta\) for the temperature.</p>
+  <ol>
+    <li>Choose the weights. A standard choice is \(w = 1/\sigma^2\), so less noisy sensors count more. That gives \(100\) for sensor 1 and \(4\) for sensor 2. Each precise reading counts 25 times as much.</li>
+    <li>Solve the weighted problem. With \(A = \mathbf 1\), weighted LS gives a weighted average: \(\hat\theta = \dfrac{\sum w_iy_i}{\sum w_i} = \dfrac{100(60.2) + 4(60.6)}{300 + 12} = \dfrac{6262.4}{312}\approx 20.0718\).</li>
+    <li>Compare with the plain average, \(20.1333\). It is pulled toward the noisy sensor's wide spread.</li>
+    <li>Connect to two goals. \(\tfrac{1}{\sigma_1^2}J_1 + \tfrac{1}{\sigma_2^2}J_2\) has the same minimizer as \(J_1 + \lambda J_2\) with \(\lambda = \sigma_1^2/\sigma_2^2 = 0.04\). (Divide through by \(1/\sigma_1^2\).)</li>
+  </ol>
 </div>
 <div class="example" id="E7-4">
   <h4><span class="tag">E7.4</span> Watching the limits numerically</h4>
-  <p>\(J_1 = \|A_1x - b_1\|^2\) with \(A_1, b_1\) from E1.1 (own minimizer \(x_1^\star = (3,2)\)), and \(J_2 = \|x - (1,1)\|^2\), a "prior guess" with minimizer \(x_2^\star = (1,1)\).</p>
-  <div class="table-wrap"><table>
-    <tr><th>\(\lambda\)</th><td>0.001</td><td>0.1</td><td>5</td><td>1000</td></tr>
-    <tr><th>\(\hat x(\lambda)\)</th><td>(2.9990, 2.0000)</td><td>(2.9062, 1.9971)</td><td>(1.6458, 1.4792)</td><td>(1.0050, 1.0040)</td></tr>
-  </table></div>
-  <p>The solution moves continuously from \(x_1^\star\) to \(x_2^\star\), as P7.3 predicts.</p>
+  <ol>
+    <li>Set up two goals. \(J_1 = \|A_1x - b_1\|^2\) uses \(A_1, b_1\) from E1.1, whose own best answer is \(x_1^\star = (3,2)\). \(J_2 = \|x - (1,1)\|^2\) is a "prior guess" with best answer \(x_2^\star = (1,1)\).</li>
+    <li>Solve for a range of \(\lambda\):
+    <div class="table-wrap"><table>
+      <tr><th>\(\lambda\)</th><td>0.001</td><td>0.1</td><td>5</td><td>1000</td></tr>
+      <tr><th>\(\hat x(\lambda)\)</th><td>(2.9990, 2.0000)</td><td>(2.9062, 1.9971)</td><td>(1.6458, 1.4792)</td><td>(1.0050, 1.0040)</td></tr>
+    </table></div></li>
+    <li>Read the table. The solution moves smoothly from \(x_1^\star\) to \(x_2^\star\), as P7.3 predicts.</li>
+  </ol>
 </div>
 
 <h3>Interactive demo</h3>
@@ -1307,16 +1431,19 @@
 <h2 id="s8" data-toc="8 · Numerical practice">8 · Numerical practice: conditioning, QR and the SVD <span class="tier">standard</span></h2>
 
 <h3>Intuition</h3>
+<p>Make a photocopy of a photocopy of a photocopy. Each round loses a little detail, and some routes involve more rounds than others. Computers lose detail the same way, through rounding.</p>
 <p>On paper, every route to the least-squares solution gives the same answer. On a computer, each number carries about 16 significant digits, and some routes lose most of them. The <em>condition number</em> measures how much a problem amplifies small errors. Forming \(A^TA\) <em>squares</em> it. That is why software solves least squares with QR or the SVD, and why the normal equations are a tool for thinking, not for computing.</p>
 
 <h3>Definitions &amp; theorems</h3>
 <div class="callout def">
   <p><span class="ttl">Condition number.</span> For \(A\) with independent columns and singular values \(\sigma_1\ge\dots\ge\sigma_n&gt;0\), \(\operatorname{cond}(A) = \sigma_1/\sigma_n\). This equals \(\max\|Ax\|/\min\|Ax\|\) over unit vectors \(x\): how unevenly \(A\) stretches different directions. Rule of thumb: you can lose about \(\log_{10}\operatorname{cond}\) significant digits out of roughly 16.</p>
   <p><span class="ttl">Reduced QR.</span> \(A = QR\) with \(Q\in\mathbb R^{m\times n}\) having orthonormal columns (\(Q^TQ = I\)) and \(R\in\mathbb R^{n\times n}\) upper triangular. \(R\) is invertible exactly when \(A\) has independent columns.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The condition number compares the strongest and weakest stretching that \(A\) does (singular values are explained in <a href=\"09-svd.html#s0\">Module 09</a>). A large value means small input errors can become large answer errors. QR writes \(A\) as perpendicular unit columns times a triangular matrix.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 8.1.</span> If \(A = QR\) as above with \(R\) invertible, the least-squares solution is the solution of the triangular system \(R\hat x = Q^Tb\).</p>
   <p><span class="ttl">Theorem 8.2.</span> \(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> With QR, least squares becomes one easy triangular system. Forming \(A^TA\) squares the condition number, so that route loses twice as many digits.</p>
 </div>
 
 <h3>Guided proofs</h3>
@@ -1350,17 +1477,23 @@
 <h3>Worked examples</h3>
 <div class="example" id="E8-1">
   <h4><span class="tag">E8.1</span> Normal equations vs QR on a nearly dependent pair of columns</h4>
-  <p>\(A = \begin{bmatrix}1&amp;1\\ \varepsilon&amp;0\\ 0&amp;\varepsilon\end{bmatrix}\) with \(\varepsilon = 10^{-7}\), and \(b = (1,\;10^{-3},\;-10^{-3})\). Solving exactly in rational arithmetic gives \(\hat x = (10000.5,\;-9999.5)\).</p>
-  <ul>
-    <li>\(\operatorname{cond}(A)\approx1.41\times10^{7}\), so \(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2\approx2.0\times10^{14}\). Computing it in double precision gives \(1.98\times10^{14}\): even the computed \(A^TA\) is already slightly wrong.</li>
-    <li>The reason: \(A^TA = \begin{bmatrix}1+\varepsilon^2&amp;1\\1&amp;1+\varepsilon^2\end{bmatrix}\), and \(\varepsilon^2 = 10^{-14}\) sits close to the rounding level \(\approx10^{-16}\). The information that separates the two columns is mostly rounded away.</li>
-    <li>The normal equations give \((10008.5,\;-10007.5)\), a relative error of \(8\times10^{-4}\).</li>
-    <li>QR and an SVD-based solver give \((10000.5,\;-9999.5)\), a relative error of about \(5\times10^{-16}\).</li>
-  </ul>
+  <p>Take \(A = \begin{bmatrix}1&amp;1\\ \varepsilon&amp;0\\ 0&amp;\varepsilon\end{bmatrix}\) with \(\varepsilon = 10^{-7}\), and \(b = (1,\;10^{-3},\;-10^{-3})\). Solving exactly with fractions gives \(\hat x = (10000.5,\;-9999.5)\). We compare two computer routes against this exact answer.</p>
+  <ol>
+    <li>Measure the danger first. \(\operatorname{cond}(A)\approx1.41\times10^{7}\), so \(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2\approx2.0\times10^{14}\). Computing it in double precision gives \(1.98\times10^{14}\): even the computed \(A^TA\) is already slightly wrong.</li>
+    <li>See where the damage happens. \(A^TA = \begin{bmatrix}1+\varepsilon^2&amp;1\\1&amp;1+\varepsilon^2\end{bmatrix}\), and \(\varepsilon^2 = 10^{-14}\) sits close to the rounding level \(\approx10^{-16}\). The information that tells the two columns apart is mostly rounded away.</li>
+    <li>Solve by the normal equations. The result is \((10008.5,\;-10007.5)\), a relative error of \(8\times10^{-4}\).</li>
+    <li>Solve by QR or an SVD-based solver. The result is \((10000.5,\;-9999.5)\), a relative error of about \(5\times10^{-16}\).</li>
+  </ol>
 </div>
 <div class="example" id="E8-2">
   <h4><span class="tag">E8.2</span> A high-degree Vandermonde matrix</h4>
-  <p>Take 20 equally spaced points in \([0,1]\) and the 13 columns \(1, t, \dots, t^{12}\) (a degree-12 fit). Then \(\operatorname{cond}(V)\approx1.08\times10^{9}\) and \(\operatorname{cond}(V^TV) = \operatorname{cond}(V)^2\approx1.16\times10^{18}\). This is larger than \(1/\text{machine-}\varepsilon\approx4.5\times10^{15}\), so in floating point \(V^TV\) is numerically singular and the normal equations can return digits that are pure noise. QR still keeps about 7 digits. In practice you would also rescale \(t\) to \([-1,1]\) or use orthogonal polynomials (compare the centering in E3.4).</p>
+  <ol>
+    <li>Set up a degree-12 fit. Take 20 equally spaced points in \([0,1]\) and the 13 columns \(1, t, \dots, t^{12}\).</li>
+    <li>Measure the condition numbers: \(\operatorname{cond}(V)\approx1.08\times10^{9}\), so \(\operatorname{cond}(V^TV) = \operatorname{cond}(V)^2\approx1.16\times10^{18}\).</li>
+    <li>Compare with what the computer can handle. That is larger than \(1/\text{machine-}\varepsilon\approx4.5\times10^{15}\). So in floating point \(V^TV\) is numerically singular, and the normal equations can return digits that are pure noise.</li>
+    <li>QR, which never forms \(V^TV\), still keeps about 7 digits.</li>
+    <li>In practice you would also rescale \(t\) to \([-1,1]\) or use orthogonal polynomials (compare the centering in E3.4).</li>
+  </ol>
 </div>
 
 <h3>Quiz</h3>

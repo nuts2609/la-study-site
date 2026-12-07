@@ -29,11 +29,11 @@
 
 <div class="callout note">
   <p class="ttl">How this module is organised</p>
-  <p>There are three topics, all marked <span class="tier extra">★ extra depth</span>. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
+  <p>There are three topics, all marked <span class="tier extra">★ extra depth</span>. Each one follows the same steps. Intuition → definitions &amp; theorems → guided proofs → worked examples → interactive demo → quiz → explain it out loud → common mistakes. A module review and practice problems close the page.</p>
   <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
   <p><strong>What you need from before.</strong></p>
   <ul>
-    <li>The SVD \(A = U\Sigma V^T\) and how to compute it (<a href="09-svd.html#s1">Module 09 §1</a>). Here \(u_i\) and \(v_i\) are the columns of \(U\) and \(V\), and \(\sigma_1\ge\sigma_2\ge\dots\ge0\) are the singular values.</li>
+    <li>The SVD \(A = U\Sigma V^T\) and how to compute it (<a href="09-svd.html#s1">Module 09 §1</a>). Here \(u_i\) and \(v_i\) are the columns of \(U\) and \(V\), and \(\sigma_1\ge\sigma_2\ge\dots\ge0\) are the singular values. If these words are new, start with the plain on-ramp in <a href="09-svd.html#s0">Module 09 §0</a>.</li>
     <li>The truncated SVD \(A_k = \sigma_1u_1v_1^T + \dots + \sigma_ku_kv_k^T\) and the Eckart–Young theorem (<a href="09-svd.html#s4">Module 09 §4</a>). Eckart–Young says that \(A_k\) is the closest matrix of rank \(k\) to \(A\).</li>
     <li>Orthogonal projection onto a subspace (<a href="06-least-squares.html#s2">Module 06 §2</a>).</li>
   </ul>
@@ -208,7 +208,7 @@
     <li>Now center the columns. The monthly means are (2.75, 7, 13.5, 20, 15.75, 6.75). Subtracting them gives
     $$ \tilde T = \begin{bmatrix}5.25&amp;3&amp;0.5&amp;-2&amp;0.25&amp;4.25\\3.25&amp;2&amp;-0.5&amp;-3&amp;-0.75&amp;2.25\\-2.75&amp;-1&amp;1.5&amp;4&amp;2.25&amp;-1.75\\-5.75&amp;-4&amp;-1.5&amp;1&amp;-1.75&amp;-4.75\end{bmatrix}. $$</li>
     <li>Then fit a rank-one model to \(\tilde T\). Now \(\sigma\) = (13.2087, 5.1446, 0.5594, 0), and the share explained is 86.69%. The last singular value is exactly 0 because the centered rows add up to zero.</li>
-    <li>Read the new scores, choosing the sign that makes station D positive: \(u_1\) = (−0.579, −0.387, 0.331, 0.636) and \(v_1\) = (−0.671, −0.408, −0.042, 0.324, −0.017, −0.525).</li>
+    <li>Read the new scores. Choose the sign that makes station D positive: \(u_1\) = (−0.579, −0.387, 0.331, 0.636) and \(v_1\) = (−0.671, −0.408, −0.042, 0.324, −0.017, −0.525).</li>
   </ol>
   <p>Now the scores tell a real story. Inland stations (positive \(u\)) are colder than average in winter (negative \(v\)) and warmer in July (positive \(v\)). Coastal stations do the opposite. In other words, inland stations swing more with the seasons. The second layer (share about 13%) picks up that station D is colder all year round.</p>
 </div>

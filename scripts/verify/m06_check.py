@@ -495,6 +495,61 @@ EXPECTED = {
     "PP9 sensitivities": ([-0.0623, -0.0426, -0.0230, -0.0033, 0.0164, 0.1148], 4),
 }
 
+# ---------------------------------------------------------------- decimal-audit supplement
+# Intermediate values printed on the page (sums, rounded neighbours, mantissas of
+# values shown as a.bc x 10^k, data literals). Added in the plain-language pass.
+A31 = np.column_stack([np.ones(5), t3])
+r31 = y3 - A31 @ ls(A31, y3)
+show("AUD E3.1 fitted", A31 @ ls(A31, y3))
+show("AUD E3.1 residual sums (neg, pos)", [r31[r31 < 0].sum(), r31[r31 > 0].sum()])
+show("AUD E3.2 old line at t=8", 3 + 1.05 * 8)
+show("AUD E3.2 Stt", np.sum((t32 - t32.mean()) ** 2))
+show("AUD E3.4 cond years / 1e12", RESULTS["E3.4 cond(AtA) years"] / 1e12)
+sse_k = []
+for kk in (1.0, 2.0):
+    Ak = np.column_stack([np.ones_like(t41), t41, hinge(t41, kk)])
+    rk = y41 - Ak @ ls(Ak, y41)
+    sse_k.append(rk @ rk)
+show("AUD E4.3 SSE neighbours (k=1, k=2)", sse_k)
+show("AUD E5.1 validation t", x5[val])
+show("AUD E5.3 val MSE spread d=4..6", va_err[4:7].max() - va_err[4:7].min())
+A6r = np.column_stack([x61, x62])   # the §6 ridge design (A6 is reused for a practice problem above)
+show("AUD E6 x2 data", A6r[:, 1])
+c6 = [np.linalg.cond(A6r.T @ A6r + l_ * np.eye(2)) for l_ in (0.0, 0.001, 0.01)]
+show("AUD E6.3 cond mantissas (e5, e5, e4)", [c6[0] / 1e5, c6[1] / 1e5, c6[2] / 1e4])
+ev = np.linalg.eigvalsh(A6r.T @ A6r)
+show("AUD Q6 cond pieces lam=0.5", [ev[1] + 0.5, ev[0] + 0.5])
+show("AUD E7.3 sums and numerator", [20.1 + 19.9 + 20.2, 21.0 + 19.0 + 20.6, 100 * 60.2 + 4 * 60.6])
+show("AUD Q7 variance and weight sigma=0.4", [0.4 ** 2, 1 / 0.4 ** 2])
+show("AUD E8.1 cond(A)/1e7, computed cond(AtA)/1e14", [RESULTS["E8.1 cond(A)"] / 1e7, RESULTS["E8.1 cond(AtA)"] / 1e14])
+show("AUD E8.2 cond(V)/1e9, cond(V)^2/1e18", [RESULTS["E8.2 cond(V)"] / 1e9, RESULTS["E8.2 cond(V)"] ** 2 / 1e18])
+show("AUD Q4 ln 2", np.log(2))
+tq = np.array([-1.0, 0, 1, 3])
+show("AUD Q3 leverage quiz: mean, |devs|, Stt, second term, h",
+     [tq.mean(), *np.abs(tq - tq.mean()), np.sum((tq - tq.mean()) ** 2),
+      (3 - tq.mean()) ** 2 / np.sum((tq - tq.mean()) ** 2), 0.25])
+show("AUD PP9 tbar, Stt (2 dp)", [t9.mean(), np.sum((t9 - t9.mean()) ** 2)])
+EXPECTED.update({
+    "AUD E3.1 fitted": ([0.9, 1.95, 3, 4.05, 5.1], 2),
+    "AUD E3.1 residual sums (neg, pos)": ([-0.3, 0.3], 1),
+    "AUD E3.2 old line at t=8": (11.4, 1),
+    "AUD E3.2 Stt": (63.33, 2),
+    "AUD E3.4 cond years / 1e12": (8.4, 1),
+    "AUD E4.3 SSE neighbours (k=1, k=2)": ([0.96, 0.77], 2),
+    "AUD E5.1 validation t": ([0.1, 0.4, 0.7, 1.0, 1.3], 1),
+    "AUD E5.3 val MSE spread d=4..6": (0.006, 3),
+    "AUD E6 x2 data": ([1.01, 1.98, 3.01, 4.02, 4.99, 5.99], 2),
+    "AUD E6.3 cond mantissas (e5, e5, e4)": ([3.06, 1.14, 1.72], 2),
+    "AUD Q6 cond pieces lam=0.5": ([182.44, 0.500595], [2, 6]),
+    "AUD E7.3 sums and numerator": ([60.2, 60.6, 6262.4], 1),
+    "AUD Q7 variance and weight sigma=0.4": ([0.16, 6.25], 2),
+    "AUD E8.1 cond(A)/1e7, computed cond(AtA)/1e14": ([1.41, 1.98], 2),
+    "AUD E8.2 cond(V)/1e9, cond(V)^2/1e18": ([1.08, 1.16], 2),
+    "AUD Q4 ln 2": (0.6931, 4),
+    "AUD Q3 leverage quiz: mean, |devs|, Stt, second term, h": ([0.75, 1.75, 0.75, 0.25, 2.25, 8.75, 0.5786, 0.25], [2, 2, 2, 2, 2, 2, 4, 2]),
+    "AUD PP9 tbar, Stt (2 dp)": ([1.167, 50.83], [3, 2]),
+})
+
 for key, (val, nd) in EXPECTED.items():
     if key not in RESULTS:
         FAILS.append(f"{key}: not computed by the script")

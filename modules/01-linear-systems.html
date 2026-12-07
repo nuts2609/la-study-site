@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 01 · Linear Systems &amp; Matrices — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/quiz.js"></script>
+<script defer src="../assets/js/proof.js"></script>
+<script defer src="../assets/js/demos/linalg.js"></script>
+<script defer src="../assets/js/demos/system-2d.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body data-root="../" data-module="01">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX, and quizzes, proof reveals and demos are static. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 01</p>
+<h1>Linear Systems &amp; Matrices</h1>
+<p class="lead">This is where the course starts. A <em>linear system</em> is a list of equations in which the unknowns are only added and scaled. Such systems appear everywhere, from mixing recipes to fitting lines to data. This module shows two ways to picture a system and one reliable way to solve it, called <em>elimination</em>. It then describes every solution at once, and ends with the algebra of matrices and their inverses.</p>
+
+<div class="callout note">
+  <p class="ttl">How this module is organised</p>
+  <p>There are four topics, all at the <span class="tier">standard</span> tier. Each one runs: intuition → definitions &amp; theorems → guided proofs → worked examples → quiz → explain it out loud → common mistakes. §1 also has an interactive demo. A module review and practice problems close the page.</p>
+  <p>Every definition and theorem box ends with an <strong>In plain words</strong> line. Read that line first if the symbols feel heavy.</p>
+  <p><strong>What you need from before.</strong> Only school algebra: solving two equations in two unknowns, and plotting a straight line. Nothing else is assumed. Every later module builds on this one.</p>
+  <p><strong>Notation.</strong> Lowercase letters such as \(x\) and \(b\) are vectors, written as columns of numbers. Uppercase letters such as \(A\) are matrices, which are rectangular tables of numbers. \(\mathbb R^n\) is the set of all lists of \(n\) real numbers. A plain number, like 3 or \(c\), is called a <em>scalar</em>.</p>
+</div>
+
+<!-- ===================================================================== §1 -->
+<h2 id="s1" data-toc="1 · Systems & two pictures">1 · Linear systems and the two pictures of \(Ax = b\) <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Picture a café that sells two drinks. A tea costs 4 coins and a juice costs 3. You learn that some order cost 18 coins, and that it held 5 drinks. How many of each were sold? Each fact gives one equation. Together they pin down the answer: 3 teas and 2 juices.</p>
+<p>That is a linear system. The unknowns (here, the number of teas and juices) are only multiplied by fixed numbers and then added. Nothing is squared, and no unknown multiplies another.</p>
+<p>There are two useful ways to look at the same system. In the <em>row picture</em>, each equation is a line (or a plane, in 3D). A solution is a point where all of them meet. In the <em>column picture</em>, you ask a different question. Which amounts of the given column vectors add up to the target vector? Both pictures describe the same answer.</p>
+<p>The pictures also explain a surprising fact. A linear system has either no solution, exactly one, or infinitely many. Two lines either cross once, never meet, or lie on top of each other. There is no way to get exactly two solutions.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (linear system).</span> A <em>linear equation</em> in unknowns \(x_1,\dots,x_n\) has the form \(a_1x_1 + a_2x_2 + \dots + a_nx_n = b\), where the \(a_j\) and \(b\) are fixed numbers. A <em>linear system</em> is a finite list of such equations. A <em>solution</em> is a list \((x_1,\dots,x_n)\) that makes every equation true at once. The <em>solution set</em> is the collection of all solutions.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> each equation adds up the unknowns with fixed weights. A solution is one choice of the unknowns that satisfies all the equations together.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (matrix, matrix form).</span> An \(m\times n\) <em>matrix</em> \(A\) is a table of numbers with \(m\) rows and \(n\) columns. The entry in row \(i\) and column \(j\) is written \(a_{ij}\). A system of \(m\) equations in \(n\) unknowns is written \(Ax = b\). Here \(A\) holds the coefficients, \(x\) lists the unknowns, and \(b\) lists the right-hand sides. The <em>augmented matrix</em> \([\,A \mid b\,]\) is \(A\) with \(b\) attached as an extra column.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a matrix is a tidy way to store all the coefficients. Row \(i\) holds the weights of equation \(i\), and column \(j\) holds every weight on unknown \(x_j\).</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.3 (matrix times vector).</span> Let \(A\) have columns \(a_1,\dots,a_n\), each in \(\mathbb R^m\). For \(x\) in \(\mathbb R^n\),
+  $$ Ax = x_1a_1 + x_2a_2 + \dots + x_na_n. $$
+  A sum of scaled vectors like this is called a <em>linear combination</em> of \(a_1,\dots,a_n\), with <em>weights</em> \(x_1,\dots,x_n\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> multiplying a matrix by a vector means taking that many copies of each column and adding them up.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (the row way gives the same answer).</span> Entry \(i\) of \(Ax\) equals row \(i\) of \(A\) "dotted" with \(x\):
+  $$ (Ax)_i = a_{i1}x_1 + a_{i2}x_2 + \dots + a_{in}x_n. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> you can also compute \(Ax\) one entry at a time. Multiply each entry of a row by the matching entry of \(x\), then add.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (matrices respect adding and scaling).</span> For vectors \(x, y\) in \(\mathbb R^n\) and any scalar \(c\),
+  $$ A(x + y) = Ax + Ay,\qquad A(cx) = c\,Ax. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> you can add or scale the inputs first, or add or scale the outputs afterwards. You get the same result either way.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (zero, one or infinitely many).</span> Every linear system has no solution, exactly one solution, or infinitely many solutions.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a linear system can never have exactly two (or exactly five) solutions. As soon as there are two, there are endlessly many.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P1-1">
+  <div class="proof-claim"><p><span class="proof-id">P1.1</span> (Theorem 1.1.) Entry \(i\) of \(x_1a_1 + \dots + x_na_n\) is \(a_{i1}x_1 + \dots + a_{in}x_n\).</p></div>
+  <div class="proof-strategy">Look at one entry at a time. Adding and scaling vectors works entry by entry.</div>
+  <ol class="proof-steps">
+    <li>Entry \(i\) of the column \(a_j\) is \(a_{ij}\). <div class="why">Column \(j\) lists the entries \(a_{1j}, a_{2j}, \dots\) from top to bottom.</div></li>
+    <li>So entry \(i\) of \(x_ja_j\) is \(x_j a_{ij}\). <div class="why">Scaling a vector scales each of its entries.</div></li>
+    <li>Entry \(i\) of the sum is the sum of the entries: \(x_1a_{i1} + \dots + x_na_{in}\). <div class="why">Vectors are added entry by entry, so we can add the \(i\)-th entries on their own.</div></li>
+    <li>That is exactly row \(i\) of \(A\) combined with \(x\). <div class="why">Row \(i\) holds \(a_{i1},\dots,a_{in}\), and these meet \(x_1,\dots,x_n\) in the same order.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"The column way says: take \(x_1\) copies of column 1, \(x_2\) copies of column 2, and so on, and add. Now just watch one position, say position \(i\). Column \(j\) has \(a_{ij}\) there, so its copies contribute \(x_j\) times \(a_{ij}\). Adding over all columns gives \(a_{i1}x_1\) plus up to \(a_{in}x_n\). That's row \(i\) times \(x\). So the row way and the column way are two bookkeeping orders for the same sum."</p></details>
+</div>
+
+<div class="proof" id="P1-2">
+  <div class="proof-claim"><p><span class="proof-id">P1.2</span> (Theorem 1.2.) \(A(x + y) = Ax + Ay\) and \(A(cx) = c\,Ax\).</p></div>
+  <div class="proof-strategy">Use the column definition and regroup the terms.</div>
+  <ol class="proof-steps">
+    <li>The entries of \(x + y\) are \(x_j + y_j\). So \(A(x + y) = (x_1 + y_1)a_1 + \dots + (x_n + y_n)a_n\). <div class="why">This is Definition 1.3 with weights \(x_j + y_j\).</div></li>
+    <li>Split each term: \((x_j + y_j)a_j = x_ja_j + y_ja_j\). <div class="why">Scaling a vector by a sum of numbers equals the sum of the two scalings.</div></li>
+    <li>Collect the \(x\) terms and the \(y\) terms: the result is \(Ax + Ay\). <div class="why">Vector addition can be done in any order.</div></li>
+    <li>In the same way, \(A(cx) = (cx_1)a_1 + \dots + (cx_n)a_n = c\,(x_1a_1 + \dots + x_na_n) = c\,Ax\). <div class="why">A common factor \(c\) can be pulled out of a sum.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"\(A\) times a vector is a combination of the columns, with the vector's entries as weights. If the weights are \(x_j\) plus \(y_j\), each term splits into an \(x\) part and a \(y\) part. Regroup, and you get \(Ax\) plus \(Ay\). If every weight is multiplied by \(c\), pull the \(c\) out of the whole sum. That's all there is to it."</p></details>
+</div>
+
+<div class="proof" id="P1-3">
+  <div class="proof-claim"><p><span class="proof-id">P1.3</span> (Theorem 1.3.) If \(Ax = b\) has two different solutions \(u\) and \(v\), then it has infinitely many.</p></div>
+  <div class="proof-strategy">Walk along the straight line through \(u\) and \(v\). Show that every point on that line is a solution.</div>
+  <ol class="proof-steps">
+    <li>For any number \(t\), set \(w = u + t\,(v - u)\). <div class="why">As \(t\) runs over all numbers, \(w\) runs along the line through \(u\) (at \(t = 0\)) and \(v\) (at \(t = 1\)).</div></li>
+    <li>Then \(Aw = Au + t\,(Av - Au)\). <div class="why">This uses Theorem 1.2: \(A\) respects adding and scaling.</div></li>
+    <li>Since \(Au = b\) and \(Av = b\), we get \(Aw = b + t\,(b - b) = b\). <div class="why">Both \(u\) and \(v\) are solutions, so their outputs cancel in the bracket.</div></li>
+    <li>Different values of \(t\) give different \(w\), because \(v - u \ne 0\). So there are infinitely many solutions. <div class="why">A nonzero vector scaled by different numbers gives different vectors.</div></li>
+    <li>Therefore the only possible counts are 0, 1 or infinitely many. <div class="why">If the count is not 0 or 1, it is at least 2, and then it is infinite.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Suppose two different vectors \(u\) and \(v\) both solve the system. Take any point on the line through them: \(u\) plus \(t\) times the gap \(v - u\). Because \(A\) respects adding and scaling, \(A\) of that point is \(b\) plus \(t\) times \(b - b\). That's just \(b\). So the whole line is made of solutions, and a line has infinitely many points. That's why you never see exactly two solutions."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E1-1">
+  <h4><span class="tag">E1.1</span> One system, two pictures</h4>
+  <p>Solve \(4x - 3y = 7\) and \(2x + 5y = 23\). Then check the answer in the column picture.</p>
+  <ol>
+    <li>We want to remove \(x\) from one equation. Doubling the second equation gives \(4x + 10y = 46\).</li>
+    <li>Now subtract the first equation from it. The \(x\) terms cancel and we get \(13y = 39\), so \(y = 3\).</li>
+    <li>Put \(y = 3\) back into the first equation: \(4x = 7 + 9 = 16\), so \(x = 4\).</li>
+    <li>In the row picture, the two lines cross at the single point \((4, 3)\).</li>
+    <li>For the column picture, write the system as \(x\,(4, 2) + y\,(-3, 5) = (7, 23)\). Check the weights we found. \(4\,(4, 2) = (16, 8)\) and \(3\,(-3, 5) = (-9, 15)\). Their sum is \((7, 23)\) ✓.</li>
+  </ol>
+  <p>Try it in the demo below: set the weights to 4 and 3, and watch both pictures agree.</p>
+</div>
+<div class="example" id="E1-2">
+  <h4><span class="tag">E1.2</span> A matrix times a vector, two ways</h4>
+  <p>Compute \(Ax\) for
+  $$ A = \begin{bmatrix}5&amp;-2&amp;3\\-1&amp;4&amp;6\end{bmatrix},\qquad x = \begin{bmatrix}3\\-2\\2\end{bmatrix}. $$</p>
+  <ol>
+    <li>First the row way: combine each row with \(x\). Row 1 gives \(15 + 4 + 6 = 25\). Row 2 gives \(-3 - 8 + 12 = 1\).</li>
+    <li>Now the column way: scale each column by its weight. \(3\,(5, -1) = (15, -3)\), \(-2\,(-2, 4) = (4, -8)\) and \(2\,(3, 6) = (6, 12)\).</li>
+    <li>Add the three scaled columns: \((15 + 4 + 6,\ -3 - 8 + 12) = (25, 1)\). Both ways agree, as P1.1 promised.</li>
+  </ol>
+  <p>Notice the sizes. A \(2\times3\) matrix takes a vector with 3 entries and returns a vector with 2 entries.</p>
+</div>
+<div class="example" id="E1-3">
+  <h4><span class="tag">E1.3</span> No solution, and infinitely many</h4>
+  <ol>
+    <li><strong>Parallel lines.</strong> Take \(3x - 5y = 4\) and \(6x - 10y = 7\). Doubling the first equation gives \(6x - 10y = 8\). The same left side cannot equal both 8 and 7. So there is no solution. In the row picture the lines are parallel and never meet.</li>
+    <li><strong>The column picture of the same failure.</strong> The columns \((3, 6)\) and \((-5, -10)\) point along one line through the origin. Every combination of them stays on that line. The target \((4, 7)\) is off it, so no weights can reach it.</li>
+    <li><strong>The same line twice.</strong> Now take \(3x - 5y = 4\) and \(-9x + 15y = -12\). The second is just \(-3\) times the first. So it adds no new information.</li>
+    <li>Any point on the line \(3x - 5y = 4\) works. One point is \((3, 1)\), since \(9 - 5 = 4\). Moving 5 steps in \(x\) and 3 in \(y\) keeps us on the line. So every point \((3 + 5t,\ 1 + 3t)\) is a solution. That is infinitely many.</li>
+  </ol>
+</div>
+
+<h3>Interactive demo</h3>
+<div class="demo demo-system2d"></div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 1 · Systems and the two pictures">
+  <div class="q" data-type="num" data-answer="26" data-tol="0.001">
+    <p>Let \(A = \begin{bmatrix}3&amp;-2\\1&amp;4\end{bmatrix}\) and \(x = (6, 5)\). What is the second entry of \(Ax\)?</p>
+    <div class="explain">Row 2 is \((1, 4)\). Combine it with \(x\): \(1\cdot6 + 4\cdot5 = 26\). (The first entry is \(18 - 10 = 8\).)</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>Find weights with \(c_1\,(2, 1) + c_2\,(1, -3) = (5, 6)\). What is \(c_1\)?</p>
+    <div class="explain">The equations are \(2c_1 + c_2 = 5\) and \(c_1 - 3c_2 = 6\). Tripling the first and adding the second gives \(7c_1 = 21\). So \(c_1 = 3\), and then \(c_2 = -1\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>A linear system is known to have at least two different solutions. How many does it have?</p>
+    <ol class="opts"><li>Exactly two</li><li>Exactly three</li><li>Infinitely many</li><li>It depends on the matrix size</li></ol>
+    <div class="explain">P1.3: the whole line through the two solutions is made of solutions.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>\(A\) is a \(4\times2\) matrix. For which vectors \(x\) does \(Ax\) make sense, and what size is the result?</p>
+    <ol class="opts"><li>\(x\) has 4 entries; \(Ax\) has 2</li><li>\(x\) has 2 entries; \(Ax\) has 4</li><li>\(x\) has 4 entries; \(Ax\) has 4</li><li>\(x\) has 2 entries; \(Ax\) has 2</li></ol>
+    <div class="explain">There is one weight per column, so \(x\) needs 2 entries. Each column has 4 entries, so the combination has 4.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>In the column picture, what does it mean that \(Ax = b\) has a solution?</p>
+    <ol class="opts"><li>\(b\) is a linear combination of the columns of \(A\)</li><li>\(b\) is one of the rows of \(A\)</li><li>The columns of \(A\) are parallel</li><li>\(b\) is the zero vector</li></ol>
+    <div class="explain">\(Ax\) is a combination of the columns (Definition 1.3). So solving means finding weights that build \(b\) from the columns.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which system always has at least one solution, whatever \(A\) is?</p>
+    <ol class="opts"><li>\(Ax = b\) with \(b\) having all entries 1</li><li>Any system with more equations than unknowns</li><li>Any system with two equations</li><li>\(Ax = 0\)</li></ol>
+    <div class="explain">\(x = 0\) gives \(A0 = 0\), so \(Ax = 0\) is never empty. The others can fail.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>What are the row picture and the column picture of \(Ax = b\)?</summary>
+    <p class="outline">Outline</p><ul><li>Row picture: each equation is a line or plane; a solution is a common point.</li><li>Column picture: find weights so the scaled columns add up to \(b\).</li><li>Both describe the same solutions.</li></ul></details></li>
+  <li><details><summary>Why can a linear system not have exactly two solutions?</summary>
+    <p class="outline">Outline</p><ul><li>Take two solutions \(u\) and \(v\).</li><li>Every point \(u + t(v - u)\) also solves it, because \(A\) respects adding and scaling.</li><li>So two solutions force infinitely many.</li></ul></details></li>
+  <li><details><summary>How do you compute \(Ax\), and why do the two methods agree?</summary>
+    <p class="outline">Outline</p><ul><li>Column way: weights times columns, then add.</li><li>Row way: each entry is a row combined with \(x\).</li><li>Looking at one position of the column sum gives exactly the row formula.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Multiplying a \(2\times3\) matrix by a vector with 2 entries. <span class="fix-l">Fix:</span> The vector needs one entry per <em>column</em>. A \(2\times3\) matrix needs 3 entries.</li>
+  <li><span class="wrong-l">Wrong:</span> "The two equations have different numbers, so the lines must cross." <span class="fix-l">Fix:</span> Check whether one left side is a multiple of the other. If it is, the lines are parallel or identical (E1.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Mixing the two pictures: treating the rows of \(A\) as the vectors to combine. <span class="fix-l">Fix:</span> In the column picture you combine <em>columns</em>. Rows give the equations of the row picture.</li>
+  <li><span class="wrong-l">Wrong:</span> Calling \(x^2 + y = 3\) or \(xy = 2\) a linear equation. <span class="fix-l">Fix:</span> In a linear equation each unknown appears only to the first power, and unknowns never multiply each other.</li>
+</ul>
+
+<!-- ===================================================================== §2 -->
+<h2 id="s2" data-toc="2 · Gaussian elimination">2 · Gaussian elimination and echelon form <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Think of tidying a messy desk one drawer at a time. You never throw anything away. You only move things around so that each drawer holds less clutter than before. At the end, everything is easy to find.</p>
+<p>Elimination does the same to a system of equations. You use the first equation to remove the first unknown from all the equations below it. Then you use the second equation to remove the second unknown from those below it, and so on. The result is a staircase shape. The last equation has one unknown, the one above it has two, and so on.</p>
+<p>A staircase system is easy to solve from the bottom up. Solve the last equation, put that value into the one above, and keep climbing. This is called <em>back substitution</em>.</p>
+<p>The key point is that tidying never changes the answer. Each step can be undone, so no solutions are lost and none are added. The staircase also tells you at a glance whether there is no solution, one, or infinitely many.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (row operations).</span> The three <em>elementary row operations</em> on an augmented matrix are:</p>
+  <ol>
+    <li><strong>Replace:</strong> add a multiple of one row to another row (\(R_i \to R_i + cR_j\), with \(i\ne j\)).</li>
+    <li><strong>Swap:</strong> exchange two rows (\(R_i \leftrightarrow R_j\)).</li>
+    <li><strong>Scale:</strong> multiply a row by a <em>nonzero</em> number (\(R_i \to cR_i\), \(c\ne0\)).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> you may add a multiple of one equation to another, reorder the equations, or multiply an equation by any number except zero.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.2 (echelon form, pivots, RREF).</span> The <em>pivot</em> of a nonzero row is its first nonzero entry. A matrix is in <em>echelon form</em> if two things hold. All zero rows are at the bottom. Each pivot lies strictly to the right of the pivot in the row above. It is in <em>reduced row echelon form</em> (RREF) if, in addition, every pivot equals 1 and is the only nonzero entry in its column.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> echelon form is a staircase with the steps going down to the right. RREF is the tidiest staircase: each step starts with a 1, and everything above and below that 1 is zero.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (row operations keep the solutions).</span> If one augmented matrix is turned into another by row operations, the two systems have exactly the same solution set.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> elimination only rewrites the system in an easier form. The answers stay the same.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (elimination always finishes).</span> Every matrix can be brought to echelon form by row operations, and then to RREF. The RREF of a matrix is unique: every sequence of row operations that ends in RREF ends in the same matrix.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the method never gets stuck. Different people may take different steps, but the tidiest staircase they reach is always the same. (We use the uniqueness part without proof.)</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (reading the staircase).</span> Bring \([\,A\mid b\,]\) to echelon form.</p>
+  <ol>
+    <li>If some row reads \([\,0\ \cdots\ 0 \mid c\,]\) with \(c\ne0\), there is <strong>no</strong> solution.</li>
+    <li>Otherwise, if every column of \(A\) has a pivot, there is <strong>exactly one</strong> solution.</li>
+    <li>Otherwise there are <strong>infinitely many</strong> solutions.</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> a row saying "0 = something nonzero" means the equations contradict each other. If there is no contradiction, count the steps of the staircase. A step under every unknown means one answer; a missing step means endless answers.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P2-1">
+  <div class="proof-claim"><p><span class="proof-id">P2.1</span> (Theorem 2.1.) A row operation does not change the solution set.</p></div>
+  <div class="proof-strategy">Show that every old solution is a new solution. Then use the fact that each operation can be undone to go back.</div>
+  <ol class="proof-steps">
+    <li>Let \(x\) solve the old system. Swapping two equations or scaling one keeps every equation true. <div class="why">The same true statements are just listed in a new order, or multiplied through by a number.</div></li>
+    <li>For a replacement, the new row \(i\) says (row \(i\)) + \(c\)(row \(j\)). Both old equations hold at \(x\), so their combination holds too. <div class="why">If \(P = p\) and \(Q = q\) are true, then \(P + cQ = p + cq\) is true.</div></li>
+    <li>So every old solution is a new solution. <div class="why">We checked all three kinds of operation.</div></li>
+    <li>Each operation can be undone by another row operation. Replacing by \(+cR_j\) is undone by \(-cR_j\). A swap is undone by the same swap. Scaling by \(c\) is undone by scaling by \(1/c\). <div class="why">This is why scaling by zero is not allowed: it cannot be undone.</div></li>
+    <li>Applying step 3 to the undo operation shows that every new solution is an old solution. So the two sets are equal. <div class="why">Each set sits inside the other.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If a vector satisfies all the old equations, it satisfies any combination of them, so it satisfies the new ones. That's one direction. For the other, notice that every row operation can be reversed. Subtract back what you added, swap back, or divide by the number you multiplied by. So the same argument runs backwards. Nothing gained, nothing lost. And that's exactly why multiplying a row by zero is banned: you can't undo it."</p></details>
+</div>
+
+<div class="proof" id="P2-2">
+  <div class="proof-claim"><p><span class="proof-id">P2.2</span> (Theorem 2.3, part 2.) Suppose an echelon system with \(n\) unknowns has no contradictory row and a pivot in every column of \(A\). Then it has exactly one solution.</p></div>
+  <div class="proof-strategy">Solve from the bottom up. At each step there is exactly one choice.</div>
+  <ol class="proof-steps">
+    <li>With a pivot in each of the \(n\) columns, the \(n\) nonzero rows have their pivots in columns \(1, 2, \dots, n\) in order. <div class="why">Pivots move strictly right as we go down, so \(n\) pivots fill the \(n\) columns one by one.</div></li>
+    <li>The last nonzero row reads \(p_n x_n = d_n\) with \(p_n\ne0\). So \(x_n = d_n/p_n\), and this is the only choice. <div class="why">A nonzero number can be divided by.</div></li>
+    <li>The row above reads \(p_{n-1}x_{n-1} + (\text{known terms}) = d_{n-1}\). Again exactly one value of \(x_{n-1}\) works. <div class="why">\(x_n\) is already fixed, and the pivot \(p_{n-1}\) is nonzero.</div></li>
+    <li>Keep climbing to \(x_1\). Each unknown is forced, and every equation is used. Any zero rows read \(0 = 0\) and are always true. <div class="why">There is no contradictory row, by assumption.</div></li>
+    <li>So there is exactly one solution of the echelon system, and by P2.1 of the original system. <div class="why">Row operations did not change the solution set.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"A pivot in every column means the staircase has one step per unknown. The bottom step has just one unknown with a nonzero coefficient, so you divide and it's fixed. Move up one row: everything except the new unknown is known, and its coefficient is nonzero, so it's fixed too. Climb all the way up. Every unknown is forced, so there's exactly one solution. And since row operations never change the answers, that's the one solution of the original system."</p></details>
+</div>
+
+<div class="proof" id="P2-3">
+  <div class="proof-claim"><p><span class="proof-id">P2.3</span> (Theorem 2.3, parts 1 and 3.) A row \([\,0\ \cdots\ 0\mid c\,]\) with \(c\ne0\) means no solution. With no such row and some column of \(A\) without a pivot, there are infinitely many solutions.</p></div>
+  <div class="proof-strategy">Read the bad row as an equation. For the second part, let the unknowns without a pivot take any value.</div>
+  <ol class="proof-steps">
+    <li>The row \([\,0\ \cdots\ 0\mid c\,]\) is the equation \(0x_1 + \dots + 0x_n = c\), that is \(0 = c\). <div class="why">The left side is 0 for every \(x\).</div></li>
+    <li>Since \(c\ne0\), no \(x\) satisfies it. By P2.1, the original system has no solution either. <div class="why">Row operations keep the solution set, and here it is empty.</div></li>
+    <li>Now suppose there is no bad row, and column \(k\) has no pivot. Give \(x_k\) any value \(t\). <div class="why">Such an unknown is not the first unknown of any equation, so no row forces its value.</div></li>
+    <li>Then back substitution still works for the pivot unknowns, one row at a time from the bottom. Each pivot unknown gets exactly one value for that \(t\). <div class="why">This is the same climbing argument as P2.2.</div></li>
+    <li>Different \(t\) give different solutions, since their \(k\)-th entries differ. So there are infinitely many. <div class="why">There are infinitely many choices of \(t\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"A row of zeros with a nonzero number on the right says zero equals that number. That's impossible, so there's no solution, and row operations didn't change that. If there's no such row, look for a column with no pivot. That unknown never leads any equation, so nothing pins it down. Pick any value for it, then climb up with back substitution to fill in the pivot unknowns. Each choice gives a different solution, so there are infinitely many."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E2-1">
+  <h4><span class="tag">E2.1</span> Elimination and back substitution</h4>
+  <p>Solve \(2x + y - 3z = -1\), \(6x + 7y - 4z = -5\), \(-4x + 6y + 9z = -16\).</p>
+  <ol>
+    <li>Write the augmented matrix, so we only track numbers:
+    $$ \left[\begin{array}{rrr|r}2&amp;1&amp;-3&amp;-1\\6&amp;7&amp;-4&amp;-5\\-4&amp;6&amp;9&amp;-16\end{array}\right]. $$</li>
+    <li>Clear the \(x\) entries below the first pivot, 2. Use \(R_2 \to R_2 - 3R_1\) and \(R_3 \to R_3 + 2R_1\). The new rows are \((0, 4, 5 \mid -2)\) and \((0, 8, 3 \mid -18)\).</li>
+    <li>Clear the \(y\) entry below the second pivot, 4. Use \(R_3 \to R_3 - 2R_2\), which gives \((0, 0, -7 \mid -14)\). The matrix is now a staircase:
+    $$ \left[\begin{array}{rrr|r}2&amp;1&amp;-3&amp;-1\\0&amp;4&amp;5&amp;-2\\0&amp;0&amp;-7&amp;-14\end{array}\right]. $$</li>
+    <li>Read the bottom row: \(-7z = -14\), so \(z = 2\).</li>
+    <li>Climb to row 2: \(4y + 5\cdot2 = -2\), so \(4y = -12\) and \(y = -3\).</li>
+    <li>Climb to row 1: \(2x - 3 - 6 = -1\), so \(2x = 8\) and \(x = 4\).</li>
+    <li>Check in the original third equation: \(-16 - 18 + 18 = -16\) ✓. The answer is \((4, -3, 2)\).</li>
+  </ol>
+</div>
+<div class="example" id="E2-2">
+  <h4><span class="tag">E2.2</span> A zero pivot, a swap, and the RREF</h4>
+  <p>Solve the system with augmented matrix
+  $$ \left[\begin{array}{rrr|r}0&amp;3&amp;-6&amp;-15\\2&amp;4&amp;2&amp;8\\1&amp;1&amp;4&amp;11\end{array}\right]. $$</p>
+  <ol>
+    <li>The top-left entry is 0, so it cannot be a pivot. Swap rows 1 and 3 to bring a nonzero entry up. Row 1 is now \((1, 1, 4 \mid 11)\).</li>
+    <li>Clear below the first pivot. \(R_2 \to R_2 - 2R_1\) gives \((0, 2, -6 \mid -14)\). Row 3 already starts with 0.</li>
+    <li>Make the second pivot a 1 to keep numbers small. \(R_2 \to \tfrac12R_2\) gives \((0, 1, -3 \mid -7)\).</li>
+    <li>Clear below it. \(R_3 \to R_3 - 3R_2\) gives \((0, 0, 3 \mid 6)\). Then \(R_3 \to \tfrac13R_3\) gives \((0, 0, 1 \mid 2)\).</li>
+    <li>Now work upwards to reach RREF. Clear column 3: \(R_2 \to R_2 + 3R_3\) gives \((0, 1, 0 \mid -1)\), and \(R_1 \to R_1 - 4R_3\) gives \((1, 1, 0 \mid 3)\).</li>
+    <li>Clear column 2: \(R_1 \to R_1 - R_2\) gives \((1, 0, 0 \mid 4)\). The RREF is
+    $$ \left[\begin{array}{rrr|r}1&amp;0&amp;0&amp;4\\0&amp;1&amp;0&amp;-1\\0&amp;0&amp;1&amp;2\end{array}\right]. $$</li>
+    <li>Read off the answer directly: \((x, y, z) = (4, -1, 2)\). In RREF, no back substitution is needed.</li>
+  </ol>
+</div>
+<div class="example" id="E2-3">
+  <h4><span class="tag">E2.3</span> Spotting a contradiction</h4>
+  <p>Does this system have a solution?
+  $$ \left[\begin{array}{rrr|r}1&amp;-2&amp;4&amp;3\\3&amp;-5&amp;7&amp;10\\2&amp;-3&amp;3&amp;9\end{array}\right] $$</p>
+  <ol>
+    <li>Clear column 1 below the pivot. \(R_2 \to R_2 - 3R_1\) gives \((0, 1, -5 \mid 1)\). \(R_3 \to R_3 - 2R_1\) gives \((0, 1, -5 \mid 3)\).</li>
+    <li>The two new rows have the same left side but different right sides. Subtract them to make this visible: \(R_3 \to R_3 - R_2\) gives \((0, 0, 0 \mid 2)\).</li>
+    <li>That row says \(0 = 2\). By Theorem 2.3, there is no solution.</li>
+  </ol>
+  <p>Geometrically, the three planes have no point in common. Each pair of planes meets in a line, but the three lines never meet.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 2 · Gaussian elimination">
+  <div class="q" data-type="num" data-answer="-4" data-tol="0.001">
+    <p>Solve \(x + 3y = 5\), \(4x + 9y = 11\) by elimination. What is \(x\)?</p>
+    <div class="explain">\(R_2 - 4R_1\) gives \(-3y = -9\), so \(y = 3\). Then \(x = 5 - 9 = -4\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="5" data-tol="0.001">
+    <p>An echelon system reads \(x + 3y = 11\) and \(y = 2\). What is \(x\)?</p>
+    <div class="explain">Back substitution: \(x = 11 - 3\cdot2 = 5\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which of these is <em>not</em> an allowed row operation?</p>
+    <ol class="opts"><li>\(R_2 \to R_2 - 7R_1\)</li><li>\(R_1 \leftrightarrow R_3\)</li><li>\(R_2 \to 0\cdot R_2\)</li><li>\(R_3 \to -\tfrac12 R_3\)</li></ol>
+    <div class="explain">Multiplying a row by zero wipes out an equation and cannot be undone. That would change the solution set (P2.1).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>After elimination, a row reads \([\,0\ 0\ 0 \mid 5\,]\). What can you conclude?</p>
+    <ol class="opts"><li>The system has no solution</li><li>\(x_3 = 5\)</li><li>The system has infinitely many solutions</li><li>Nothing yet; keep eliminating</li></ol>
+    <div class="explain">The row says \(0 = 5\), which is impossible (Theorem 2.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>What extra conditions does RREF add on top of echelon form?</p>
+    <ol class="opts"><li>All entries are 0 or 1</li><li>Each pivot is 1 and is the only nonzero entry in its column</li><li>The matrix is square</li><li>There are no zero rows</li></ol>
+    <div class="explain">Other entries can be any numbers; only the pivot columns are cleaned up (Definition 2.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>A system of 3 equations in 3 unknowns reduces to an echelon form with 3 pivots and no bad row. How many solutions?</p>
+    <ol class="opts"><li>None</li><li>Infinitely many</li><li>It depends on \(b\)</li><li>Exactly one</li></ol>
+    <div class="explain">A pivot in every column and no contradiction: back substitution fixes every unknown (P2.2).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why don't row operations change the solutions of a system?</summary>
+    <p class="outline">Outline</p><ul><li>An old solution satisfies every combination of the old equations.</li><li>Every row operation can be undone by another one.</li><li>So the argument also runs backwards: the solution sets are equal.</li><li>Scaling by zero is banned because it cannot be undone.</li></ul></details></li>
+  <li><details><summary>Describe the steps of elimination and back substitution.</summary>
+    <p class="outline">Outline</p><ul><li>Pick a nonzero pivot (swap if needed); clear the entries below it.</li><li>Move one row down and one column right; repeat.</li><li>Solve the bottom equation, then substitute upwards.</li></ul></details></li>
+  <li><details><summary>How does the echelon form tell you how many solutions there are?</summary>
+    <p class="outline">Outline</p><ul><li>A row "0 = nonzero" means none.</li><li>Otherwise, a pivot in every column of \(A\) means exactly one.</li><li>Otherwise, a column without a pivot gives a free choice, so infinitely many.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Changing only the left-hand side of a row and forgetting the right-hand side. <span class="fix-l">Fix:</span> Work on the whole augmented row, including the number after the bar.</li>
+  <li><span class="wrong-l">Wrong:</span> Dividing by a zero pivot, or giving up when the top-left entry is 0. <span class="fix-l">Fix:</span> Swap in a lower row with a nonzero entry in that column (E2.2).</li>
+  <li><span class="wrong-l">Wrong:</span> Reading a zero row \([\,0\ 0\ 0\mid 0\,]\) as "no solution". <span class="fix-l">Fix:</span> That row says \(0 = 0\), which is always true. Only \([\,0\ \cdots\ 0\mid c\,]\) with \(c\ne0\) is a contradiction.</li>
+  <li><span class="wrong-l">Wrong:</span> Doing two replacements at once that use rows you are changing, such as \(R_1 \to R_1 - R_2\) and \(R_2 \to R_2 - R_1\) together. <span class="fix-l">Fix:</span> Do one operation at a time, or only use a row as the "helper" while it stays unchanged.</li>
+</ul>
+
+<!-- ===================================================================== §3 -->
+<h2 id="s3" data-toc="3 · Solution sets">3 · Describing every solution: free variables, null space, column space <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Imagine a train timetable that fixes the departure times but lets you board at any stop. Your trip is "one known route, plus a choice you are free to make". The full set of trips is easy to describe once you name the free choice.</p>
+<p>A system with infinitely many solutions looks just like that. Some unknowns are forced by the equations. Others are <em>free</em>: you may pick them however you like, and the forced ones adjust. Writing the forced ones in terms of the free ones describes every solution in one line.</p>
+<p>There is a neat structure behind this. Every solution is one particular solution plus something that the matrix sends to zero. Those "sent to zero" vectors form the <em>null space</em>. So the null space measures how much freedom the system has.</p>
+<p>The other side of the story is which right-hand sides \(b\) can be reached at all. Those make up the <em>column space</em>. This section shows how elimination finds both sets.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (pivot and free variables, rank).</span> After reducing \(A\) to echelon form, an unknown whose column holds a pivot is a <em>pivot variable</em>. Every other unknown is a <em>free variable</em>. The <em>rank</em> of \(A\) is its number of pivots.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> pivot variables are decided by the equations. Free variables are yours to choose. The rank counts how many truly independent equations there are.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.2 (homogeneous system, null space).</span> The system \(Ax = 0\) is called <em>homogeneous</em>. Its solution set
+  $$ \mathcal N(A) = \{\,x : Ax = 0\,\} $$
+  is the <em>null space</em> of \(A\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the null space is every input that the matrix turns into the zero vector. It always contains \(x = 0\).</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.3 (column space).</span> The <em>column space</em> of \(A\) is the set of all linear combinations of its columns:
+  $$ \mathcal C(A) = \{\,Ax : x \in \mathbb R^n\,\}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the column space is every output the matrix can produce. It is the set of right-hand sides \(b\) for which \(Ax = b\) can be solved.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (particular plus homogeneous).</span> Suppose \(Ax_p = b\). Then \(x\) solves \(Ax = b\) exactly when \(x = x_p + x_h\) for some \(x_h\) in \(\mathcal N(A)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> find one solution. Every other solution is that one plus something the matrix sends to zero.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (counting free variables).</span> For an \(m\times n\) matrix \(A\) of rank \(r\), the system \(Ax = 0\) has \(n - r\) free variables. In particular, if \(n &gt; m\) (more unknowns than equations), then \(Ax = 0\) has a nonzero solution.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> every unknown is either a pivot variable or a free one. With more unknowns than equations, there are too few pivots to go round, so some unknown is free.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (when is \(Ax = b\) solvable?).</span> The following say the same thing:</p>
+  <ol>
+    <li>\(Ax = b\) has at least one solution;</li>
+    <li>\(b\) is in \(\mathcal C(A)\);</li>
+    <li>the echelon form of \([\,A\mid b\,]\) has no row \([\,0\ \cdots\ 0\mid c\,]\) with \(c\ne0\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> you can solve the system exactly when \(b\) can be built from the columns. Elimination checks this by looking for a contradiction row.</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P3-1">
+  <div class="proof-claim"><p><span class="proof-id">P3.1</span> (Theorem 3.1.) If \(Ax_p = b\), then the solutions of \(Ax = b\) are exactly the vectors \(x_p + x_h\) with \(Ax_h = 0\).</p></div>
+  <div class="proof-strategy">Show two things. Adding a null-space vector keeps a solution. And the gap between any two solutions lies in the null space.</div>
+  <ol class="proof-steps">
+    <li>If \(Ax_h = 0\), then \(A(x_p + x_h) = Ax_p + Ax_h = b + 0 = b\). <div class="why">\(A\) respects adding (Theorem 1.2).</div></li>
+    <li>Now let \(x\) be any solution, and set \(x_h = x - x_p\). <div class="why">We want to show this gap is in the null space.</div></li>
+    <li>\(Ax_h = Ax - Ax_p = b - b = 0\). So \(x_h\) is in \(\mathcal N(A)\), and \(x = x_p + x_h\). <div class="why">Again \(A\) respects subtraction, and both \(x\) and \(x_p\) give \(b\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Say \(x_p\) is one solution. Adding anything the matrix kills doesn't change the output, so \(x_p\) plus a null-space vector is still a solution. Conversely, take any solution and subtract \(x_p\). The matrix sends the difference to \(b - b\), which is zero. So the difference is in the null space. Every solution is 'one solution plus a null-space vector', and every such vector is a solution."</p></details>
+</div>
+
+<div class="proof" id="P3-2">
+  <div class="proof-claim"><p><span class="proof-id">P3.2</span> (Theorem 3.2.) If \(A\) is \(m\times n\) with \(n &gt; m\), then \(Ax = 0\) has a solution \(x \ne 0\).</p></div>
+  <div class="proof-strategy">Count pivots. There can be at most one per row, so some column must miss out.</div>
+  <ol class="proof-steps">
+    <li>Reduce \(A\) to echelon form. Each row holds at most one pivot, so there are at most \(m\) pivots. <div class="why">A pivot is the first nonzero entry of a row, so a row cannot have two.</div></li>
+    <li>There are \(n &gt; m\) columns, so at least \(n - m \ge 1\) columns have no pivot. <div class="why">Too few pivots to cover every column.</div></li>
+    <li>The system \(Ax = 0\) is never contradictory: its right side stays 0 through every row operation. <div class="why">Row operations combine zeros into zeros.</div></li>
+    <li>By P2.3, set one free variable to 1 and solve for the pivot variables. This gives a solution with a nonzero entry. <div class="why">The free variable equals 1, so the solution is not the zero vector.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Each row of the echelon form has at most one pivot, so there are at most \(m\) pivots. With more columns than that, some column has no pivot, so it gives a free variable. The zero right side never creates a contradiction. Set that free variable to 1, back-substitute for the others, and you've got a solution that isn't zero. More unknowns than equations always leaves room to move."</p></details>
+</div>
+
+<div class="proof" id="P3-3">
+  <div class="proof-claim"><p><span class="proof-id">P3.3</span> (Theorem 3.3.) \(Ax = b\) is solvable ⇔ \(b \in \mathcal C(A)\) ⇔ no contradiction row appears.</p></div>
+  <div class="proof-strategy">The first equivalence is a restatement of the column picture. The second is Theorem 2.3.</div>
+  <ol class="proof-steps">
+    <li>\(Ax = b\) has a solution exactly when \(b = x_1a_1 + \dots + x_na_n\) for some weights. <div class="why">That is the column picture (Definition 1.3).</div></li>
+    <li>That says \(b\) is a combination of the columns, that is \(b \in \mathcal C(A)\). <div class="why">This is the definition of the column space.</div></li>
+    <li>A contradiction row means no solution (P2.3). With no such row, back substitution always produces a solution, with free variables set to anything. <div class="why">P2.2 and P2.3 cover both the one-solution and the many-solution cases.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Solving \(Ax = b\) means finding weights that build \(b\) out of the columns. That's literally what it means for \(b\) to be in the column space. On the computing side, elimination either produces a 'zero equals nonzero' row, which kills every solution, or it doesn't, and then back substitution always succeeds. So three statements, one fact."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E3-1">
+  <h4><span class="tag">E3.1</span> Writing every solution with free variables</h4>
+  <p>Solve the system with augmented matrix
+  $$ \left[\begin{array}{rrrr|r}1&amp;3&amp;2&amp;1&amp;15\\2&amp;6&amp;-3&amp;16&amp;2\\3&amp;9&amp;-1&amp;17&amp;17\end{array}\right]. $$</p>
+  <ol>
+    <li>Clear column 1. \(R_2 \to R_2 - 2R_1\) and \(R_3 \to R_3 - 3R_1\) both give \((0, 0, -7, 14 \mid -28)\).</li>
+    <li>Column 2 has no nonzero entry below row 1, so it gets no pivot. Move on to column 3. \(R_3 \to R_3 - R_2\) turns row 3 into zeros.</li>
+    <li>Make the pivot in row 2 equal to 1. \(R_2 \to -\tfrac17R_2\) gives \((0, 0, 1, -2 \mid 4)\).</li>
+    <li>Clear above it to reach RREF. \(R_1 \to R_1 - 2R_2\) gives \((1, 3, 0, 5 \mid 7)\).</li>
+    <li>The pivots are in columns 1 and 3, so the rank is 2. The free variables are \(x_2 = s\) and \(x_4 = t\): two of them, matching \(4 - 2\).</li>
+    <li>Solve each RREF row for its pivot variable: \(x_1 = 7 - 3s - 5t\) and \(x_3 = 4 + 2t\).</li>
+    <li>Collect into vector form, grouping the constant, \(s\) and \(t\) parts:
+    $$ x = \begin{bmatrix}7\\0\\4\\0\end{bmatrix} + s\begin{bmatrix}-3\\1\\0\\0\end{bmatrix} + t\begin{bmatrix}-5\\0\\2\\1\end{bmatrix}. $$</li>
+    <li>This is exactly Theorem 3.1. The first vector is a particular solution (\(s = t = 0\)). The other two solve \(Ax = 0\). For instance, \(s = t = 1\) gives the solution \((-1, 1, 6, 1)\).</li>
+  </ol>
+</div>
+<div class="example" id="E3-2">
+  <h4><span class="tag">E3.2</span> The null space of a wide matrix</h4>
+  <p>Find all solutions of \(Bx = 0\) for
+  $$ B = \begin{bmatrix}2&amp;-1&amp;3&amp;0\\4&amp;1&amp;0&amp;6\end{bmatrix}. $$</p>
+  <ol>
+    <li>We expect free variables, because there are 4 unknowns and only 2 equations (Theorem 3.2).</li>
+    <li>Clear column 1. \(R_2 \to R_2 - 2R_1\) gives \((0, 3, -6, 6)\), and \(R_2 \to \tfrac13R_2\) gives \((0, 1, -2, 2)\).</li>
+    <li>Clear above the second pivot. \(R_1 \to R_1 + R_2\) gives \((2, 0, 1, 2)\). Halving it gives the RREF row \((1, 0, \tfrac12, 1)\).</li>
+    <li>The free variables are \(x_3\) and \(x_4\). The rows say \(x_1 = -\tfrac12x_3 - x_4\) and \(x_2 = 2x_3 - 2x_4\).</li>
+    <li>Pick convenient values to avoid fractions. \(x_3 = 2, x_4 = 0\) gives \((-1, 4, 2, 0)\). \(x_3 = 0, x_4 = 1\) gives \((-1, -2, 0, 1)\).</li>
+    <li>So \(\mathcal N(B)\) is every combination \(s\,(-1, 4, 2, 0) + t\,(-1, -2, 0, 1)\). Check one: \(B(-1, 4, 2, 0) = (-2 - 4 + 6,\ -4 + 4 + 0) = (0, 0)\) ✓.</li>
+  </ol>
+</div>
+<div class="example" id="E3-3">
+  <h4><span class="tag">E3.3</span> Which right-hand sides can be reached?</h4>
+  <p>Let \(A = \begin{bmatrix}1&amp;2\\3&amp;7\\2&amp;1\end{bmatrix}\). For which \(b = (b_1, b_2, b_3)\) is \(Ax = b\) solvable?</p>
+  <ol>
+    <li>Keep \(b\) as letters and eliminate as usual. \(R_2 \to R_2 - 3R_1\) gives \((0, 1 \mid b_2 - 3b_1)\). \(R_3 \to R_3 - 2R_1\) gives \((0, -3 \mid b_3 - 2b_1)\).</li>
+    <li>Clear the \(-3\) with \(R_3 \to R_3 + 3R_2\). The last row becomes \((0, 0 \mid b_3 + 3b_2 - 11b_1)\).</li>
+    <li>By Theorem 3.3, the system is solvable exactly when \(-11b_1 + 3b_2 + b_3 = 0\). This one equation describes the whole column space, a plane in \(\mathbb R^3\).</li>
+    <li>Test \(b = (1, 4, -1)\): \(-11 + 12 - 1 = 0\), so it is reachable. Back substitution gives \(y = 4 - 3 = 1\), then \(x = 1 - 2 = -1\).</li>
+    <li>Test \(b = (1, 0, 0)\): the condition gives \(-11 \ne 0\). So \((1, 0, 0)\) is not in \(\mathcal C(A)\), and that system has no solution.</li>
+  </ol>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 3 · Solution sets">
+  <div class="q" data-type="num" data-answer="2" data-tol="0.001">
+    <p>A \(3\times5\) matrix has rank 3. How many free variables does \(Ax = 0\) have?</p>
+    <div class="explain">Free variables = unknowns − pivots = \(5 - 3 = 2\) (Theorem 3.2).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-2" data-tol="0.001">
+    <p>The general solution of a system is \(x_1 = 2 - 4t\), \(x_2 = t\). What is \(x_1\) when \(t = 1\)?</p>
+    <div class="explain">\(2 - 4 = -2\). Each value of the free variable \(t\) gives one solution.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="1" data-tol="0.001">
+    <p>A \(3\times3\) matrix reduces to an echelon form with 2 pivots. How many free variables does \(Ax = 0\) have?</p>
+    <div class="explain">\(3 - 2 = 1\). So the null space is a line through the origin.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>\(u\) and \(v\) both solve \(Ax = b\). What can you say about \(u - v\)?</p>
+    <ol class="opts"><li>It solves \(Ax = 0\)</li><li>It solves \(Ax = b\)</li><li>It solves \(Ax = 2b\)</li><li>It must be the zero vector</li></ol>
+    <div class="explain">\(A(u - v) = b - b = 0\). This is the heart of P3.1.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which statement is the same as "\(Ax = b\) has a solution"?</p>
+    <ol class="opts"><li>\(b\) is in \(\mathcal N(A)\)</li><li>\(A\) is square</li><li>\(b\) is in \(\mathcal C(A)\)</li><li>\(b \ne 0\)</li></ol>
+    <div class="explain">Solvable means \(b\) is a combination of the columns, i.e. in the column space (Theorem 3.3).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>A system has 2 equations and 6 unknowns. Which is true?</p>
+    <ol class="opts"><li>It always has exactly one solution</li><li>If it has a solution, it has infinitely many</li><li>It never has a solution</li><li>Its null space is just \(\{0\}\)</li></ol>
+    <div class="explain">At most 2 pivots for 6 unknowns, so at least 4 free variables. A wide system may still be inconsistent, but it can never have exactly one solution.</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>What are free variables, and how do you write the general solution with them?</summary>
+    <p class="outline">Outline</p><ul><li>Reduce to RREF; columns without pivots give free variables.</li><li>Name them \(s, t, \dots\); solve each row for its pivot variable.</li><li>Group into constant vector + \(s\)·vector + \(t\)·vector.</li></ul></details></li>
+  <li><details><summary>Why is every solution "one particular solution plus a null-space vector"?</summary>
+    <p class="outline">Outline</p><ul><li>Adding a null-space vector doesn't change \(Ax\).</li><li>The difference of two solutions is sent to \(b - b = 0\).</li><li>So the solution set is a shifted copy of \(\mathcal N(A)\).</li></ul></details></li>
+  <li><details><summary>How do you find which \(b\) make \(Ax = b\) solvable?</summary>
+    <p class="outline">Outline</p><ul><li>Eliminate with \(b\) kept as letters.</li><li>Each zero row on the left gives a condition: its right side must be 0.</li><li>Those conditions describe \(\mathcal C(A)\).</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Choosing the free variables before reducing, for example "the last two unknowns". <span class="fix-l">Fix:</span> Free variables are the columns <em>without</em> a pivot, which you only know after elimination (in E3.1 they are \(x_2\) and \(x_4\)).</li>
+  <li><span class="wrong-l">Wrong:</span> Forgetting the particular solution and writing only the null-space part. <span class="fix-l">Fix:</span> For \(Ax = b\) with \(b\ne0\), the constant vector \(x_p\) must be there. Only \(Ax = 0\) has no constant part.</li>
+  <li><span class="wrong-l">Wrong:</span> Confusing \(\mathcal N(A)\) (inputs, in \(\mathbb R^n\)) with \(\mathcal C(A)\) (outputs, in \(\mathbb R^m\)). <span class="fix-l">Fix:</span> The null space lives where \(x\) lives. The column space lives where \(b\) lives.</li>
+  <li><span class="wrong-l">Wrong:</span> "More unknowns than equations, so there must be a solution." <span class="fix-l">Fix:</span> Only \(Ax = 0\) is guaranteed a solution. A wide system \(Ax = b\) can still contain a contradiction.</li>
+</ul>
+
+<!-- ===================================================================== §4 -->
+<h2 id="s4" data-toc="4 · Matrix algebra & inverses">4 · Matrix algebra and inverses <span class="tier">standard</span></h2>
+
+<h3>Intuition</h3>
+<p>Think of putting on socks and then shoes. To undo it, you take off the shoes first and the socks second. The order of the undo steps is reversed. And doing the steps in the other order (shoes, then socks) gives a very different result.</p>
+<p>Matrices behave the same way. Multiplying two matrices means "do one step, then the other". Order matters: \(AB\) and \(BA\) are usually different. Undoing a matrix means finding its <em>inverse</em>, and undoing a product reverses the order, just like the shoes and socks.</p>
+<p>Inverses connect back to solving systems. If \(A\) has an inverse, then \(Ax = b\) has exactly one solution for every \(b\), namely \(x = A^{-1}b\). And elimination is the tool that finds the inverse.</p>
+
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.1 (sum, scalar multiple, product).</span> Matrices of the same size are added entry by entry, and \(cA\) multiplies every entry by \(c\). If \(A\) is \(m\times n\) and \(B\) is \(n\times p\) with columns \(b_1,\dots,b_p\), then
+  $$ AB = \begin{bmatrix} Ab_1 &amp; Ab_2 &amp; \cdots &amp; Ab_p\end{bmatrix}, $$
+  an \(m\times p\) matrix. Its \((i, j)\) entry is row \(i\) of \(A\) combined with column \(j\) of \(B\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to multiply \(A\) by \(B\), multiply \(A\) by each column of \(B\) and line up the results. The inner sizes must match: the columns of \(A\) must equal the rows of \(B\).</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.2 (identity, transpose).</span> The <em>identity</em> \(I\) is the square matrix with 1s on the diagonal and 0s elsewhere, so \(Ix = x\) for every \(x\). The <em>transpose</em> \(A^T\) turns rows into columns: the \((i, j)\) entry of \(A^T\) is the \((j, i)\) entry of \(A\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the identity is the "do nothing" matrix. The transpose flips a matrix across its main diagonal.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.3 (inverse).</span> A square matrix \(A\) is <em>invertible</em> if there is a matrix \(X\) with \(AX = I\) and \(XA = I\). Then \(X\) is called the <em>inverse</em> and written \(A^{-1}\). A square matrix with no inverse is called <em>singular</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the inverse undoes what \(A\) does, from either side.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.4 (elementary matrix).</span> An <em>elementary matrix</em> \(E\) is what you get by applying one row operation to \(I\). Multiplying \(EA\) applies that same row operation to \(A\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> each row operation can be done by multiplying on the left by a special matrix.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (rules of matrix algebra).</span> Whenever the sizes fit: \((AB)C = A(BC)\), \(A(B + C) = AB + AC\), \((A + B)C = AC + BC\), and \((AB)^T = B^TA^T\). In general \(AB \ne BA\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> brackets can move and products spread over sums, as with numbers. But the order of a product matters, and transposing a product reverses the order.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.2 (inverses).</span> An inverse, if it exists, is unique. If \(A\) and \(B\) are invertible and the same size, then \(AB\) is invertible and \((AB)^{-1} = B^{-1}A^{-1}\). If \(A\) is invertible, then \(Ax = b\) has exactly one solution, \(x = A^{-1}b\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a matrix has at most one undo. To undo two steps, undo the last one first.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.3 (finding the inverse).</span> Let \(A\) be \(n\times n\). Row reduce \([\,A\mid I\,]\). If the left block becomes \(I\), the right block is \(A^{-1}\). If the left block gets fewer than \(n\) pivots, \(A\) is singular. For \(2\times2\) matrices with \(ad - bc \ne 0\),
+  $$ \begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix}^{-1} = \frac{1}{ad - bc}\begin{bmatrix}d&amp;-b\\-c&amp;a\end{bmatrix}, $$
+  and if \(ad - bc = 0\) there is no inverse.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> run elimination on \(A\) with the identity riding alongside. When \(A\) turns into the identity, the identity has turned into the inverse. For \(2\times2\), swap the diagonal, negate the other two entries and divide by \(ad - bc\).</p>
+</div>
+
+<h3>Guided proofs</h3>
+<div class="proof" id="P4-1">
+  <div class="proof-claim"><p><span class="proof-id">P4.1</span> (Theorem 4.1.) \((AB)^T = B^TA^T\).</p></div>
+  <div class="proof-strategy">Compare one entry of each side.</div>
+  <ol class="proof-steps">
+    <li>The \((i, j)\) entry of \((AB)^T\) is the \((j, i)\) entry of \(AB\). <div class="why">That is what transposing means.</div></li>
+    <li>The \((j, i)\) entry of \(AB\) is \(\sum_k a_{jk}b_{ki}\): row \(j\) of \(A\) with column \(i\) of \(B\). <div class="why">This is the entry rule from Definition 4.1.</div></li>
+    <li>Row \(i\) of \(B^T\) is column \(i\) of \(B\), with entries \(b_{ki}\). Column \(j\) of \(A^T\) is row \(j\) of \(A\), with entries \(a_{jk}\). <div class="why">Transposing swaps rows and columns.</div></li>
+    <li>So the \((i, j)\) entry of \(B^TA^T\) is \(\sum_k b_{ki}a_{jk}\), the same sum as in step 2. <div class="why">Multiplying numbers does not depend on order, so \(b_{ki}a_{jk} = a_{jk}b_{ki}\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Pick an entry \((i, j)\) of \((AB)^T\). It's entry \((j, i)\) of \(AB\), which pairs row \(j\) of \(A\) with column \(i\) of \(B\). On the other side, entry \((i, j)\) of \(B^T A^T\) uses row \(i\) of \(B^T\), which is column \(i\) of \(B\). It pairs that with column \(j\) of \(A^T\), which is row \(j\) of \(A\). Same two lists, same sum. The order flips because transposing swaps which matrix supplies rows and which supplies columns."</p></details>
+</div>
+
+<div class="proof" id="P4-2">
+  <div class="proof-claim"><p><span class="proof-id">P4.2</span> (Theorem 4.2.) The inverse is unique, and \((AB)^{-1} = B^{-1}A^{-1}\).</p></div>
+  <div class="proof-strategy">For uniqueness, squeeze two inverses together using associativity. For the product, just check the definition.</div>
+  <ol class="proof-steps">
+    <li>Suppose \(X\) and \(Y\) are both inverses of \(A\). Then \(X = XI = X(AY) = (XA)Y = IY = Y\). <div class="why">We used \(AY = I\), then moved the brackets (Theorem 4.1), then \(XA = I\).</div></li>
+    <li>Now check \(B^{-1}A^{-1}\) against \(AB\): \((AB)(B^{-1}A^{-1}) = A(BB^{-1})A^{-1} = AIA^{-1} = AA^{-1} = I\). <div class="why">Move the brackets so that \(B\) meets \(B^{-1}\) first.</div></li>
+    <li>In the other order: \((B^{-1}A^{-1})(AB) = B^{-1}(A^{-1}A)B = B^{-1}B = I\). <div class="why">Same idea, with \(A^{-1}\) meeting \(A\) in the middle.</div></li>
+    <li>Both products give \(I\), so \(B^{-1}A^{-1}\) is an inverse of \(AB\). By step 1 it is <em>the</em> inverse. <div class="why">An inverse is unique.</div></li>
+    <li>Finally, if \(Ax = b\) then \(x = A^{-1}Ax = A^{-1}b\). And \(A(A^{-1}b) = b\). So \(A^{-1}b\) is the one and only solution. <div class="why">Multiply both sides by \(A^{-1}\) on the left.</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"If \(X\) and \(Y\) both undo \(A\), write \(X\) as \(X\) times \(A Y\), regroup as \(X A\) times \(Y\), and that's \(Y\). So there's only one inverse. For a product \(AB\), try \(B^{-1}A^{-1}\). Multiply them: the \(B\) and \(B^{-1}\) in the middle cancel, then \(A\) and \(A^{-1}\) cancel. Same on the other side. Socks and shoes: undo the last step first."</p></details>
+</div>
+
+<div class="proof" id="P4-3">
+  <div class="proof-claim"><p><span class="proof-id">P4.3</span> (Theorem 4.3.) If row operations turn \([\,A\mid I\,]\) into \([\,I\mid X\,]\), then \(X = A^{-1}\).</p></div>
+  <div class="proof-strategy">Write each row operation as an elementary matrix. Their product turns \(A\) into \(I\), so it must be the inverse.</div>
+  <ol class="proof-steps">
+    <li>Each row operation is multiplication on the left by an elementary matrix (Definition 4.4). Let \(E\) be the product of all of them, in order. <div class="why">Doing operations one after another multiplies their matrices.</div></li>
+    <li>The same operations act on both blocks. So the left block becomes \(EA = I\) and the right block becomes \(EI = E\). Thus \(X = E\). <div class="why">\([\,A\mid I\,]\) is just \(A\) and \(I\) side by side, and \(E\) multiplies each block.</div></li>
+    <li>Each elementary matrix is invertible, because its row operation can be undone (P2.1). So \(E\) is invertible, by Theorem 4.2. <div class="why">A product of invertible matrices is invertible.</div></li>
+    <li>From \(EA = I\), multiply by \(E^{-1}\) on the left: \(A = E^{-1}\). Then \(AX = E^{-1}E = I\) and \(XA = EA = I\). <div class="why">Both conditions of Definition 4.3 hold.</div></li>
+    <li>For the \(2\times2\) formula, multiply it out: \(\begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix}\begin{bmatrix}d&amp;-b\\-c&amp;a\end{bmatrix} = (ad - bc)\,I\). Dividing by \(ad - bc\) gives \(I\). <div class="why">The off-diagonal entries are \(-ab + ba = 0\) and \(cd - dc = 0\).</div></li>
+  </ol>
+  <p class="qed">∎</p>
+  <details class="verbal"><summary>60-second verbal version</summary>
+  <p>"Every row operation is the same as multiplying on the left by an elementary matrix. Bundle them all into one matrix \(E\). Running elimination on \(A\) next to \(I\) means the left block becomes \(EA\) and the right block becomes \(E\). If the left block ends up as \(I\), then \(EA = I\). Since each step can be undone, \(E\) is invertible, so \(A\) is \(E^{-1}\) and \(E\) is \(A^{-1}\). The right block is the inverse."</p></details>
+</div>
+
+<h3>Worked examples</h3>
+<div class="example" id="E4-1">
+  <h4><span class="tag">E4.1</span> Order matters</h4>
+  <p>Let \(A = \begin{bmatrix}1&amp;2\\3&amp;-1\end{bmatrix}\) and \(B = \begin{bmatrix}0&amp;4\\2&amp;1\end{bmatrix}\). Compare \(AB\) and \(BA\).</p>
+  <ol>
+    <li>For \(AB\), combine each row of \(A\) with each column of \(B\). Row 1 with column 1 gives \(0 + 4 = 4\); with column 2, \(4 + 2 = 6\). Row 2 gives \(0 - 2 = -2\) and \(12 - 1 = 11\).</li>
+    <li>For \(BA\), the roles swap. Row 1 of \(B\) gives \(0 + 12 = 12\) and \(0 - 4 = -4\). Row 2 gives \(2 + 3 = 5\) and \(4 - 1 = 3\).</li>
+    <li>Compare the results:
+    $$ AB = \begin{bmatrix}4&amp;6\\-2&amp;11\end{bmatrix},\qquad BA = \begin{bmatrix}12&amp;-4\\5&amp;3\end{bmatrix}. $$
+    They are completely different.</li>
+    <li>Check P4.1 on this pair. \((AB)^T\) has rows \((4, -2)\) and \((6, 11)\). Multiplying \(B^T\) by \(A^T\) gives the same matrix ✓.</li>
+  </ol>
+</div>
+<div class="example" id="E4-2">
+  <h4><span class="tag">E4.2</span> A \(3\times3\) inverse by Gauss–Jordan</h4>
+  <p>Find the inverse of \(C = \begin{bmatrix}1&amp;-2&amp;5\\3&amp;-5&amp;12\\-2&amp;8&amp;-21\end{bmatrix}\).</p>
+  <ol>
+    <li>Set up \([\,C\mid I\,]\), so the identity rides along:
+    $$ \left[\begin{array}{rrr|rrr}1&amp;-2&amp;5&amp;1&amp;0&amp;0\\3&amp;-5&amp;12&amp;0&amp;1&amp;0\\-2&amp;8&amp;-21&amp;0&amp;0&amp;1\end{array}\right]. $$</li>
+    <li>Clear column 1. \(R_2 \to R_2 - 3R_1\) gives \((0, 1, -3 \mid -3, 1, 0)\). \(R_3 \to R_3 + 2R_1\) gives \((0, 4, -11 \mid 2, 0, 1)\).</li>
+    <li>Clear column 2 below the pivot. \(R_3 \to R_3 - 4R_2\) gives \((0, 0, 1 \mid 14, -4, 1)\). All three pivots are 1, so \(C\) is invertible.</li>
+    <li>Now clear upwards in column 3. \(R_2 \to R_2 + 3R_3\) gives \((0, 1, 0 \mid 39, -11, 3)\). \(R_1 \to R_1 - 5R_3\) gives \((1, -2, 0 \mid -69, 20, -5)\).</li>
+    <li>Clear the last entry above a pivot. \(R_1 \to R_1 + 2R_2\) gives \((1, 0, 0 \mid 9, -2, 1)\).</li>
+    <li>The left block is \(I\), so read off the inverse from the right block:
+    $$ C^{-1} = \begin{bmatrix}9&amp;-2&amp;1\\39&amp;-11&amp;3\\14&amp;-4&amp;1\end{bmatrix}. $$</li>
+    <li>Check one column. \(C\) times \((9, 39, 14)\) is \((9 - 78 + 70,\ 27 - 195 + 168,\ -18 + 312 - 294) = (1, 0, 0)\) ✓.</li>
+  </ol>
+</div>
+<div class="example" id="E4-3">
+  <h4><span class="tag">E4.3</span> The \(2\times2\) formula, and solving with an inverse</h4>
+  <p>Invert \(M = \begin{bmatrix}4&amp;3\\3&amp;2\end{bmatrix}\) and solve \(Mx = (1, 2)\).</p>
+  <ol>
+    <li>First compute \(ad - bc = 8 - 9 = -1\). It is not zero, so \(M\) is invertible.</li>
+    <li>Swap the diagonal, negate the other entries, and divide by \(-1\):
+    $$ M^{-1} = \frac{1}{-1}\begin{bmatrix}2&amp;-3\\-3&amp;4\end{bmatrix} = \begin{bmatrix}-2&amp;3\\3&amp;-4\end{bmatrix}. $$</li>
+    <li>Now multiply: \(x = M^{-1}(1, 2) = (-2 + 6,\ 3 - 8) = (4, -5)\).</li>
+    <li>Check in the original system: \(4\cdot4 + 3\cdot(-5) = 1\) and \(3\cdot4 + 2\cdot(-5) = 2\) ✓.</li>
+  </ol>
+  <p>In practice, for one right-hand side, elimination is cheaper than forming the inverse. The inverse is most useful in formulas and proofs.</p>
+</div>
+
+<h3>Quiz</h3>
+<div class="quiz" data-title="Quiz 4 · Matrix algebra and inverses">
+  <div class="q" data-type="num" data-answer="-7" data-tol="0.001">
+    <p>What is the \((2, 1)\) entry of \(\begin{bmatrix}2&amp;1\\-3&amp;4\end{bmatrix}\begin{bmatrix}5&amp;0\\2&amp;-1\end{bmatrix}\)?</p>
+    <div class="explain">Row 2 of the first matrix with column 1 of the second: \(-3\cdot5 + 4\cdot2 = -7\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="-2" data-tol="0.001">
+    <p>What is the top-right entry of \(\begin{bmatrix}5&amp;2\\7&amp;3\end{bmatrix}^{-1}\)?</p>
+    <div class="explain">\(ad - bc = 15 - 14 = 1\). The inverse is \(\begin{bmatrix}3&amp;-2\\-7&amp;5\end{bmatrix}\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="8" data-tol="0.001">
+    <p>The first row of a \(2\times3\) matrix \(A\) is \((1, 4, 8)\). What is the \((3, 1)\) entry of \(A^T\)?</p>
+    <div class="explain">Entry \((3, 1)\) of \(A^T\) is entry \((1, 3)\) of \(A\), which is 8.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>\(A\) and \(B\) are invertible \(n\times n\) matrices. What is \((AB)^{-1}\)?</p>
+    <ol class="opts"><li>\(A^{-1}B^{-1}\)</li><li>\(B^{-1}A^{-1}\)</li><li>\(AB\)</li><li>It may not exist</li></ol>
+    <div class="explain">Undo the last step first (P4.2).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>\(A\) is \(2\times3\) and \(B\) is \(3\times4\). Which product is defined?</p>
+    <ol class="opts"><li>\(BA\)</li><li>\(A + B\)</li><li>\(AA\)</li><li>\(AB\), and it is \(2\times4\)</li></ol>
+    <div class="explain">The inner sizes must match: \((2\times\mathbf 3)(\mathbf 3\times4)\). The result takes the outer sizes.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>Gauss–Jordan on \([\,A\mid I\,]\) leaves a zero row in the left block. What does that mean?</p>
+    <ol class="opts"><li>\(A\) is singular: it has no inverse</li><li>The right block is still \(A^{-1}\)</li><li>You made an arithmetic error</li><li>\(A\) is the identity</li></ol>
+    <div class="explain">A zero row means fewer than \(n\) pivots, so the left block can never become \(I\) (Theorem 4.3).</div>
+  </div>
+</div>
+
+<h3>Explain it out loud</h3>
+<ol class="prompts">
+  <li><details><summary>Why is \((AB)^{-1} = B^{-1}A^{-1}\), and not the other order?</summary>
+    <p class="outline">Outline</p><ul><li>Multiply \(AB\) by \(B^{-1}A^{-1}\): the middle pair cancels, then the outer pair.</li><li>Check both sides.</li><li>Socks and shoes: undo the last step first.</li></ul></details></li>
+  <li><details><summary>How does Gauss–Jordan find an inverse, and why does it work?</summary>
+    <p class="outline">Outline</p><ul><li>Reduce \([\,A\mid I\,]\) until the left block is \(I\).</li><li>All the row operations together are one matrix \(E\) with \(EA = I\).</li><li>The right block is \(EI = E = A^{-1}\).</li></ul></details></li>
+  <li><details><summary>Give an example showing \(AB \ne BA\), and explain the size rule for products.</summary>
+    <p class="outline">Outline</p><ul><li>Any small pair usually works (E4.1).</li><li>\(m\times n\) times \(n\times p\) gives \(m\times p\).</li><li>The inner sizes must match.</li></ul></details></li>
+</ol>
+
+<h3>Common mistakes</h3>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Multiplying matrices entry by entry. <span class="fix-l">Fix:</span> Entry \((i, j)\) of \(AB\) is row \(i\) of \(A\) combined with column \(j\) of \(B\).</li>
+  <li><span class="wrong-l">Wrong:</span> Cancelling as with numbers: "\(AB = AC\), so \(B = C\)". <span class="fix-l">Fix:</span> That is only safe when \(A\) is invertible. Then multiply both sides by \(A^{-1}\) on the left.</li>
+  <li><span class="wrong-l">Wrong:</span> Writing \((AB)^{-1} = A^{-1}B^{-1}\) or \((AB)^T = A^TB^T\). <span class="fix-l">Fix:</span> Both rules reverse the order.</li>
+  <li><span class="wrong-l">Wrong:</span> In the \(2\times2\) formula, swapping the off-diagonal entries instead of negating them. <span class="fix-l">Fix:</span> Swap the <em>diagonal</em> entries; negate the off-diagonal ones; divide by \(ad - bc\).</li>
+</ul>
+
+<!-- ===================================================================== review -->
+<h2 id="review" data-toc="Module review">Module review</h2>
+
+<h3>Mixed quiz</h3>
+<div class="quiz" data-title="Module 01 review · mixed">
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>\(A\) is \(3\times4\) and \(B\) is \(4\times2\). What size is \(AB\)?</p>
+    <ol class="opts"><li>\(4\times4\)</li><li>\(2\times3\)</li><li>\(3\times2\)</li><li>Not defined</li></ol>
+    <div class="explain">The inner 4s match; the result takes the outer sizes, 3 and 2.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="22" data-tol="0.001">
+    <p>What is \(ad - bc\) for \(\begin{bmatrix}6&amp;-1\\4&amp;3\end{bmatrix}\)?</p>
+    <div class="explain">\(6\cdot3 - (-1)\cdot4 = 18 + 4 = 22\). It is nonzero, so this matrix is invertible.</div>
+  </div>
+  <div class="q" data-type="num" data-answer="3" data-tol="0.001">
+    <p>A system \(Ax = 0\) has 4 unknowns, and \(A\) has rank 1. How many free variables are there?</p>
+    <div class="explain">\(4 - 1 = 3\).</div>
+  </div>
+  <div class="q" data-type="num" data-answer="0" data-tol="0.001">
+    <p>A \(5\times3\) matrix has rank 3. How many free variables does \(Ax = 0\) have?</p>
+    <div class="explain">\(3 - 3 = 0\). Every column has a pivot, so \(Ax = 0\) has only \(x = 0\). (Extra rows don't add free variables.)</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>In the row picture, what does each equation of a system in 3 unknowns look like?</p>
+    <ol class="opts"><li>A line through the origin</li><li>A plane in 3D space</li><li>A single point</li><li>A vector</li></ol>
+    <div class="explain">One linear equation in 3 unknowns cuts out a plane. Solutions are points common to all the planes.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>\(A\) is square, and \(Ax = 0\) has only the solution \(x = 0\). What follows?</p>
+    <ol class="opts"><li>\(Ax = b\) has exactly one solution for every \(b\)</li><li>\(Ax = b\) has no solution for some \(b\)</li><li>\(A\) is the identity</li><li>\(A\) has a zero row</li></ol>
+    <div class="explain">No free variables means a pivot in each of the \(n\) columns. A square matrix then has a pivot in every row too, so no contradiction can appear.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which statement about the RREF of a matrix is true?</p>
+    <ol class="opts"><li>It depends on which row operations you choose</li><li>It always equals \(I\)</li><li>It has no zero rows</li><li>It is the same whichever valid steps you take</li></ol>
+    <div class="explain">Theorem 2.2: the RREF is unique. Echelon forms (not reduced) can differ.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>Which vector is in the null space of every matrix?</p>
+    <ol class="opts"><li>The all-ones vector</li><li>The first column of \(A\)</li><li>The zero vector</li><li>None: it depends on \(A\)</li></ol>
+    <div class="explain">\(A0 = 0\) always.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="1">
+    <p>\(b\) is in \(\mathcal C(A)\), and \(\mathcal N(A)\) contains only the zero vector. How many solutions does \(Ax = b\) have?</p>
+    <ol class="opts"><li>None</li><li>Exactly one</li><li>Infinitely many</li><li>Two</li></ol>
+    <div class="explain">\(b\in\mathcal C(A)\) gives at least one. By Theorem 3.1, every solution is that one plus a null-space vector, and the only one is zero.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="0">
+    <p>What is \((ABC)^{-1}\) for invertible square \(A, B, C\)?</p>
+    <ol class="opts"><li>\(C^{-1}B^{-1}A^{-1}\)</li><li>\(A^{-1}B^{-1}C^{-1}\)</li><li>\(B^{-1}A^{-1}C^{-1}\)</li><li>\(A^{-1}C^{-1}B^{-1}\)</li></ol>
+    <div class="explain">Apply P4.2 twice: undo \(C\) first, then \(B\), then \(A\).</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="3">
+    <p>Which equation is linear in \(x, y, z\)?</p>
+    <ol class="opts"><li>\(x + yz = 1\)</li><li>\(x^2 + y = z\)</li><li>\(1/x + y = 2\)</li><li>\(2x - y = 5z + 1\)</li></ol>
+    <div class="explain">Move everything to one side: \(2x - y - 5z = 1\). Each unknown appears to the first power, with no products.</div>
+  </div>
+  <div class="q" data-type="mcq" data-answer="2">
+    <p>What is \((A^T)^T\)?</p>
+    <ol class="opts"><li>\(A^{-1}\)</li><li>\(-A\)</li><li>\(A\)</li><li>\(I\)</li></ol>
+    <div class="explain">Flipping across the diagonal twice puts every entry back.</div>
+  </div>
+</div>
+
+<h3>Verbal-proof drill</h3>
+<p>For each proof: say it aloud in about 60 seconds without looking, then open the outline and check that you hit every point. If you missed one, reread the guided proof and try again tomorrow.</p>
+<ol class="prompts">
+  <li><details><summary><a href="#P1-1">P1.1</a> The row way and the column way agree</summary>
+    <ul><li>Look at entry \(i\) of the column combination.</li><li>Column \(j\) contributes \(x_ja_{ij}\).</li><li>The sum is row \(i\) times \(x\).</li></ul></details></li>
+  <li><details><summary><a href="#P1-2">P1.2</a> \(A(x + y) = Ax + Ay\) and \(A(cx) = cAx\)</summary>
+    <ul><li>Weights \(x_j + y_j\): split each term.</li><li>Regroup into \(Ax + Ay\).</li><li>A common factor \(c\) comes out.</li></ul></details></li>
+  <li><details><summary><a href="#P1-3">P1.3</a> Two solutions force infinitely many</summary>
+    <ul><li>Points \(u + t(v - u)\).</li><li>\(A\) sends them to \(b + t(b - b) = b\).</li><li>Different \(t\), different points.</li></ul></details></li>
+  <li><details><summary><a href="#P2-1">P2.1</a> Row operations keep the solution set</summary>
+    <ul><li>Old solutions satisfy combinations of old equations.</li><li>Each operation can be undone.</li><li>So the argument runs both ways.</li></ul></details></li>
+  <li><details><summary><a href="#P2-2">P2.2</a> A pivot in every column gives exactly one solution</summary>
+    <ul><li>Bottom row: one unknown, nonzero pivot.</li><li>Climb up: each unknown is forced.</li><li>Row operations kept the solutions.</li></ul></details></li>
+  <li><details><summary><a href="#P2-3">P2.3</a> Contradiction row ⇒ none; missing pivot ⇒ infinitely many</summary>
+    <ul><li>\([\,0\cdots0\mid c\,]\) says \(0 = c\).</li><li>A pivot-less column is free: any value.</li><li>Back substitution fills in the rest.</li></ul></details></li>
+  <li><details><summary><a href="#P3-1">P3.1</a> All solutions are \(x_p + \mathcal N(A)\)</summary>
+    <ul><li>Adding \(x_h\) keeps \(Ax = b\).</li><li>The gap \(x - x_p\) goes to \(b - b = 0\).</li></ul></details></li>
+  <li><details><summary><a href="#P3-2">P3.2</a> More unknowns than equations ⇒ nonzero null vector</summary>
+    <ul><li>At most one pivot per row.</li><li>Some column has no pivot.</li><li>Set that free variable to 1.</li></ul></details></li>
+  <li><details><summary><a href="#P3-3">P3.3</a> Solvable ⇔ \(b\in\mathcal C(A)\) ⇔ no contradiction row</summary>
+    <ul><li>Column picture: weights building \(b\).</li><li>Elimination: contradiction or back substitution.</li></ul></details></li>
+  <li><details><summary><a href="#P4-1">P4.1</a> \((AB)^T = B^TA^T\)</summary>
+    <ul><li>Entry \((i, j)\) of the left is entry \((j, i)\) of \(AB\).</li><li>Row \(j\) of \(A\), column \(i\) of \(B\).</li><li>Same sum on the right.</li></ul></details></li>
+  <li><details><summary><a href="#P4-2">P4.2</a> The inverse is unique; \((AB)^{-1} = B^{-1}A^{-1}\)</summary>
+    <ul><li>\(X = X(AY) = (XA)Y = Y\).</li><li>Middle pair cancels, then the outer pair.</li></ul></details></li>
+  <li><details><summary><a href="#P4-3">P4.3</a> Gauss–Jordan gives the inverse</summary>
+    <ul><li>Row operations = elementary matrices; product \(E\).</li><li>Left block \(EA = I\), right block \(E\).</li><li>\(E\) invertible, so \(E = A^{-1}\).</li></ul></details></li>
+</ol>
+
+<!-- ===================================================================== practice -->
+<h2 id="practice" data-toc="Practice problems">Practice problems</h2>
+<p>Try each one before opening the hint. The answers are short on purpose: write out the full reasoning yourself.</p>
+
+<div class="example" id="PP1">
+  <h4><span class="tag">PP1</span> Two equations, two unknowns</h4>
+  <p>Solve \(3x + 4y = 18\) and \(5x - 2y = 4\). Then check your answer in the column picture.</p>
+  <details><summary>Hint</summary><p>Double the second equation and add it to the first.</p></details>
+  <details><summary>Answer</summary><p>\((x, y) = (2, 3)\). Column check: \(2\,(3, 5) + 3\,(4, -2) = (18, 4)\).</p></details>
+</div>
+
+<div class="example" id="PP2">
+  <h4><span class="tag">PP2</span> A \(3\times3\) system</h4>
+  <p>Solve by elimination: \(x - y + 2z = 9\), \(3x - 2y + 5z = 23\), \(-2x + 4y - 3z = -17\).</p>
+  <details><summary>Hint</summary><p>Clear column 1 with \(R_2 - 3R_1\) and \(R_3 + 2R_1\), then clear column 2.</p></details>
+  <details><summary>Answer</summary><p>The echelon rows are \((1, -1, 2\mid 9)\), \((0, 1, -1\mid -4)\), \((0, 0, 3\mid 9)\). So \(z = 3\), \(y = -1\), \(x = 2\).</p></details>
+</div>
+
+<div class="example" id="PP3">
+  <h4><span class="tag">PP3</span> Infinitely many solutions</h4>
+  <p>Write every solution of \(x_1 + 4x_2 - 2x_3 + 3x_4 = 6\) and \(-2x_1 - 8x_2 + 5x_3 - 4x_4 = -9\) in vector form.</p>
+  <details><summary>Hint</summary><p>Reduce to RREF. Which columns end up without a pivot?</p></details>
+  <details><summary>Answer</summary><p>RREF rows: \((1, 4, 0, 7\mid 12)\) and \((0, 0, 1, 2\mid 3)\). With \(x_2 = s\), \(x_4 = t\): \(x = (12, 0, 3, 0) + s\,(-4, 1, 0, 0) + t\,(-7, 0, -2, 1)\).</p></details>
+</div>
+
+<div class="example" id="PP4">
+  <h4><span class="tag">PP4</span> Reachable right-hand sides</h4>
+  <p>Let \(A\) have columns \((1, 2, 4)\) and \((-3, 5, -1)\). Find one equation that \(b\) must satisfy for \(Ax = b\) to be solvable. Is \(b = (1, 0, 2)\) reachable? Is \(b = (1, 1, 1)\)?</p>
+  <details><summary>Hint</summary><p>Eliminate with \(b_1, b_2, b_3\) kept as letters, as in E3.3.</p></details>
+  <details><summary>Answer</summary><p>The condition is \(2b_1 + b_2 - b_3 = 0\). For \((1, 0, 2)\) it gives 0, so yes. For \((1, 1, 1)\) it gives 2, so no.</p></details>
+</div>
+
+<div class="example" id="PP5">
+  <h4><span class="tag">PP5</span> When does a matrix have an inverse?</h4>
+  <p>For which numbers \(k\) is \(\begin{bmatrix}1&amp;2&amp;k\\2&amp;5&amp;1\\1&amp;3&amp;4\end{bmatrix}\) invertible?</p>
+  <details><summary>Hint</summary><p>Eliminate with \(k\) kept as a letter. When does the third pivot vanish?</p></details>
+  <details><summary>Answer</summary><p>The echelon rows are \((1, 2, k)\), \((0, 1, 1 - 2k)\), \((0, 0, 3 + k)\). The matrix is invertible for every \(k\) except \(k = -3\).</p></details>
+</div>
+
+<div class="example" id="PP6">
+  <h4><span class="tag">PP6</span> Solve with an inverse</h4>
+  <p>Find the inverse of \(\begin{bmatrix}2&amp;7\\1&amp;4\end{bmatrix}\) and use it to solve the system with right-hand side \((3, 1)\).</p>
+  <details><summary>Hint</summary><p>Compute \(ad - bc\) first.</p></details>
+  <details><summary>Answer</summary><p>\(ad - bc = 1\), so the inverse is \(\begin{bmatrix}4&amp;-7\\-1&amp;2\end{bmatrix}\) and \(x = (5, -1)\).</p></details>
+</div>
+
+<div class="example" id="PP7">
+  <h4><span class="tag">PP7</span> A short proof</h4>
+  <p>Let \(A\) be square. Show that if \(Ax = 0\) has only the solution \(x = 0\), then \(Ax = b\) has exactly one solution for every \(b\).</p>
+  <details><summary>Hint</summary><p>Count pivots. How many rows and columns does the echelon form of \(A\) have?</p></details>
+  <details><summary>Answer</summary><p>No free variables means a pivot in all \(n\) columns. With \(n\) rows, every row then has a pivot, so no row of \(A\) becomes zero. So no contradiction row can appear for any \(b\). By Theorem 2.3 there is exactly one solution.</p></details>
+</div>
+
+<div class="example" id="PP8">
+  <h4><span class="tag">PP8</span> Testing the transpose rule</h4>
+  <p>Let \(A = \begin{bmatrix}1&amp;2\\0&amp;3\end{bmatrix}\) and \(B = \begin{bmatrix}4&amp;-1\\2&amp;5\end{bmatrix}\). Compute \((AB)^T\), \(B^TA^T\) and \(A^TB^T\). Which two agree?</p>
+  <details><summary>Hint</summary><p>First find \(AB\), then transpose it.</p></details>
+  <details><summary>Answer</summary><p>\(AB = \begin{bmatrix}8&amp;9\\6&amp;15\end{bmatrix}\), so \((AB)^T = \begin{bmatrix}8&amp;6\\9&amp;15\end{bmatrix}\), which equals \(B^TA^T\). The wrong order gives \(A^TB^T = \begin{bmatrix}4&amp;2\\5&amp;19\end{bmatrix}\).</p></details>
+</div>
+
+<nav class="pager" id="pager" aria-label="Module navigation"></nav>
+</main>
+</div>
+</body>
+</html>

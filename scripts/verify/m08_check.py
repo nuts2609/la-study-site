@@ -623,6 +623,16 @@ EXPECTED = {
     "E3.4 rate (1dp)": (2.9, 1), "Q5 mean parts": ([0.375, 0.075], 4),
 }
 
+# ---------------------------------------------------------------- decimal-audit supplement
+# Quiz inputs printed on the page (added in the plain-language pass).
+show("AUD Q1 new right-hand side d", 2 + 0.05)
+show("AUD Q1 predicted change -z*0.05", -(14 / 9) * 0.05)
+show("AUD review correlation of twin assets", 0.99)
+EXPECTED.update({
+    "AUD Q1 new right-hand side d": (2.05, 2),
+    "AUD review correlation of twin assets": (0.99, 2),
+})
+
 for key, (val, nd) in EXPECTED.items():
     if key not in RESULTS:
         FAILS.append(f"{key}: not computed by the script")
