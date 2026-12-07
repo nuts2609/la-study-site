@@ -36,7 +36,12 @@
     var header = el("header", { class: "site-header" });
     var inner = el("div", { class: "inner" });
     inner.appendChild(el("a", { class: "brand", href: root + "index.html" }, "Linear Algebra Study"));
-    if (idx >= 0) inner.appendChild(el("span", { class: "crumb" }, "Module " + MODULES[idx].n + " · " + MODULES[idx].title));
+    if (idx >= 0) {
+      // "Module NN · title"; the title part is hidden on narrow screens (style.css)
+      var crumb = el("span", { class: "crumb", title: "Module " + MODULES[idx].n + " · " + MODULES[idx].title }, "Module " + MODULES[idx].n);
+      crumb.appendChild(el("span", { class: "crumb-title" }, " · " + MODULES[idx].title));
+      inner.appendChild(crumb);
+    }
     inner.appendChild(el("span", { class: "spacer" }));
     inner.appendChild(el("a", { class: "hdr-link", href: root + "index.html#modules" }, "All modules"));
     header.appendChild(inner);
@@ -96,6 +101,24 @@
     }
 
     // ---- module cards on the index page
+    // Progress comes from the quiz data saved by quiz.js (via window.LAStore in site.js):
+    // "quizcount:<n>" = number of quizzes on module n, "quiz:<n>:<title>" = one quiz's answers.
+    function progress(n) {
+      var S = window.LAStore;
+      if (!S) return null;
+      var count = S.get("quizcount:" + n);
+      var done = 0, started = 0;
+      S.keys("quiz:" + n + ":").forEach(function (k) {
+        var q = S.get(k);
+        if (!q || !q.total) return;
+        var answered = q.answers ? Object.keys(q.answers).length : 0;
+        if (answered > 0) started++;
+        if (answered >= q.total) done++;
+      });
+      if (!started) return { text: "Not started", cls: "" };
+      if (count && done >= count) return { text: "All " + count + " quizzes done ✓", cls: " done" };
+      return { text: done + "/" + (count || "?") + " quizzes done", cls: " active" };
+    }
     var list = document.getElementById("module-list");
     if (list) {
       MODULES.forEach(function (m) {
@@ -103,7 +126,9 @@
         card.appendChild(el("div", { class: "num" }, "Module " + m.n));
         card.appendChild(el("div", { class: "ttl" }, m.title));
         card.appendChild(el("p", { class: "desc" }, m.desc));
-        card.appendChild(el("div", { class: "status" + (m.ready ? " ready" : "") }, m.ready ? "Available" : "Coming soon"));
+        var p = m.ready ? progress(m.n) : null;
+        var status = !m.ready ? { text: "Coming soon", cls: "" } : p || { text: "Not started", cls: "" };
+        card.appendChild(el("div", { class: "status" + status.cls }, status.text));
         list.appendChild(card);
       });
     }

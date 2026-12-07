@@ -41,7 +41,7 @@
   </ul>
   <p><strong>Notation.</strong></p>
   <ul>
-    <li>\(A\in\mathbb R^{m	imes n}\) means \(A\) has \(m\) rows and \(n\) columns. We write \(p = \min(m, n)\), which is the number of singular values.</li>
+    <li>\(A\in\mathbb R^{m\times n}\) means \(A\) has \(m\) rows and \(n\) columns. We write \(p = \min(m, n)\), which is the number of singular values.</li>
     <li>A matrix has <em>orthonormal columns</em> if \(Q^TQ = I\): the columns have length 1 and meet at right angles. If \(Q\) is also square, it is called <em>orthogonal</em> (Definition 0.1).</li>
     <li>The <em>spectral norm</em> \(\|A\|_2 = \max_{\|x\|_2 = 1}\|Ax\|_2\) is the largest stretch: the most \(A\) can lengthen a vector of length 1.</li>
     <li>The <em>Frobenius norm</em> \(\|A\|_F = \big(\sum_{ij}a_{ij}^2\big)^{1/2}\) is the square root of the sum of the squares of all entries.</li>
@@ -297,7 +297,7 @@ Read it from right to left. The matrix next to \(x\) acts first.</p>
     <ol class="opts"><li>\(\cos30°\) and \(\sin30°\)</li><li>30 and 0</li><li>There are none, since a turn has no real eigenvalues</li><li>1 and 1</li></ol>
     <div class="explain">A turn keeps every length, so every stretch factor is 1. Singular values always exist, even when real eigenvalues don't (E0.4).</div>
   </div>
-  <div class="q" data-type="mcq" data-answer="1">
+  <div class="q" data-type="mcq" data-answer="1" data-noshuffle>
     <p>Which equation says "\(A\) sends \(v_i\) to the direction \(u_i\), stretched by \(\sigma_i\)"?</p>
     <ol class="opts"><li>\(Au_i = \sigma_iv_i\)</li><li>\(Av_i = \sigma_iu_i\)</li><li>\(Av_i = \sigma_iv_i\)</li><li>\(Uv_i = \sigma_iu_i\)</li></ol>
     <div class="explain">Input \(v_i\) goes in, and output \(\sigma_iu_i\) comes out. The third option is the eigenvector equation, which asks for no turning at all.</div>

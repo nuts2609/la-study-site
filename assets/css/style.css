@@ -23,6 +23,7 @@
   --grid: #e6e2da;
   --radius: 8px;
   --maxw: 74rem;
+  --prose-w: 46rem;         /* comfortable line length for running text */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   color-scheme: light;
@@ -88,12 +89,53 @@ small, .muted { color: var(--muted); }
 }
 .site-header .inner {
   max-width: var(--maxw); margin: 0 auto;
-  display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+  display: flex; gap: 1rem; align-items: center; flex-wrap: nowrap; min-width: 0;
 }
-.site-header .brand { font-weight: 700; text-decoration: none; color: var(--fg); }
-.site-header .crumb { color: var(--muted); font-size: 0.92rem; }
+.site-header .brand { font-weight: 700; text-decoration: none; color: var(--fg); white-space: nowrap; flex-shrink: 0; }
+.site-header .crumb {
+  color: var(--muted); font-size: 0.92rem; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .site-header .spacer { flex: 1; }
-.site-header .hdr-link { font-size: 0.92rem; }
+.site-header .hdr-link { font-size: 0.92rem; white-space: nowrap; flex-shrink: 0; }
+/* Small screens: keep the header on one line. Drop the module title first, then the
+   "Module NN" crumb; the brand and "All modules" always stay. */
+@media (max-width: 700px) {
+  .site-header { padding-left: 0.8rem; padding-right: 0.8rem; }
+  .site-header .inner { gap: 0.6rem; }
+  .site-header .crumb .crumb-title { display: none; }
+}
+@media (max-width: 360px) {
+  .site-header .crumb { display: none; }
+}
+
+/* ---------- reading progress + back to top (added by site.js) ---------- */
+.read-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 30;
+  pointer-events: none; background: transparent;
+}
+.read-progress span {
+  display: block; height: 100%; width: 100%; background: var(--accent);
+  transform-origin: 0 50%; transform: scaleX(0);
+}
+.to-top {
+  position: fixed; z-index: 25;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  width: 2.6rem; height: 2.6rem; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.15rem; line-height: 1; cursor: pointer;
+  color: var(--fg); background: var(--surface);
+  border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  opacity: 0; visibility: hidden; transform: translateY(0.5rem);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s, border-color 0.15s;
+}
+.to-top.show { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover, .to-top:focus-visible { border-color: var(--accent); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .to-top { transition: none; }
+}
+@media print { .read-progress, .to-top { display: none; } }
 
 /* ---------- layout ---------- */
 .layout {
@@ -125,7 +167,8 @@ main { min-width: 0; }
 
 /* ---------- page intro ---------- */
 .module-kicker { color: var(--muted); font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 1rem; }
-.lead { font-size: 1.1rem; color: var(--muted); max-width: 46rem; }
+.lead { font-size: 1.1rem; color: var(--muted); max-width: var(--prose-w); }
+.prose { max-width: var(--prose-w); }
 .star { color: var(--star); }
 .tier { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px; vertical-align: middle; margin-left: 0.4rem; border: 1px solid var(--border); color: var(--muted); }
 .tier.extra { color: var(--star); border-color: var(--star); }
@@ -303,8 +346,9 @@ a.card:hover { border-color: var(--accent); }
 .card .ttl { font-weight: 700; font-size: 1.05rem; margin: 0.15rem 0 0.3rem; }
 .card .desc { color: var(--muted); font-size: 0.9rem; margin: 0; }
 .card.soon { opacity: 0.6; }
-.card .status { font-size: 0.78rem; font-weight: 700; margin-top: 0.5rem; }
-.card .status.ready { color: var(--good); }
+.card .status { font-size: 0.78rem; font-weight: 700; margin-top: 0.5rem; color: var(--muted); }
+.card .status.active { color: var(--accent); }
+.card .status.done { color: var(--good); }
 
 /* ---------- prev / next ---------- */
 .pager { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
