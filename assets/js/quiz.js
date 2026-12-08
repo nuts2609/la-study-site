@@ -95,12 +95,19 @@
     right.style.alignItems = "center";
     right.appendChild(score);
     right.appendChild(reset);
+    var bar = document.createElement("span");
+    bar.className = "quiz-bar";
+    bar.setAttribute("aria-hidden", "true");
+    var barFill = document.createElement("span");
+    bar.appendChild(barFill);
     head.appendChild(ttl);
     head.appendChild(right);
+    head.appendChild(bar);
     quiz.insertBefore(head, quiz.firstChild);
 
     function updateScore() {
       score.textContent = state.correct + " correct · " + state.answered + "/" + state.total + " answered";
+      barFill.style.width = (state.total ? Math.round(100 * state.answered / state.total) : 0) + "%";
     }
     function save() {
       saved.total = state.total;

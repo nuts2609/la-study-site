@@ -19,6 +19,28 @@
   ];
   window.SITE_MODULES = MODULES;
 
+  // Template-step headings (h3 text) → icon style in style.css
+  var STEP_KIND = {
+    "Intuition": "intuition",
+    "Definitions & theorems": "defs",
+    "Guided proofs": "proofs", "Guided proof": "proofs", "Proofs to reproduce": "proofs", "Verbal-proof drill": "proofs",
+    "Worked examples": "examples",
+    "Interactive demo": "demo",
+    "Quiz": "quiz", "Mixed quiz": "quiz",
+    "Explain it out loud": "explain",
+    "Common mistakes": "mistakes",
+    "Key formulas & recipes": "formulas"
+  };
+
+  // Logo: two vectors and their sum on a rounded tile
+  var LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="la-logo-g" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#4152d9"/><stop offset="1" stop-color="#9a45c9"/></linearGradient></defs>' +
+    '<rect width="32" height="32" rx="9" fill="url(#la-logo-g)"/>' +
+    '<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M8 24L23 9"/><path d="M16.5 9H23v6.5"/></g>' +
+    '<g fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 4">' +
+    '<path d="M8 24h15V11"/></g><circle cx="8" cy="24" r="2.2" fill="#fff"/></svg>';
+
   function el(tag, attrs, text) {
     var e = document.createElement(tag);
     if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
@@ -34,35 +56,50 @@
     var idx = -1;
     for (var i = 0; i < MODULES.length; i++) if (MODULES[i].n === cur) idx = i;
 
+    var mainEl = document.querySelector("main");
+
     // ---- header
     var header = el("header", { class: "site-header" });
     var inner = el("div", { class: "inner" });
-    inner.appendChild(el("a", { class: "brand", href: root + "index.html" }, "Linear Algebra Study"));
+    var brand = el("a", { class: "brand", href: root + "index.html" });
+    brand.innerHTML = LOGO;
+    brand.appendChild(el("span", { class: "brand-text" }, "Linear Algebra Study"));
+    inner.appendChild(brand);
     if (idx >= 0) {
       // "Module NN · title"; the title part is hidden on narrow screens (style.css)
       var label = isSummary ? "Exam summary" : MODULES[idx].title;
-      var crumb = el("span", { class: "crumb", title: "Module " + MODULES[idx].n + " · " + label }, "Module " + MODULES[idx].n);
+      var crumb = el("span", { class: "crumb", title: "Module " + MODULES[idx].n + " · " + label });
+      crumb.appendChild(el("span", { class: "crumb-num" }, "Module " + MODULES[idx].n));
       crumb.appendChild(el("span", { class: "crumb-title" }, " · " + label));
       inner.appendChild(crumb);
     }
     inner.appendChild(el("span", { class: "spacer" }));
-    inner.appendChild(el("a", { class: "hdr-link", href: root + "index.html#modules" }, "All modules"));
+    if (idx >= 0) {
+      var m0 = MODULES[idx];
+      if (isSummary) inner.appendChild(el("a", { class: "hdr-link extra", href: root + "modules/" + m0.slug + ".html" }, "Full module"));
+      else inner.appendChild(el("a", { class: "hdr-link extra", href: root + "modules/" + m0.n + "-summary.html" }, "Exam summary"));
+    }
+    inner.appendChild(el("a", { class: "hdr-link primary", href: root + "index.html#modules" }, "All modules"));
     header.appendChild(inner);
     body.insertBefore(header, body.firstChild);
 
-    // ---- section TOC (from h2[id] inside main)
+    // ---- section TOC (from h2[id] inside main); entries "N · title" get a number circle
     var toc = document.getElementById("toc");
-    var main = document.querySelector("main");
-    if (toc && main) {
-      var heads = main.querySelectorAll("h2[id]");
+    if (toc && mainEl) {
+      var heads = mainEl.querySelectorAll("h2[id]");
       var det = el("details");
-      det.open = window.matchMedia("(min-width: 861px)").matches;
-      det.appendChild(el("summary", null, "On this page"));
+      det.open = window.matchMedia("(min-width: 901px)").matches;
+      det.appendChild(el("summary", null, idx >= 0 ? "Module " + MODULES[idx].n + (isSummary ? " summary" : " contents") : "On this page"));
       var ol = el("ol");
       var links = [];
       heads.forEach(function (h) {
         var li = el("li");
-        var a = el("a", { href: "#" + h.id }, h.getAttribute("data-toc") || h.textContent);
+        var text = h.getAttribute("data-toc") || h.textContent;
+        var mt = text.match(/^\s*(\d+)\s*·\s*([\s\S]*)$/);
+        var a = el("a", { href: "#" + h.id });
+        if (mt) a.setAttribute("aria-label", mt[1] + " · " + mt[2]);
+        a.appendChild(el("span", { class: "toc-num" + (mt ? "" : " dot"), "aria-hidden": "true" }, mt ? mt[1] : ""));
+        a.appendChild(el("span", { class: "toc-text" }, mt ? mt[2] : text));
         li.appendChild(a);
         ol.appendChild(li);
         links.push({ a: a, h: h });
@@ -78,7 +115,7 @@
         var update = function () {
           ticking = false;
           var active = links[0];
-          links.forEach(function (l) { if (l.h.getBoundingClientRect().top <= 120) active = l; });
+          links.forEach(function (l) { if (l.h.getBoundingClientRect().top <= 140) active = l; });
           links.forEach(function (l) { l.a.classList.toggle("active", l === active); });
         };
         window.addEventListener("scroll", function () {
@@ -89,19 +126,78 @@
       }
     }
 
+    if (idx >= 0 && mainEl) {
+      // ---- coloured banner: move the kicker, title, lead and summary link out of the
+      // main column into a full-width band above the layout
+      var layout = document.querySelector(".layout");
+      var h1 = mainEl.querySelector(":scope > h1");
+      if (layout && h1) {
+        var hero = el("section", { class: "hero" });
+        var hin = el("div", { class: "hero-inner" });
+        var badge = el("div", { class: "hero-badge", "aria-hidden": "true" });
+        badge.appendChild(el("span", { class: "hb-label" }, isSummary ? "Summary" : "Module"));
+        badge.appendChild(el("span", { class: "hb-num" }, MODULES[idx].n));
+        var txt = el("div", { class: "hero-text" });
+        [":scope > .module-kicker", ":scope > h1", ":scope > .lead", ":scope > .summary-link"].forEach(function (sel) {
+          var n = mainEl.querySelector(sel);
+          if (n) txt.appendChild(n);
+        });
+        // a bare "Module NN" kicker repeats the badge, so it is shown only in print
+        var kick = txt.querySelector(".module-kicker");
+        if (kick && /^\s*Module \d+\s*$/.test(kick.textContent)) kick.classList.add("kicker-dup");
+        hin.appendChild(badge);
+        hin.appendChild(txt);
+        hero.appendChild(hin);
+        layout.parentNode.insertBefore(hero, layout);
+      }
+
+      // ---- section headings "N · title": the number becomes a coloured badge
+      mainEl.querySelectorAll("h2").forEach(function (h) {
+        var t = h.firstChild;
+        if (!t || t.nodeType !== 3) return;
+        var mt = t.nodeValue.match(/^\s*(\d+)\s*·\s*/);
+        if (!mt) return;
+        t.nodeValue = t.nodeValue.slice(mt[0].length);
+        h.insertBefore(el("span", { class: "sec-num" }, mt[1]), t);
+      });
+
+      // ---- template-step headings get an icon chip (module pages only)
+      if (!isSummary) {
+        mainEl.querySelectorAll("h3").forEach(function (h) {
+          var kind = STEP_KIND[h.textContent.trim()];
+          if (kind) h.classList.add("step", "step-" + kind);
+        });
+      }
+    }
+
     // ---- prev / next (summary pages step through the summaries)
     var pager = document.getElementById("pager");
     if (pager && idx >= 0) {
-      function side(j, label) {
+      function side(j, dir) {
         if (j < 0 || j >= MODULES.length) return el("span");
         var m = MODULES[j];
-        if (isSummary) return el("a", { href: root + "modules/" + m.n + "-summary.html" }, label + " Module " + m.n + " summary");
-        var text = label + " Module " + m.n + ": " + m.title;
-        if (m.ready) return el("a", { href: root + "modules/" + m.slug + ".html" }, text);
-        return el("span", { class: "dis" }, text + " (coming soon)");
+        var dirText = dir < 0 ? "← Previous" : "Next →";
+        var href = isSummary ? root + "modules/" + m.n + "-summary.html"
+          : m.ready ? root + "modules/" + m.slug + ".html" : null;
+        var ttl = isSummary ? "Module " + m.n + " summary" : "Module " + m.n + ": " + m.title;
+        var a = el(href ? "a" : "span", href ? { href: href, "data-mod": m.n } : { class: "dis" });
+        a.appendChild(el("span", { class: "pg-dir" }, dirText));
+        a.appendChild(el("span", { class: "pg-ttl" }, ttl + (href ? "" : " (coming soon)")));
+        return a;
       }
-      pager.appendChild(side(idx - 1, "←"));
-      pager.appendChild(side(idx + 1, "→"));
+      pager.appendChild(side(idx - 1, -1));
+      pager.appendChild(side(idx + 1, 1));
+    }
+
+    // ---- footer
+    var layoutEl = document.querySelector(".layout");
+    if (layoutEl) {
+      var foot = el("footer", { class: "site-footer" });
+      var fin = el("div", { class: "inner" });
+      fin.appendChild(el("span", { class: "brand-mini" }, "Linear Algebra Study"));
+      fin.appendChild(el("span", null, "Self-study course · Quiz progress is saved in this browser only."));
+      foot.appendChild(fin);
+      layoutEl.parentNode.insertBefore(foot, layoutEl.nextSibling);
     }
 
     // ---- module cards on the index page
@@ -119,28 +215,59 @@
         if (answered > 0) started++;
         if (answered >= q.total) done++;
       });
-      if (!started) return { text: "Not started", cls: "" };
-      if (count && done >= count) return { text: "All " + count + " quizzes done ✓", cls: " done" };
-      return { text: done + "/" + (count || "?") + " quizzes done", cls: " active" };
+      if (!started) return { text: "Not started", cls: "", frac: 0, state: 0 };
+      if (count && done >= count) return { text: "All " + count + " quizzes done ✓", cls: " done", frac: 1, state: 2 };
+      return { text: done + "/" + (count || "?") + " quizzes done", cls: " active",
+               frac: count ? Math.max(0.04, done / count) : 0.04, state: 1 };
     }
     var list = document.getElementById("module-list");
     if (list) {
+      var firstOpen = null, finished = 0, anyStarted = false;
       MODULES.forEach(function (m) {
         // The card holds two links (module, exam summary), so it is a div, not one big link.
-        var card = el("div", { class: "card" + (m.ready ? "" : " soon") });
-        var main = el(m.ready ? "a" : "div", m.ready ? { class: "card-main", href: "modules/" + m.slug + ".html" } : { class: "card-main" });
-        main.appendChild(el("div", { class: "num" }, "Module " + m.n));
-        main.appendChild(el("div", { class: "ttl" }, m.title));
-        main.appendChild(el("p", { class: "desc" }, m.desc));
-        card.appendChild(main);
+        var card = el("div", { class: "card" + (m.ready ? "" : " soon"), "data-mod": m.n });
+        var cm = el(m.ready ? "a" : "div", m.ready ? { class: "card-main", href: "modules/" + m.slug + ".html" } : { class: "card-main" });
+        cm.appendChild(el("div", { class: "card-icon", "aria-hidden": "true" }, m.n));
+        var cb = el("div", { class: "card-body" });
+        cb.appendChild(el("div", { class: "num" }, "Module " + m.n));
+        cb.appendChild(el("div", { class: "ttl" }, m.title));
+        cb.appendChild(el("p", { class: "desc" }, m.desc));
+        cm.appendChild(cb);
+        card.appendChild(cm);
         var p = m.ready ? progress(m.n) : null;
-        var status = !m.ready ? { text: "Coming soon", cls: "" } : p || { text: "Not started", cls: "" };
-        var foot = el("div", { class: "card-foot" });
-        foot.appendChild(el("div", { class: "status" + status.cls }, status.text));
-        if (m.ready) foot.appendChild(el("a", { class: "card-sum", href: "modules/" + m.n + "-summary.html" }, "Exam summary →"));
-        card.appendChild(foot);
+        var status = !m.ready ? { text: "Coming soon", cls: "", frac: 0, state: 0 } : p || { text: "Not started", cls: "", frac: 0, state: 0 };
+        if (status.state === 2) finished++;
+        if (status.state >= 1) anyStarted = true;
+        if (m.ready && status.state < 2 && !firstOpen) firstOpen = { m: m, state: status.state };
+        var bar = el("div", { class: "card-progress", "aria-hidden": "true" });
+        var fill = el("span");
+        fill.style.width = Math.round(status.frac * 100) + "%";
+        bar.appendChild(fill);
+        card.appendChild(bar);
+        var cf = el("div", { class: "card-foot" });
+        cf.appendChild(el("div", { class: "status" + status.cls }, status.text));
+        if (m.ready) cf.appendChild(el("a", { class: "card-sum", href: "modules/" + m.n + "-summary.html" }, "Exam summary →"));
+        card.appendChild(cf);
         list.appendChild(card);
       });
+
+      // call to action in the home banner: continue where you left off
+      var cta = document.getElementById("home-cta");
+      if (cta) {
+        var target = firstOpen ? firstOpen.m : MODULES[0];
+        var verb = !anyStarted ? "Start learning" : firstOpen && firstOpen.state === 1 ? "Continue" : firstOpen ? "Next up" : "Review";
+        var btnA = el("a", { class: "btn-hero", href: "modules/" + target.slug + ".html" },
+          verb + ": Module " + target.n + " →");
+        cta.appendChild(btnA);
+        var ov = el("div", { class: "overall" });
+        ov.appendChild(el("span", null, finished + " of " + MODULES.length + " modules completed"));
+        var ob = el("span", { class: "bar" });
+        var of = el("span");
+        of.style.width = Math.round(100 * finished / MODULES.length) + "%";
+        ob.appendChild(of);
+        ov.appendChild(ob);
+        cta.appendChild(ov);
+      }
     }
   });
 })();
