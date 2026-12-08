@@ -48,6 +48,300 @@
     return e;
   }
 
+  /* ==========================================================================
+     One-topic-at-a-time view for module pages.
+     The page markup stays one long document (it is what prints, and what the
+     summary generator reads). At load time this regroups it:
+       main > details.module-intro         the "how this module is organised" note
+       main > section.topic                one per h2[id] (s1, s2, …, review, practice)
+              > .topic-meta                "Topic 2 of 8 · 4 of 7 steps done · ~25 min"
+              > .stepbox                   one per h3 (Intuition, Quiz, …), folded
+                  > h3 (header, clickable) + .step-body + .step-next
+              > .topic-nav                 previous / next topic
+     body.focus-view shows only the current topic and only the open steps;
+     body.full-view shows everything (the classic long page). The choice, the
+     last topic and the finished steps are saved through window.LAStore.
+     ========================================================================== */
+  var STEP_UNITS = {
+    defs: [".callout", "box", "boxes"],
+    proofs: [".proof, .outlines > li, .prompts > li", "proof", "proofs"],
+    examples: [".example", "example", "examples"],
+    quiz: [".q", "question", "questions"],
+    explain: [".prompts > li", "prompt", "prompts"],
+    mistakes: [".mistakes > li", "mistake", "mistakes"]
+  };
+
+  function words(node) {
+    var t = (node.textContent || "").replace(/\\[a-zA-Z]+/g, " ").trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+  // Rough study time: maths prose reads slowly, and worked items take extra time to
+  // follow on paper. Deliberately generous, so a step is never "longer than it said".
+  function minutes(body, kind) {
+    var m = words(body) / 110;
+    m += 1.5 * body.querySelectorAll(".example").length;
+    m += 2 * body.querySelectorAll(".proof").length;
+    m += 0.75 * body.querySelectorAll(".q").length;
+    m += 1 * body.querySelectorAll(".prompts > li").length;
+    if (kind === "demo") m += 3;
+    return Math.max(1, Math.round(m));
+  }
+
+  function buildFocusView(mainEl, n, tocLinks) {
+    var S = window.LAStore || { get: function () { return null; }, set: function () {} };
+    var body = document.body;
+    var pager = document.getElementById("pager");
+    var heads = Array.prototype.slice.call(mainEl.querySelectorAll(":scope > h2[id]"));
+    if (!heads.length) return;
+
+    // ---- intro note: fold it away (it stays one click from the top)
+    var kids = Array.prototype.slice.call(mainEl.children);
+    var introNodes = [];
+    for (var i = 0; i < kids.length && kids[i] !== heads[0]; i++) {
+      if (kids[i].tagName !== "NOSCRIPT") introNodes.push(kids[i]);
+    }
+    if (introNodes.length) {
+      var intro = el("details", { class: "module-intro" });
+      intro.appendChild(el("summary", null, "Before you start: how this module works and what you need"));
+      introNodes.forEach(function (x) { intro.appendChild(x); });
+      mainEl.insertBefore(intro, heads[0]);
+      window.addEventListener("beforeprint", function () { intro.open = true; });
+    }
+
+    // ---- wrap each h2 and what follows it (up to the next h2 / the pager) in a section
+    var topics = [];
+    var cur = null;
+    Array.prototype.slice.call(mainEl.children).forEach(function (k) {
+      if (k.tagName === "H2" && k.id) {
+        cur = el("section", { class: "topic", "data-topic": k.id });
+        mainEl.insertBefore(cur, k);
+        cur.appendChild(k);
+        topics.push(cur);
+      } else if (k === pager || k.tagName === "NOSCRIPT" || (k.classList && k.classList.contains("module-intro"))) {
+        if (k === pager) cur = null;
+      } else if (cur) {
+        cur.appendChild(k);
+      }
+    });
+
+    var done = S.get("steps:" + n) || {};
+    function saveDone() { S.set("steps:" + n, done); }
+
+    var numbered = topics.filter(function (t) { return /^s[1-9]\d*$/.test(t.getAttribute("data-topic")); }).length;
+
+    topics.forEach(function (topic, ti) {
+      var tid = topic.getAttribute("data-topic");
+      var h2 = topic.querySelector(":scope > h2");
+
+      // ---- steps: each h3 and what follows it becomes a folded card
+      var steps = [];
+      var box = null;
+      Array.prototype.slice.call(topic.children).forEach(function (k) {
+        if (k === h2) return;
+        if (k.tagName === "H3") {
+          var kind = STEP_KIND[k.textContent.trim()] || "other";
+          box = el("div", { class: "stepbox", "data-kind": kind });
+          topic.insertBefore(box, k);
+          box.appendChild(k);
+          box._body = el("div", { class: "step-body" });
+          box.appendChild(box._body);
+          box._h3 = k;
+          box._kind = kind;
+          box._key = tid + ":" + steps.length;
+          steps.push(box);
+        } else if (box) {
+          box._body.appendChild(k);
+        }
+      });
+      topic._steps = steps;
+
+      steps.forEach(function (b, si) {
+        var h3 = b._h3;
+        if (!h3.classList.contains("step")) h3.classList.add("step", "step-" + b._kind);
+        var name = h3.textContent.trim();
+        // header: name, what is inside, rough time, done mark
+        var meta = [];
+        var u = STEP_UNITS[b._kind];
+        if (u) {
+          var c = b._body.querySelectorAll(u[0]).length;
+          if (c) meta.push(c + " " + (c === 1 ? u[1] : u[2]));
+        }
+        if (b._kind === "demo") meta.push("hands-on");
+        meta.push("~" + minutes(b._body, b._kind) + " min");
+        h3.textContent = "";
+        var btn = el("button", { type: "button", class: "step-toggle", "aria-expanded": "false" });
+        var lab = el("span", { class: "step-label" });
+        lab.appendChild(el("span", { class: "step-name" }, name));
+        lab.appendChild(el("span", { class: "step-meta" }, meta.join(" · ")));
+        btn.appendChild(lab);
+        btn.appendChild(el("span", { class: "step-state", "aria-hidden": "true" }));
+        h3.appendChild(btn);
+        btn.addEventListener("click", function () {
+          if (b.classList.contains("open")) closeStep(b); else openStep(b);
+        });
+
+        // footer: finish this step and open the next one
+        var next = steps[si + 1];
+        var nx = el("div", { class: "step-next" });
+        var nb = el("button", { type: "button", class: "primary" },
+          next ? "Got it — next: " + next._h3.textContent.trim() + " →" : "Got it — finish this topic ✓");
+        nx.appendChild(nb);
+        b.appendChild(nx);
+        nb.addEventListener("click", function () {
+          markDone(b, true);
+          closeStep(b);
+          if (next) { openStep(next); scrollToEl(next); }
+          else scrollToEl(topic.querySelector(".topic-nav") || topic);
+        });
+        if (done[b._key]) b.classList.add("done");
+      });
+
+      // ---- topic header line and previous / next topic buttons
+      var label = h2.getAttribute("data-toc") || h2.textContent;
+      var mt = label.match(/^\s*(\d+)\s*·\s*([\s\S]*)$/);
+      topic._label = mt ? mt[2] : label;
+      var tm = el("div", { class: "topic-meta" });
+      var total = 0;
+      steps.forEach(function (b) { total += minutes(b._body, b._kind); });
+      // "Topic k of N" counts s1, s2, …; module 09's s0 is a "Start here" primer
+      var where = tid === "s0" ? "Start here"
+        : /^s\d+$/.test(tid) ? "Topic " + tid.slice(1) + " of " + numbered
+        : tid === "review" ? "Module review" : tid === "practice" ? "Extra practice" : "";
+      tm.appendChild(el("span", { class: "tm-where" }, where));
+      if (steps.length) {
+        topic._count = el("span", { class: "tm-count" });
+        tm.appendChild(topic._count);
+        topic._bar = el("span", { class: "tm-bar", "aria-hidden": "true" });
+        topic._bar.appendChild(el("span"));
+      }
+      tm.appendChild(el("span", { class: "tm-time" }, "~" + Math.max(total, minutes(topic, "")) + " min"));
+      var vt = el("button", { type: "button", class: "view-toggle" });
+      vt.addEventListener("click", function () { setView(body.classList.contains("focus-view") ? "full" : "focus"); });
+      tm.appendChild(vt);
+      if (topic._bar) tm.appendChild(topic._bar);
+      h2.parentNode.insertBefore(tm, h2.nextSibling);
+
+      var nav = el("div", { class: "topic-nav" });
+      var prevT = topics[ti - 1], nextT = topics[ti + 1];
+      if (prevT) {
+        var pa = el("a", { href: "#" + prevT.getAttribute("data-topic"), class: "tn-prev" });
+        pa.appendChild(el("span", { class: "pg-dir" }, "← Previous topic"));
+        pa.appendChild(el("span", { class: "pg-ttl" }, prevT._label || prevT.getAttribute("data-topic")));
+        nav.appendChild(pa);
+      } else nav.appendChild(el("span"));
+      if (nextT) {
+        var na = el("a", { href: "#" + nextT.getAttribute("data-topic"), class: "tn-next" });
+        na.appendChild(el("span", { class: "pg-dir" }, "Next topic →"));
+        var nh2 = nextT.querySelector(":scope > h2");
+        var nl = nh2.getAttribute("data-toc") || nh2.textContent;
+        var nm = nl.match(/^\s*\d+\s*·\s*([\s\S]*)$/);
+        na.appendChild(el("span", { class: "pg-ttl" }, nm ? nm[1] : nl));
+        nav.appendChild(na);
+      } else nav.appendChild(el("span"));
+      topic.appendChild(nav);
+    });
+
+    // ---- state helpers
+    function refreshTopic(topic) {
+      var st = topic._steps;
+      if (!st.length) return;
+      var d = st.filter(function (b) { return b.classList.contains("done"); }).length;
+      topic._count.textContent = d + " of " + st.length + " steps done";
+      topic._bar.firstChild.style.width = Math.round(100 * d / st.length) + "%";
+      topic.classList.toggle("complete", d === st.length);
+      tocLinks.forEach(function (l) {
+        if (l.h.id === topic.getAttribute("data-topic")) l.a.classList.toggle("done", d === st.length);
+      });
+    }
+    function markDone(b, on) {
+      b.classList.toggle("done", on);
+      if (on) done[b._key] = 1; else delete done[b._key];
+      saveDone();
+      refreshTopic(b.closest(".topic"));
+    }
+    function nudgeDemos() {
+      // demos size their canvases from the layout; redraw once they are visible
+      window.requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); });
+    }
+    function openStep(b) {
+      b.classList.add("open");
+      b._h3.querySelector(".step-toggle").setAttribute("aria-expanded", "true");
+      if (b.querySelector(".demo")) nudgeDemos();
+    }
+    function closeStep(b) {
+      b.classList.remove("open");
+      b._h3.querySelector(".step-toggle").setAttribute("aria-expanded", "false");
+    }
+    function scrollToEl(x, instant) {
+      var smooth = !instant && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var y = x.getBoundingClientRect().top + window.pageYOffset - 84;
+      window.scrollTo({ top: Math.max(0, y), behavior: smooth ? "smooth" : "auto" });
+    }
+    var current = null;
+    function showTopic(topic) {
+      if (current === topic) return;
+      if (current) current.classList.remove("current");
+      current = topic;
+      topic.classList.add("current");
+      S.set("topic:" + n, topic.getAttribute("data-topic"));
+      tocLinks.forEach(function (l) { l.a.classList.toggle("active", l.h.id === topic.getAttribute("data-topic")); });
+      // open the first unfinished step if none is open yet
+      var st = topic._steps;
+      if (st.length && !st.some(function (b) { return b.classList.contains("open"); })) {
+        var first = st.filter(function (b) { return !b.classList.contains("done"); })[0];
+        if (first) openStep(first);
+      }
+      nudgeDemos();
+    }
+    function setView(v) {
+      body.classList.toggle("focus-view", v === "focus");
+      body.classList.toggle("full-view", v !== "focus");
+      S.set("view", v);
+      document.querySelectorAll(".view-toggle").forEach(function (t) {
+        t.textContent = v === "focus" ? "Show whole page" : "One topic at a time";
+      });
+      if (v !== "focus") nudgeDemos();
+      if (current) scrollToEl(current, true);
+      window.dispatchEvent(new Event("scroll"));
+    }
+
+    // ---- jumping to an anchor shows its topic and opens its step
+    function goTo(hash, instant) {
+      if (!hash || hash.length < 2) return false;
+      var t = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (!t || !mainEl.contains(t)) return false;
+      var topic = t.closest(".topic");
+      if (topic) showTopic(topic);
+      var b = t.closest(".stepbox");
+      if (b && !b.classList.contains("open")) openStep(b);
+      for (var p = t.parentElement; p && p !== mainEl; p = p.parentElement) {
+        if (p.tagName === "DETAILS" && !p.classList.contains("module-intro")) p.open = true;
+      }
+      var target = t === (topic && topic.querySelector(":scope > h2")) ? topic : t;
+      window.requestAnimationFrame(function () { scrollToEl(target, instant); });
+      return true;
+    }
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href^='#']");
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      var h = a.getAttribute("href");
+      if (goTo(h)) {
+        e.preventDefault();
+        if (location.hash !== h) history.pushState(null, "", h);
+      }
+    });
+    window.addEventListener("hashchange", function () { goTo(location.hash, true); });
+    window.addEventListener("popstate", function () { goTo(location.hash, true); });
+
+    topics.forEach(refreshTopic);
+    setView(S.get("view") === "full" ? "full" : "focus");
+    if (!goTo(location.hash, true)) {
+      var last = S.get("topic:" + n);
+      var lt = topics.filter(function (t) { return t.getAttribute("data-topic") === last; })[0];
+      showTopic(lt || topics[0]);
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var body = document.body;
     var root = body.getAttribute("data-root") || "./";
@@ -57,6 +351,7 @@
     for (var i = 0; i < MODULES.length; i++) if (MODULES[i].n === cur) idx = i;
 
     var mainEl = document.querySelector("main");
+    var tocLinks = [];
 
     // ---- header
     var header = el("header", { class: "site-header" });
@@ -110,10 +405,13 @@
       // highlight the current section while scrolling
       // (scroll listener rather than IntersectionObserver: a jump into the middle of a
       // section crosses no heading, so an observer would never fire)
+      tocLinks = links;
       if (links.length) {
         var ticking = false;
         var update = function () {
           ticking = false;
+          // in the one-topic view the active entry is the topic on screen (set by showTopic)
+          if (document.body.classList.contains("focus-view")) return;
           var active = links[0];
           links.forEach(function (l) { if (l.h.getBoundingClientRect().top <= 140) active = l; });
           links.forEach(function (l) { l.a.classList.toggle("active", l === active); });
@@ -199,6 +497,9 @@
       foot.appendChild(fin);
       layoutEl.parentNode.insertBefore(foot, layoutEl.nextSibling);
     }
+
+    // ---- one topic at a time (module pages only)
+    if (idx >= 0 && !isSummary && mainEl) buildFocusView(mainEl, MODULES[idx].n, tocLinks);
 
     // ---- module cards on the index page
     // Progress comes from the quiz data saved by quiz.js (via window.LAStore in site.js):
