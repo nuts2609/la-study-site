@@ -25,6 +25,7 @@
 <p class="module-kicker">Module 06</p>
 <h1>Least Squares</h1>
 <p class="lead">Real measurements are noisy. When you have more equations than unknowns, the equations usually disagree a little, so no exact solution exists. <em>Least squares</em> picks the \(x\) that comes closest: it makes the total squared miss as small as possible. This one idea is the main tool for fitting lines, curves and models to data.</p>
+<p class="summary-link"><a href="06-summary.html">Exam summary for this module</a> — key definitions, recipes, proof outlines and common mistakes, ready to print.</p>
 
 <div class="callout note">
   <p class="ttl">How this module is organised</p>
@@ -79,7 +80,7 @@
 </div>
 <div class="callout def">
   <p><span class="ttl">Column space.</span> \(\mathcal C(A) = \{Ax : x\in\mathbb R^n\}\), the span of the columns of \(A\). The system \(Ax=b\) is <em>consistent</em> exactly when \(b\in\mathcal C(A)\).</p>
-  <p class="plain"><span class="lbl">In plain words:</span> The column space is every output \(Ax\) can produce (<a href=\"01-linear-systems.html#s3\">Module 01</a>). The system has an exact solution only when \(b\) is one of those outputs.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The column space is every output \(Ax\) can produce (<a href="01-linear-systems.html#s3">Module 01</a>). The system has an exact solution only when \(b\) is one of those outputs.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 1.1.</span> \(\min_x \|Ax-b\| = 0\) if and only if \(Ax = b\) has a solution. When it does, the least-squares solutions are exactly the ordinary solutions.</p>
@@ -1438,7 +1439,7 @@
 <div class="callout def">
   <p><span class="ttl">Condition number.</span> For \(A\) with independent columns and singular values \(\sigma_1\ge\dots\ge\sigma_n&gt;0\), \(\operatorname{cond}(A) = \sigma_1/\sigma_n\). This equals \(\max\|Ax\|/\min\|Ax\|\) over unit vectors \(x\): how unevenly \(A\) stretches different directions. Rule of thumb: you can lose about \(\log_{10}\operatorname{cond}\) significant digits out of roughly 16.</p>
   <p><span class="ttl">Reduced QR.</span> \(A = QR\) with \(Q\in\mathbb R^{m\times n}\) having orthonormal columns (\(Q^TQ = I\)) and \(R\in\mathbb R^{n\times n}\) upper triangular. \(R\) is invertible exactly when \(A\) has independent columns.</p>
-  <p class="plain"><span class="lbl">In plain words:</span> The condition number compares the strongest and weakest stretching that \(A\) does (singular values are explained in <a href=\"09-svd.html#s0\">Module 09</a>). A large value means small input errors can become large answer errors. QR writes \(A\) as perpendicular unit columns times a triangular matrix.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The condition number compares the strongest and weakest stretching that \(A\) does (singular values are explained in <a href="09-svd.html#s0">Module 09</a>). A large value means small input errors can become large answer errors. QR writes \(A\) as perpendicular unit columns times a triangular matrix.</p>
 </div>
 <div class="callout thm">
   <p><span class="ttl">Theorem 8.1.</span> If \(A = QR\) as above with \(R\) invertible, the least-squares solution is the solution of the triangular system \(R\hat x = Q^Tb\).</p>

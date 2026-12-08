@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 09 · Exam summary — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body class="summary-page" data-root="../" data-module="09" data-page="summary">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main class="summary">
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 09 · Exam summary</p>
+<h1>Singular Value Decomposition: exam summary</h1>
+<p class="lead">Four exam-relevant skills: compute an SVD by hand from \(A^TA\), read off the SVD of a matrix with orthogonal columns, find the singular values of \([A;\ \beta I]\) and link them to ridge, and prove Eckart–Young.</p>
+
+<div class="callout note summary-key">
+  <p><strong>How to use this page.</strong> Revise the topics tagged <span class="tag-exam">Exam-relevant</span> first. Each box is copied from the module with its <strong>In plain words</strong> line. Say each proof aloud from its outline, then check it against the full guided proof it links to. Lower-priority topics come last.</p>
+  <p class="sum-back">Full module: <a href="09-svd.html">Module 09 · Singular Value Decomposition</a>.</p>
+</div>
+
+<!-- ===== s0 -->
+<h2 id="s0" data-toc="0 · Start here: what U, Σ, V are">0 · Start here: what the SVD is, and what \(U\), \(\Sigma\), \(V\) mean <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src">The basics behind every later section: orthogonal matrices and eigenvalues (Definitions 0.1–0.2 and Theorem 0.1 in §0). <a href="09-svd.html#s0">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 0.2 (spectral theorem for symmetric matrices).</span> If \(S = S^T\) is \(n\times n\), its eigenvalues are real numbers. Its eigenvectors can be chosen orthonormal, \(q_1,\dots,q_n\). With \(Q = [q_1\cdots q_n]\) and \(\Lambda = \operatorname{diag}(\lambda_1,\dots,\lambda_n)\),
+  $$ S = Q\Lambda Q^T. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a symmetric matrix does no turning at all. It stretches along perpendicular directions, with a flip wherever an eigenvalue is negative.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 0.3 (every matrix is turn, stretch, turn).</span> Every \(A\in\mathbb R^{m\times n}\) can be written \(A = U\Sigma V^T\). Here \(U\) (\(m\times m\)) and \(V\) (\(n\times n\)) are orthogonal. \(\Sigma\) (\(m\times n\)) is zero off its diagonal, and its diagonal holds \(\sigma_1\ge\sigma_2\ge\dots\ge0\). Column by column, \(Av_i = \sigma_iu_i\). For a \(2\times2\) matrix with \(\sigma_2 &gt; 0\), \(A\) maps the unit circle onto the ellipse with half-axes \(\sigma_1u_1\) and \(\sigma_2u_2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> any matrix is a turn, then a stretch along the axes, then another turn. The stretch factors are the singular values. §1 proves this and shows how to find every piece.</p>
+</div>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="09-svd.html#P0-2">P0.2</a> Eigenvectors of a symmetric matrix for different eigenvalues are perpendicular
+    <ul><li>Compute \(v^TSw\) as \(\mu\,v^Tw\).</li><li>Use \(S = S^T\) to compute it as \(\lambda\,v^Tw\).</li><li>\((\lambda - \mu)v^Tw = 0\) with \(\lambda\ne\mu\), so \(v^Tw = 0\).</li></ul></li>
+</ul>
+
+<!-- ===== s1 -->
+<h2 id="s1" data-toc="1 · ★ Computing the SVD">1 · Computing the SVD from \(A^TA\) <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="09-svd.html#s1">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Singular value decomposition.</span> A factorization \(A = U\Sigma V^T\) with \(U\in\mathbb R^{m\times m}\) and \(V\in\mathbb R^{n\times n}\) orthogonal, and \(\Sigma\in\mathbb R^{m\times n}\) zero except for its diagonal \(\sigma_1\ge\sigma_2\ge\dots\ge\sigma_p\ge0\).</p>
+  <ul>
+    <li>The \(\sigma_i\) are the <em>singular values</em>, the columns \(u_i\) of \(U\) the <em>left singular vectors</em>, and the columns \(v_i\) of \(V\) the <em>right singular vectors</em>.</li>
+    <li>Column by column: \(Av_i = \sigma_iu_i\) and \(A^Tu_i = \sigma_iv_i\).</li>
+    <li><strong>Thin SVD:</strong> keep only the first \(p\) columns of \(U\) and \(V\) and the square \(p\times p\) block of \(\Sigma\). <strong>Compact form:</strong> keep only the \(r\) terms with \(\sigma_i &gt; 0\): \(A = \sum_{i=1}^r\sigma_iu_iv_i^T\).</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> this is §0's "turn, stretch, turn", written for any size. \(\Sigma\) holds the stretch factors, \(V\) the input directions, \(U\) the output directions. The thin and compact forms just drop columns that only ever get multiplied by zero.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (\(A^TA\) and \(AA^T\)).</span> \(A^TA\) (\(n\times n\)) and \(AA^T\) (\(m\times m\)) are symmetric and positive semidefinite. \(A^TA\) is positive definite if and only if \(A\) has linearly independent columns.</p>
+  <p><span class="ttl">Theorem 1.2 (existence, by construction).</span> Let \(A^TA = V\Lambda V^T\) with \(V\) orthogonal and eigenvalues \(\lambda_1\ge\dots\ge\lambda_n\ge0\). Put \(\sigma_i = \sqrt{\lambda_i}\), let \(r\) be the number of positive \(\sigma_i\), and for \(i\le r\) set
+  $$ u_i = \frac{Av_i}{\sigma_i}. $$
+  Then \(u_1,\dots,u_r\) are orthonormal. Extend them to an orthonormal basis \(u_1,\dots,u_m\) of \(\mathbb R^m\). With \(U = [u_1\cdots u_m]\), \(A = U\Sigma V^T\).</p>
+  <p><span class="ttl">Theorem 1.3 (what the SVD tells you).</span></p>
+  <ul>
+    <li>\(\operatorname{rank}A = r\).</li>
+    <li>\(u_1..u_r\) is an orthonormal basis of \(\mathcal C(A)\), and \(v_{r+1}..v_n\) is one of \(\mathcal N(A)\).</li>
+    <li>\(\|A\|_2 = \sigma_1\) and \(\|A\|_F^2 = \sigma_1^2 + \dots + \sigma_p^2\).</li>
+    <li>\(AA^Tu_i = \sigma_i^2u_i\), so the nonzero eigenvalues of \(AA^T\) and \(A^TA\) agree.</li>
+    <li>For square \(A\), \(|\det A| = \sigma_1\cdots\sigma_n\). For symmetric \(A\), the singular values are the \(|\lambda_i|\).</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> "positive semidefinite" means \(x^TSx\ge0\) for every \(x\). For \(A^TA\) that number is a squared length, so it can't be negative, and the eigenvalues have real square roots: the singular values. The recipe is short. The eigenvectors of \(A^TA\) are the inputs \(v_i\). Dividing \(Av_i\) by \(\sigma_i\) gives the outputs \(u_i\). Once you have the SVD, you can read off the rank (count the nonzero \(\sigma\)'s) and the largest stretch (\(\sigma_1\)). The sum of all squared entries of \(A\) equals the sum of the \(\sigma_i^2\).</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Form \(A^TA\). Find its eigenvalues, sort them, and set \(\sigma_i = \sqrt{\lambda_i}\).</li>
+  <li>Take orthonormal eigenvectors \(v_i\) in the same order. For \(\sigma_i &gt; 0\), set \(u_i = Av_i/\sigma_i\).</li>
+  <li>Complete \(U\) with an orthonormal basis of \(\mathcal N(A^T)\). Check \(U^TU = I\) and \(U\Sigma V^T = A\).</li>
+  <li>Wide \(A\): work with \(AA^T\) instead, and set \(v_i = A^Tu_i/\sigma_i\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="09-svd.html#P1-1">P1.1</a> \(A^TA\) is positive semidefinite, and definite iff the columns are independent
+    <ul><li>Symmetric: \((A^TA)^T = A^TA\).</li><li>\(x^TA^TAx = \|Ax\|^2\ge0\).</li><li>Zero only if \(Ax = 0\), i.e. \(x = 0\) when \(\mathcal N(A) = \{0\}\).</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P1-2">P1.2</a> The vectors \(u_i = Av_i/\sigma_i\) are orthonormal
+    <ul><li>\(u_i^Tu_j = v_i^TA^TAv_j/(\sigma_i\sigma_j)\).</li><li>\(A^TAv_j = \sigma_j^2v_j\).</li><li>So it equals \(\sigma_j v_i^Tv_j/\sigma_i = \delta_{ij}\).</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P1-3">P1.3</a> \(AV = U\Sigma\), hence \(A = U\Sigma V^T\)
+    <ul><li>\(Av_i = \sigma_iu_i\) for \(i\le r\).</li><li>\(Av_i = 0\) for \(i &gt; r\) (\(\|Av_i\|^2 = \lambda_i = 0\)).</li><li>Multiply on the right by \(V^T\).</li></ul></li>
+  <li data-src="steps"><a href="09-svd.html#P1-4">P1.4</a> The other Gram matrix
+    <ul><li>\(A^Tu_i = A^TAv_i/\sigma_i = \sigma_iv_i\).</li><li>\(AA^Tu_i = \sigma_i^2u_i\): same nonzero eigenvalues.</li></ul></li>
+</ul>
+
+<!-- ===== s2 -->
+<h2 id="s2" data-toc="2 · ★ Orthogonal columns">2 · Matrices with orthogonal columns <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="09-svd.html#s2">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (orthogonal columns ⇔ diagonal Gram matrix).</span> \(A = [a_1\cdots a_n]\) has mutually orthogonal columns if and only if \(A^TA = \operatorname{diag}(\|a_1\|^2,\dots,\|a_n\|^2)\).</p>
+  <p><span class="ttl">Theorem 2.2 (normalizing).</span> If \(a_1,\dots,a_n\) are nonzero and mutually orthogonal, then \(q_j = a_j/\|a_j\|\) are orthonormal, and in particular linearly independent.</p>
+  <p><span class="ttl">Theorem 2.3 (extension to an orthonormal basis).</span> Any orthonormal set \(q_1,\dots,q_n\) in \(\mathbb R^m\) can be extended to an orthonormal basis \(q_1,\dots,q_m\). The added vectors form an orthonormal basis of \(\operatorname{span}\{q_1,\dots,q_n\}^\perp\), which for \(q_j = a_j/\|a_j\|\) is \(\mathcal N(A^T)\).</p>
+  <p><span class="ttl">Theorem 2.4 (the SVD, read off).</span> Let the columns be nonzero and orthogonal. Choose an ordering \(\pi\) with \(\|a_{\pi(1)}\|\ge\dots\ge\|a_{\pi(n)}\|\). Then \(A = U\Sigma V^T\) with</p>
+  <ul>
+    <li>\(\sigma_i = \|a_{\pi(i)}\|\);</li>
+    <li>\(u_i = a_{\pi(i)}/\|a_{\pi(i)}\|\) for \(i\le n\), completed by Theorem 2.3;</li>
+    <li>\(v_i = e_{\pi(i)}\), so \(V\) is a <em>permutation matrix</em> (\(V = I\) if the columns are already in decreasing length).</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> when the columns are perpendicular, the singular values are just the column lengths, sorted largest first. The \(u\)'s are the columns shrunk to length 1. \(V\) only records the sorting: a <em>permutation matrix</em> is the identity with its columns shuffled. For a full SVD, top up \(U\) with extra length-1 vectors at right angles to everything so far.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Sort the columns by length: \(\sigma_i = \|a_{\pi(i)}\|\) and \(u_i = a_{\pi(i)}/\sigma_i\).</li>
+  <li>\(V\) is the permutation with \(v_i = e_{\pi(i)}\). Complete \(U\) from \(\mathcal N(A^T)\), and check \(A^Tu = 0\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="steps"><a href="09-svd.html#P2-1">P2.1</a> Orthogonal columns ⇔ diagonal \(A^TA\)
+    <ul><li>\((A^TA)_{ij} = a_i^Ta_j\).</li><li>Normalized: \(q_i^Tq_j = 0\) or 1; dot a vanishing combination with \(q_k\).</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P2-2">P2.2</a> Extending an orthonormal set to a basis
+    <ul><li>Gram–Schmidt on \(q_1..q_n, e_1..e_m\); drop zeros.</li><li>Still spans and orthonormal, so a basis.</li><li>New vectors span the complement, \(\mathcal N(A^T)\).</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P2-3">P2.3</a> Reading off the SVD of an orthogonal-column matrix
+    <ul><li>\(Ae_j = a_j\), perpendicular outputs.</li><li>Sort lengths; \(V\) is a permutation.</li><li>\(u_i\) = normalized columns plus a completion.</li></ul></li>
+</ul>
+
+<!-- ===== s3 -->
+<h2 id="s3" data-toc="3 · ★ Augmented [A; βI] & ridge">3 · The augmented matrix \(\begin{bmatrix}A\\ \beta I\end{bmatrix}\) and ridge stability <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="09-svd.html#s3">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Augmented matrix.</span> For \(A\in\mathbb R^{m\times n}\) and \(\beta &gt; 0\), let
+  $$ \tilde A = \begin{bmatrix}A\\ \beta I_n\end{bmatrix}\in\mathbb R^{(m+n)\times n}. $$
+  Write the singular values of \(A\) as \(\sigma_1\ge\dots\ge\sigma_n\), padding with \(\sigma_i = 0\) for \(i &gt; p\) when \(A\) is wide (these are the eigenvalues of \(A^TA\), which is always \(n\times n\)).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> \(\tilde A\) is \(A\) with \(n\) extra rows stacked underneath. Each extra row says "this coefficient should be zero", with weight \(\beta\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (singular values of \(\tilde A\)).</span> \(\tilde A^T\tilde A = A^TA + \beta^2I\). The singular values of \(\tilde A\) are
+  $$ \tilde\sigma_i = \sqrt{\sigma_i^2 + \beta^2},\qquad i = 1,\dots,n, $$
+  and the right singular vectors \(v_i\) of \(A\) are also right singular vectors of \(\tilde A\). In particular \(\tilde\sigma_n\ge\beta &gt; 0\): \(\tilde A\) has independent columns for <em>every</em> \(A\).</p>
+  <p><span class="ttl">Theorem 3.2 (an SVD of \(\tilde A\)).</span> If \(A = U\Sigma V^T\) (full SVD) and \(S = \operatorname{diag}(\tilde\sigma_1,\dots,\tilde\sigma_n)\), then
+  $$ \tilde A = \hat U S V^T,\qquad \hat U = \begin{bmatrix}U\Sigma S^{-1}\\ \beta VS^{-1}\end{bmatrix}\in\mathbb R^{(m+n)\times n}, $$
+  is a thin SVD: \(\hat U\) has orthonormal columns \(\hat u_i = \tfrac1{\tilde\sigma_i}\begin{bmatrix}\sigma_iu_i\\ \beta v_i\end{bmatrix}\) (with \(\sigma_iu_i\) read as \(0\) when \(i &gt; p\)). Completing \(\hat U\) with an orthonormal basis of \(\mathcal N(\tilde A^T)\) (as in §2) gives a full SVD.</p>
+  <p><span class="ttl">Theorem 3.3 (conditioning).</span> If \(A\) has independent columns,
+  $$ \kappa(\tilde A) = \frac{\tilde\sigma_1}{\tilde\sigma_n} = \sqrt{\frac{\sigma_1^2 + \beta^2}{\sigma_n^2 + \beta^2}}\ \le\ \kappa(A), $$
+  with strict inequality when \(\sigma_1 &gt; \sigma_n\). Also \(\kappa(\tilde A)\le\sqrt{1 + \sigma_1^2/\beta^2}\) for every \(A\), even a rank-deficient one.</p>
+  <p><span class="ttl">Theorem 3.4 (ridge = stacked least squares, in SVD form).</span> For every \(x\), \(\big\|\tilde Ax - \begin{bmatrix}b\\0\end{bmatrix}\big\|^2 = \|Ax - b\|^2 + \beta^2\|x\|^2\), so the least-squares solution of the stacked system is the ridge solution with \(\lambda = \beta^2\). It is
+  $$ x_\beta = \sum_{i=1}^{p}\frac{\sigma_i}{\sigma_i^2 + \beta^2}\,(u_i^Tb)\,v_i = \sum_{\sigma_i &gt; 0}\varphi_i\,\frac{u_i^Tb}{\sigma_i}\,v_i,\qquad \varphi_i = \frac{\sigma_i^2}{\sigma_i^2 + \beta^2}. $$
+  The <em>filter factors</em> \(\varphi_i\in[0, 1)\) shrink each least-squares component, most strongly where \(\sigma_i\) is small. The <em>amplification</em> \(g(\sigma) = \sigma/(\sigma^2 + \beta^2)\) satisfies
+  $$ g(\sigma)\le\frac1{2\beta}\quad\text{(equality at }\sigma = \beta), $$
+  so a change \(\delta b\) in the data changes the ridge solution by at most \(\|\delta b\|/(2\beta)\), however small the \(\sigma_i\) are.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the extra rows keep every input direction \(v_i\) and lift every stretch factor from \(\sigma_i\) to \(\sqrt{\sigma_i^2 + \beta^2}\). Small stretches get lifted a lot, and big ones barely move. So the condition number shrinks. The ridge answer keeps each piece of the ordinary least-squares answer, but shrinks it by a factor \(\varphi_i\) between 0 and 1. The shrinking is strongest where \(\sigma_i\) is small, so noise in the data can only move the answer a limited amount.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>\(\tilde A^T\tilde A = A^TA + \beta^2I\), so \(\tilde\sigma_i = \sqrt{\sigma_i^2 + \beta^2}\), with the same \(v_i\).</li>
+  <li>Ridge with \(\lambda\): stack \(\sqrt\lambda I\), so \(\beta = \sqrt\lambda\). Filter factors \(\sigma_i^2/(\sigma_i^2 + \beta^2)\) damp the small \(\sigma_i\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="09-svd.html#P3-1">P3.1</a> Singular values of \(\begin{bmatrix}A\\ \beta I\end{bmatrix}\)
+    <ul><li>Gram matrix \(A^TA + \beta^2I\).</li><li>\(= V\operatorname{diag}(\sigma_i^2 + \beta^2)V^T\).</li><li>\(\tilde\sigma_i = \sqrt{\sigma_i^2 + \beta^2}\ge\beta\).</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P3-2">P3.2</a> The SVD of the augmented matrix
+    <ul><li>Same \(V\); \(\hat u_i = [\sigma_iu_i;\ \beta v_i]/\tilde\sigma_i\).</li><li>Orthonormal: blocks orthogonal, lengths add to \(\tilde\sigma_i^2\).</li><li>\(\hat USV^T = [U\Sigma V^T;\ \beta VV^T]\).</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P3-3">P3.3</a> Ridge in SVD form and the \(1/(2\beta)\) bound
+    <ul><li>Stacked norm = ridge objective, \(\lambda = \beta^2\).</li><li>Diagonal in the \(v\)-basis: \(y_i = \sigma_iu_i^Tb/(\sigma_i^2 + \beta^2)\).</li><li>\(\sigma^2 + \beta^2\ge2\sigma\beta\).</li></ul></li>
+</ul>
+
+<!-- ===== s4 -->
+<h2 id="s4" data-toc="4 · ★ Eckart–Young">4 · Best low-rank approximation: the Eckart–Young theorem <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src">Weyl's inequality (Theorem 4.3) is a tool for the Frobenius proof. <a href="09-svd.html#s4">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Truncated SVD.</span> For \(0\le k &lt; r = \operatorname{rank}A\),
+  $$ A_k = \sum_{i=1}^k\sigma_iu_iv_i^T = U_k\Sigma_kV_k^T, $$
+  where \(U_k, V_k\) hold the first \(k\) singular vectors and \(\Sigma_k = \operatorname{diag}(\sigma_1,\dots,\sigma_k)\). Storing \(A_k\) this way takes \(k(m + n + 1)\) numbers instead of \(mn\). The fraction \(\sum_{i\le k}\sigma_i^2/\sum_i\sigma_i^2\) is the share of \(\|A\|_F^2\) ("energy") that \(A_k\) captures.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> keep the \(k\) biggest layers of the SVD and throw the rest away. That needs far fewer numbers than the whole matrix. The "energy" is the share of the sum of all \(\sigma_i^2\) that the kept layers carry.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (error of truncation).</span> \(\operatorname{rank}A_k = k\), \(A_k = U_kU_k^TA\), and
+  $$ \|A - A_k\|_2 = \sigma_{k+1},\qquad \|A - A_k\|_F = \sqrt{\sigma_{k+1}^2 + \dots + \sigma_p^2}. $$</p>
+  <p><span class="ttl">Theorem 4.2 (Eckart–Young, spectral norm).</span> If \(\operatorname{rank}B\le k\), then \(\|A - B\|_2\ge\sigma_{k+1}\). So \(A_k\) is a best rank-\(k\) approximation in the 2-norm.</p>
+  <p><span class="ttl">Theorem 4.3 (Weyl's inequality for singular values).</span> For \(X, Y\) of the same size and \(i, j\ge1\): \(\sigma_{i+j-1}(X + Y)\le\sigma_i(X) + \sigma_j(Y)\).</p>
+  <p><span class="ttl">Theorem 4.4 (Eckart–Young, Frobenius norm).</span> If \(\operatorname{rank}B\le k\), then \(\|A - B\|_F^2\ge\sigma_{k+1}^2 + \dots + \sigma_p^2\). So \(A_k\) is also a best rank-\(k\) approximation in the Frobenius norm. It is the unique best one when \(\sigma_k &gt; \sigma_{k+1}\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the error of cutting the SVD short is exactly what you threw away. It is \(\sigma_{k+1}\) if you measure by the largest stretch. It is the square root of the sum of the dropped \(\sigma_i^2\) if you measure entry by entry. No other matrix of rank \(k\) or less does better, by either measure. Weyl's inequality is a tool for the proof. It says a sum of two matrices can't stretch more than the two stretches added up (with the indices shifted).</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Keep the first \(k\) layers \(\sigma_iu_iv_i^T\) of a sorted SVD.</li>
+  <li>2-norm error \(\sigma_{k+1}\); Frobenius error \(\sqrt{\sigma_{k+1}^2 + \dots + \sigma_p^2}\). Energy fractions use \(\sigma_i^2\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="steps"><a href="09-svd.html#P4-1">P4.1</a> Error of truncation
+    <ul><li>\(A - A_k\) is the discarded layers: already an SVD.</li><li>Read off \(\sigma_{k+1}\) and \(\sum_{i&gt;k}\sigma_i^2\) (Theorem 1.3).</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P4-2">P4.2</a> Eckart–Young in the 2-norm
+    <ul><li>\(\dim\mathcal N(B)\ge n - k\); \(\dim\operatorname{span}\{v_1..v_{k+1}\} = k + 1\).</li><li>Common unit vector \(z\).</li><li>\(\|(A - B)z\| = \|Az\|\ge\sigma_{k+1}\).</li></ul></li>
+  <li data-src="steps"><a href="09-svd.html#P4-3">P4.3</a> Weyl's inequality
+    <ul><li>\(X_{i-1} + Y_{j-1}\) has rank \(\le i + j - 2\).</li><li>P4.2 for \(X + Y\), then the triangle inequality.</li></ul></li>
+  <li data-src="drill"><a href="09-svd.html#P4-4">P4.4</a> Eckart–Young in the Frobenius norm
+    <ul><li>Weyl on \((A - B) + B\) with \(j = k + 1\).</li><li>\(\sigma_{k+1}(B) = 0\).</li><li>\(\sigma_i(A - B)\ge\sigma_{i+k}(A)\); square and sum.</li></ul></li>
+</ul>
+
+<h2 id="mistakes" data-toc="Common mistakes">Most common mistakes</h2>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "The singular values are the eigenvalues of \(A\)." <span class="fix-l">Fix:</span> They are the square roots of the eigenvalues of \(A^TA\). The two lists agree only when \(A\) is symmetric with no negative eigenvalues (E0.4, E1.4).</li>
+  <li><span class="wrong-l">Wrong:</span> Taking \(U\) from the eigenvectors of \(AA^T\) and \(V\) from those of \(A^TA\) independently. <span class="fix-l">Fix:</span> Signs may not match. Compute \(u_i = Av_i/\sigma_i\) (or \(v_i = A^Tu_i/\sigma_i\)), and check that \(U\Sigma V^T = A\).</li>
+  <li><span class="wrong-l">Wrong:</span> Completing \(U\) with vectors that are orthogonal to each other but not to the columns, e.g. leftover standard basis vectors. <span class="fix-l">Fix:</span> The new vectors must lie in \(\mathcal N(A^T)\). Check \(A^Tu = 0\).</li>
+  <li><span class="wrong-l">Wrong:</span> \(\tilde\sigma_i = \sigma_i + \beta\). <span class="fix-l">Fix:</span> The two blocks are orthogonal, so the lengths combine by Pythagoras: \(\tilde\sigma_i = \sqrt{\sigma_i^2 + \beta^2}\).</li>
+  <li><span class="wrong-l">Wrong:</span> \(\|A - A_k\|_2 = \sigma_k\). <span class="fix-l">Fix:</span> The error is the largest singular value you <em>discarded</em>: \(\sigma_{k+1}\).</li>
+</ul>
+
+<h2 id="lower" data-toc="Lower priority">Lower priority</h2>
+<p class="sec-src">Worth a read if time allows, but not needed for the tagged topics above.</p>
+<ul class="lower">
+  <li>The ellipse picture of a \(2\times2\) SVD and the proof that orthogonal matrices keep lengths (<a href="09-svd.html#s0">§0</a>: proofs <a href="09-svd.html#P0-1">P0.1</a>, <a href="09-svd.html#P0-3">P0.3</a>).</li>
+</ul>
+
+<nav class="pager" id="pager" aria-label="Summaries"></nav>
+</main>
+</div>
+</body>
+</html>

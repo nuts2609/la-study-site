@@ -338,10 +338,14 @@ details.verbal > summary { color: var(--good); }
 /* ---------- module cards (index) ---------- */
 .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); margin: 1rem 0; }
 .card {
-  display: block; border: 1px solid var(--border); border-radius: var(--radius);
+  display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); padding: 0.9rem 1rem; text-decoration: none; color: var(--fg);
 }
-a.card:hover { border-color: var(--accent); }
+a.card:hover, .card:has(> .card-main:hover) { border-color: var(--accent); }
+.card .card-main { display: block; flex: 1; color: inherit; text-decoration: none; }
+.card .card-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.card .card-foot .status { margin-top: 0; }
+.card .card-sum { font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
 .card .num { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .card .ttl { font-weight: 700; font-size: 1.05rem; margin: 0.15rem 0 0.3rem; }
 .card .desc { color: var(--muted); font-size: 0.9rem; margin: 0; }
@@ -363,3 +367,76 @@ a.card:hover { border-color: var(--accent); }
 .two-col { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .pill { display: inline-block; font-size: 0.78rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
 .footer-note { color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
+
+/* ---------- exam summary pages (modules/NN-summary.html) ---------- */
+.tag-exam {
+  display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+  padding: 0.05rem 0.5rem; border-radius: 999px; vertical-align: middle; margin-left: 0.4rem;
+  color: var(--good); background: var(--good-soft); border: 1px solid var(--good);
+}
+.summary h2 { margin-top: 2.2rem; }
+.summary h3 { font-size: 1rem; margin: 1.1rem 0 0.3rem; color: var(--muted); }
+.summary .sec-src { color: var(--muted); font-size: 0.92rem; margin: 0.2rem 0 0.4rem; }
+.summary .callout { margin: 0.6rem 0; }
+.summary .summary-key .sum-back { font-size: 0.92rem; }
+.recipe { padding-left: 1.4rem; }
+.recipe > li { margin: 0.35rem 0; }
+.outlines { list-style: none; padding: 0; margin: 0.3rem 0; }
+.outlines > li {
+  border: 1px solid var(--border); border-left: 4px solid var(--good); border-radius: 6px;
+  background: var(--surface); padding: 0.45rem 0.8rem; margin: 0.45rem 0;
+}
+.outlines > li > a:first-child { font-weight: 700; color: var(--good); margin-right: 0.2rem; }
+.outlines ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+.outlines ul li { margin: 0.1rem 0; }
+.lower > li { margin: 0.3rem 0; }
+/* link from a module page to its summary */
+.summary-link {
+  border: 1px solid var(--border); border-left: 4px solid var(--good); border-radius: var(--radius);
+  background: var(--surface); padding: 0.5rem 0.9rem; margin: 0.8rem 0; max-width: var(--prose-w);
+}
+.summary-link a { font-weight: 700; }
+
+/* ---------- print: light colours, no navigation chrome ---------- */
+@media print {
+  :root {
+    --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --fg: #111; --muted: #444;
+    --border: #bbb; --accent: #1f4f99; --accent-soft: #eef3fb; --good: #1a6b3d; --good-soft: #e7f4ec;
+    --bad: #a3221b; --bad-soft: #fbeceb; --warn: #6d4800; --warn-soft: #fbf3df; --star: #8a6508;
+    color-scheme: light;
+  }
+  .site-header, .toc, .pager, .to-top, .read-progress, .summary-link { display: none !important; }
+  .layout { display: block; max-width: none; padding: 0; }
+  body { background: #fff; }
+  .katex-display { overflow: visible; }
+  details { break-inside: avoid; }
+}
+/* Summary pages print in two compact columns (target: one or two A4 sheets). */
+@media print {
+  @page { size: A4; margin: 8mm 8mm; }
+  .summary-page { font-size: 8pt; line-height: 1.26; }
+  .summary-page main { columns: 2; column-gap: 6mm; }
+  .summary-page .module-kicker, .summary-page h1, .summary-page .lead, .summary-page .summary-key { column-span: all; }
+  .summary-page .module-kicker { margin: 0; font-size: 7.5pt; }
+  .summary-page h1 { font-size: 14pt; margin: 0 0 1mm; }
+  .summary-page .lead { font-size: 9pt; margin: 0 0 1.5mm; max-width: none; }
+  .summary-page h2 { font-size: 10pt; margin: 2mm 0 0.4mm; padding-top: 1.2mm; border-top-width: 1.5px; break-after: avoid; }
+  .summary-page #lower + .sec-src { display: none; }
+  .summary-page h3 { font-size: 7.6pt; margin: 1.5mm 0 0.5mm; break-after: avoid; text-transform: uppercase; letter-spacing: 0.04em; }
+  .summary-page p, .summary-page ul, .summary-page ol { margin: 0.6mm 0; }
+  .summary-page .sec-src { font-size: 8pt; margin: 0 0 0.8mm; }
+  .summary-page .sec-src a, .summary-page .sum-back { display: none; }
+  .summary-page .callout { padding: 0.8mm 2mm; margin: 0.8mm 0; border-left-width: 2.5px; break-inside: auto; }
+  .summary-page .callout > p, .summary-page .callout li, .summary-page .katex-display { break-inside: avoid; }
+  .summary-page .callout .plain { margin-top: 0.8mm; padding-top: 0.6mm; }
+  .summary-page .outlines > li, .summary-page .mistakes > li { padding: 0.8mm 2mm; margin: 0.8mm 0; border-left-width: 2.5px; break-inside: avoid; }
+  .summary-page .recipe, .summary-page .outlines ul, .summary-page .lower { padding-left: 4mm; }
+  .summary-page .tag-exam { font-size: 6.5pt; padding: 0 1.2mm; }
+  .summary-page .katex { font-size: 1.08em; }
+  .summary-page .katex-display { margin: 0.6mm 0; }
+  /* proof outlines run on one line in print: "P2.1 Title — step · step · step" */
+  .summary-page .outlines ul { display: inline; padding-left: 0; margin: 0; }
+  .summary-page .outlines ul > li { display: inline; list-style: none; }
+  .summary-page .outlines ul::before { content: " — "; }
+  .summary-page .outlines ul > li + li::before { content: " · "; }
+}

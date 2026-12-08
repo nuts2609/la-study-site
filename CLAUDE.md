@@ -53,8 +53,10 @@ constrained LS → SVD). It teaches concepts and techniques; it is NOT a homewor
      Eckart–Young; Procrustes (centroids + R = UVᵀ).
   2. HW1: dimension arguments; direct-sum characterization; Grassmann formula;
      normal equations; projection-matrix properties.
-- Status: all ten modules (01–10) are built. Further work is edits to existing modules,
-  and each edit still needs its check script, the leak check and the Chrome test.
+- Status: all ten modules (01–10) are built, each with an exam summary page (see "Exam
+  summary pages"). Further work is edits to existing modules, and each edit still needs
+  its check script, the summary regeneration + summary check, the leak check and the
+  Chrome test.
 
 ## Definition of done (per module)
 All template blocks present at tier counts; no code snippets or code blocks on the page;
@@ -148,6 +150,25 @@ the plain-language pass (see "Plain-language style") is done.
 - Final report: what was built (counts per section), verification results, any data
   replaced after leak-check hits, files touched, and what the plain-language pass
   changed. Do not commit.
+
+## Exam summary pages
+- `modules/NN-summary.html` (one per module) are generated, never hand-edited:
+  `.venv/bin/python scripts/summaries/gen_summary.py [NN ...]` builds them from the module
+  page plus `scripts/summaries/specs/specNN.py`.
+- Boxes, verbal-drill outlines and mistakes are copied verbatim from the module. Recipes,
+  section notes, step outlines (for proofs not in the drill) and the lower-priority list
+  are written in the spec and may only restate module content: no new results, no
+  numeric examples.
+- Topics in the homework get the "Exam-relevant" tag; the rest go in "Lower priority".
+  Never mention homework, problem numbers, the course code or the exam date.
+- After ANY module edit: regenerate the summaries, then run
+  `scripts/verify/summary_check.py` (must print SUMMARY CHECK OK) and the leak check.
+- Print target: A4, two columns, at most 2 pages (06, 08 and 09 need 3). Check by printing
+  to PDF with headless Chrome. If a page runs over, shorten spec wording before dropping
+  exam-relevant material.
+- Summaries are not in the nav MODULES list or the module pager. They are linked from
+  the module page (`.summary-link` under the lead), the home cards (nav.js) and the
+  index.html noscript list.
 
 ## Repo hygiene
 - NEVER commit `reference/` or `notes/` (both gitignored; never force-add).

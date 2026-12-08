@@ -25,6 +25,7 @@
 <p class="module-kicker">Module 08</p>
 <h1>Constrained Least Squares</h1>
 <p class="lead">Often the best fit must also obey exact rules. Shares must add up to one, amounts cannot be negative, or a total must be conserved. Rules like these are called <em>constraints</em>. This module adds them to least squares. It finds the conditions that the best answer must satisfy, called the KKT conditions, and shows how to compute that answer.</p>
+<p class="summary-link"><a href="08-summary.html">Exam summary for this module</a> — key definitions, recipes, proof outlines and common mistakes, ready to print.</p>
 
 <div class="callout note">
   <p class="ttl">How this module is organised</p>
@@ -1027,7 +1028,7 @@
   <p><span class="ttl">Theorem 6.2 (simplex).</span> \(P_\Delta(v)_i = \max(v_i - \tau, 0)\), where \(\tau\) is the unique number making the entries sum to 1. To find it, sort \(v\) decreasingly as \(u_1\ge\dots\ge u_n\). Let \(\rho\) be the largest \(k\) with \(u_k - \tfrac1k\big(\sum_{j\le k}u_j - 1\big) &gt; 0\), and set \(\tau = \tfrac1\rho\big(\sum_{j\le\rho}u_j - 1\big)\).</p>
   <p><span class="ttl">Theorem 6.3 (fixed points are KKT points).</span> For \(\mathcal S\) the orthant or the simplex and any \(t &gt; 0\): \(x = P_{\mathcal S}(x - t\nabla f(x))\) if and only if \(x\) satisfies the KKT conditions (Theorem 3.1 or 5.1).</p>
   <p><span class="ttl">Theorem 6.4 (convergence, stated).</span> If \(0 &lt; t\le1/L\), then \(f(x_k)\) never increases and converges to the optimal value. The speed depends on the condition number \(\lambda_{\max}/\lambda_{\min}\) of \(A^TA\). Steps much larger than \(1/L\) can make the iteration diverge.</p>
-  <p class="plain"><span class="lbl">In plain words:</span> For \"no negatives\", the nearest allowed point comes from clipping. For \"shares that add to one\", subtract one common amount from every entry and then clip. A point the method leaves unchanged is exactly a point that meets the optimality conditions. Small enough steps never make things worse.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> For "no negatives", the nearest allowed point comes from clipping. For "shares that add to one", subtract one common amount from every entry and then clip. A point the method leaves unchanged is exactly a point that meets the optimality conditions. Small enough steps never make things worse.</p>
 </div>
 
 <h3>Guided proofs</h3>

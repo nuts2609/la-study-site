@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 05 · Exam summary — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body class="summary-page" data-root="../" data-module="05" data-page="summary">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main class="summary">
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 05 · Exam summary</p>
+<h1>Orthogonality &amp; Projections: exam summary</h1>
+<p class="lead">The core of this module: orthogonal complements, the projection onto a subspace as the closest point, projection matrices with \(P^2 = P = P^T\), and Gram–Schmidt. Dot products, Pythagoras and Cauchy–Schwarz are the tools.</p>
+
+<div class="callout note summary-key">
+  <p><strong>How to use this page.</strong> Revise the topics tagged <span class="tag-exam">Exam-relevant</span> first. Each box is copied from the module with its <strong>In plain words</strong> line. Say each proof aloud from its outline, then check it against the full guided proof it links to. Lower-priority topics come last.</p>
+  <p class="sum-back">Full module: <a href="05-orthogonality-projections.html">Module 05 · Orthogonality &amp; Projections</a>.</p>
+</div>
+
+<!-- ===== s1 -->
+<h2 id="s1" data-toc="1 · Inner products & complements">1 · Inner products, angles and orthogonal complements <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src">Dot products, Pythagoras, Cauchy–Schwarz and orthogonal sets are tools; the complement \(W^\perp\) is asked directly. <a href="05-orthogonality-projections.html#s1">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (dot product, length, orthogonal).</span> For \(u, v\in\mathbb R^n\), the <em>dot product</em> (or inner product) is \(u^Tv = u_1v_1 + \dots + u_nv_n\). The <em>length</em> (norm) is \(\|u\| = \sqrt{u^Tu}\), and the distance between \(u\) and \(v\) is \(\|u - v\|\). Vectors \(u\) and \(v\) are <em>orthogonal</em>, written \(u\perp v\), when \(u^Tv = 0\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> multiply matching entries and add. Zero means "at right angles". The length of a vector is the square root of its dot product with itself.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (Cauchy–Schwarz and the angle).</span> For all \(u, v\): \(|u^Tv|\le\|u\|\,\|v\|\), with equality exactly when one vector is a multiple of the other. So for nonzero vectors the angle \(\theta\) with \(\cos\theta = \dfrac{u^Tv}{\|u\|\,\|v\|}\) is well defined. It also follows that \(\|u + v\|\le\|u\| + \|v\|\) (the <em>triangle inequality</em>).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the dot product can never be bigger than the two lengths multiplied. That is what lets us call the ratio a cosine. And one side of a triangle is never longer than the other two together.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (Pythagoras).</span> If \(u\perp v\), then \(\|u + v\|^2 = \|u\|^2 + \|v\|^2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the school rule for right triangles holds in any number of dimensions.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (orthogonal complement).</span> For a subspace \(W\subseteq\mathbb R^n\), its <em>orthogonal complement</em> is
+  $$ W^\perp = \{x\in\mathbb R^n : x^Tw = 0\ \text{for every } w\in W\}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> \(W^\perp\) ("W perp") collects every vector that is at right angles to all of \(W\) at once.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (facts about \(W^\perp\)).</span></p>
+  <ol>
+    <li>\(W^\perp\) is a subspace, and \(W\cap W^\perp = \{0\}\).</li>
+    <li>If \(W = \mathcal C(A)\), then \(W^\perp = \mathcal N(A^T)\). To test \(x\in W^\perp\), it is enough to check \(x\) against a spanning set of \(W\).</li>
+    <li>\(\dim W + \dim W^\perp = n\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> the vectors perpendicular to \(W\) form a subspace of their own. You find them by solving one homogeneous system. Their dimension is whatever \(W\) leaves over.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.4 (orthogonal sets).</span> Nonzero vectors \(q_1, \dots, q_k\) that are pairwise orthogonal are linearly independent. If they form a basis of \(W\) and \(w\in W\), then
+  $$ w = c_1q_1 + \dots + c_kq_k\qquad\text{with}\qquad c_i = \frac{q_i^Tw}{q_i^Tq_i}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> perpendicular directions never repeat each other. In a perpendicular basis you find each coordinate with one dot product, with no system to solve.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Basis of \(W^\perp\).</strong> Put a spanning set of \(W\) in as the columns of \(A\). Then \(W^\perp = \mathcal N(A^T)\): solve \(A^Tx = 0\). Check \(\dim W + \dim W^\perp = n\).</li>
+  <li><strong>Coordinates in an orthogonal basis:</strong> \(c_i = q_i^Tw/q_i^Tq_i\). No system to solve.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P1-1">P1.1</a> Cauchy–Schwarz
+    <ul><li>\(\|v - tu\|^2\ge0\).</li><li>\(t = u^Tv/u^Tu\).</li><li>Equality ⟺ \(v = tu\).</li></ul></li>
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P1-2">P1.2</a> \(W^\perp\) and its dimension
+    <ul><li>Linear condition ⇒ subspace.</li><li>\(\mathcal C(A)^\perp = \mathcal N(A^T)\).</li><li>Rank–nullity: \(n - \dim W\).</li></ul></li>
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P1-3">P1.3</a> Orthogonal sets are independent
+    <ul><li>Dot with \(q_j\).</li><li>\(c_j = q_j^Tw/q_j^Tq_j\).</li><li>\(w = 0\Rightarrow\) all \(c_j = 0\).</li></ul></li>
+</ul>
+
+<!-- ===== s2 -->
+<h2 id="s2" data-toc="2 · Projection onto a subspace">2 · Orthogonal projection onto a subspace <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="05-orthogonality-projections.html#s2">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (orthogonal projection).</span> Let \(W\) be a subspace of \(\mathbb R^n\) and \(b\in\mathbb R^n\). A vector \(p\) is the <em>orthogonal projection of \(b\) onto \(W\)</em> if
+  $$ p\in W\qquad\text{and}\qquad b - p\in W^\perp. $$
+  We write \(p = \operatorname{proj}_W b\). The vector \(b - p\) is the <em>residual</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the projection is the shadow of \(b\) on \(W\). It lies in \(W\), and the leftover piece sticks straight out of \(W\).</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (projection onto a line).</span> For a nonzero vector \(a\), the projection onto the line through \(a\) is
+  $$ \operatorname{proj}_a b = \frac{a^Tb}{a^Ta}\,a, $$
+  and the distance from \(b\) to the line is \(\|b - \operatorname{proj}_ab\|\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to project onto one direction, measure how much \(b\) shares with that direction and scale the direction by that amount.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (best approximation).</span> For every subspace \(W\) and every \(b\):</p>
+  <ol>
+    <li>the projection \(p = \operatorname{proj}_Wb\) exists and is unique;</li>
+    <li>for every \(w\in W\), \(\|b - w\|^2 = \|b - p\|^2 + \|p - w\|^2\). So \(p\) is the unique closest point of \(W\) to \(b\);</li>
+    <li>if the columns of \(A\) form a basis of \(W\), then \(p = A\hat x\), where \(\hat x\) is the unique solution of the <em>normal equations</em> \(A^TA\hat x = A^Tb\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> the shadow always exists and there is only one. Any other point of \(W\) is farther away, by an exact Pythagoras formula. To compute the shadow, solve the normal equations.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (orthogonal decomposition).</span> Every \(b\in\mathbb R^n\) can be written in exactly one way as
+  $$ b = w + z\qquad\text{with}\qquad w\in W,\ z\in W^\perp, $$
+  namely \(w = \operatorname{proj}_Wb\) and \(z = \operatorname{proj}_{W^\perp}b\). Then \(\|b\|^2 = \|w\|^2 + \|z\|^2\). If \(q_1, \dots, q_k\) is an <em>orthogonal</em> basis of \(W\), then
+  $$ \operatorname{proj}_Wb = \sum_{i=1}^k\frac{q_i^Tb}{q_i^Tq_i}\,q_i. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> every vector splits cleanly into a part inside \(W\) and a part perpendicular to \(W\). With a perpendicular basis, the inside part is just the sum of the projections onto each basis direction.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Onto a line:</strong> \(\operatorname{proj}_ab = \frac{a^Tb}{a^Ta}a\).</li>
+  <li><strong>Onto \(W = \mathcal C(A)\), columns a basis:</strong> solve \(A^TA\hat x = A^Tb\), then \(p = A\hat x\).</li>
+  <li><strong>Orthogonal basis \(q_1,\dots,q_k\):</strong> \(p = \sum \frac{q_i^Tb}{q_i^Tq_i}q_i\).</li>
+  <li>Distance from \(b\) to \(W\) is \(\|b - p\|\). Check: \(b - p\) is perpendicular to every basis vector of \(W\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P2-1">P2.1</a> Projection onto a line
+    <ul><li>\(p = ta\).</li><li>\(a^T(b - ta) = 0\).</li><li>\(t = a^Tb/a^Ta\).</li></ul></li>
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P2-2">P2.2</a> Best approximation and the normal equations
+    <ul><li>Residual \(\perp W\) ⟺ \(A^TAx = A^Tb\).</li><li>\(A^TA\) invertible for a basis.</li><li>Pythagoras: \(\|b - w\|^2 = \|b - p\|^2 + \|p - w\|^2\).</li></ul></li>
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P2-3">P2.3</a> Orthogonal decomposition
+    <ul><li>Existence from the projection.</li><li>Uniqueness from \(W\cap W^\perp = \{0\}\).</li><li>Orthogonal basis ⇒ diagonal normal equations.</li></ul></li>
+</ul>
+
+<!-- ===== s3 -->
+<h2 id="s3" data-toc="3 · Projection matrices">3 · Projection matrices <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="05-orthogonality-projections.html#s3">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (projection matrices).</span> A square matrix \(P\) is a <em>projection</em> (idempotent) if \(P^2 = P\). It is an <em>orthogonal projection</em> if also \(P^T = P\). A projection that is not symmetric is called <em>oblique</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a projection matrix gives the same answer if you apply it twice. An orthogonal one is also symmetric, and those are the "straight-down" shadows.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (what \(P^2 = P = P^T\) means).</span> For a square matrix \(P\), these are equivalent:</p>
+  <ol>
+    <li>\(P^2 = P\) and \(P^T = P\);</li>
+    <li>for every \(b\), \(Pb\) is the orthogonal projection of \(b\) onto \(\mathcal C(P)\).</li>
+  </ol>
+  <p>In that case \(\mathcal N(P) = \mathcal C(P)^\perp\), and \(I - P\) is the orthogonal projection onto \(\mathcal C(P)^\perp\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> "idempotent and symmetric" is exactly the test for a straight-down shadow. The space it projects onto is its own column space. What it sends to zero is everything perpendicular to that space.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (formulas for the projector onto \(W\)).</span> Let \(W\) be a subspace.</p>
+  <ul>
+    <li>If the columns of \(A\) are a basis of \(W\): \(P_W = A(A^TA)^{-1}A^T\).</li>
+    <li>If the columns of \(Q\) are an <em>orthonormal</em> basis of \(W\) (\(Q^TQ = I\)): \(P_W = QQ^T\).</li>
+    <li>Line through \(a\): \(P = aa^T/a^Ta\). Plane in \(\mathbb R^3\) with normal \(n\): \(P = I - nn^T/n^Tn\).</li>
+  </ul>
+  <p>All of these give the same matrix for the same \(W\): the projector depends only on \(W\), not on the basis.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> there are several recipes, and they all bake the same cake. With a perpendicular unit basis, the recipe is just \(QQ^T\).</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Is \(P\) an orthogonal projection?</strong> Check both \(P^2 = P\) and \(P^T = P\). Idempotent alone means oblique.</li>
+  <li><strong>Projector onto \(W\):</strong> \(A(A^TA)^{-1}A^T\) from any basis, or \(QQ^T\) from an orthonormal one. \(I - P\) projects onto \(W^\perp\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P3-1">P3.1</a> \(P^2 = P = P^T\) ⟺ orthogonal projection
+    <ul><li>\((Py)^T(b - Pb) = 0\).</li><li>Converse: project twice; split \(x\) to get symmetry.</li><li>\(\mathcal N(P) = \mathcal C(P)^\perp\); \(I - P\).</li></ul></li>
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P3-2">P3.2</a> \(A(A^TA)^{-1}A^T = QQ^T\)
+    <ul><li>It maps \(b\) to \(A\hat x\).</li><li>Idempotent and symmetric by direct check.</li><li>Uniqueness ⇒ any basis gives the same matrix.</li></ul></li>
+</ul>
+
+<!-- ===== s4 -->
+<h2 id="s4" data-toc="4 · Gram–Schmidt & QR">4 · Gram–Schmidt and the QR factorization <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src">Gram–Schmidt is tagged; QR and least squares by QR are in the lower-priority list. <a href="05-orthogonality-projections.html#s4">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.1 (orthonormal).</span> Vectors \(q_1, \dots, q_k\) are <em>orthonormal</em> if they are pairwise orthogonal and each has length 1. A matrix \(Q\) with orthonormal columns satisfies \(Q^TQ = I\). If \(Q\) is also square, it is called an <em>orthogonal matrix</em>, and then \(Q^{-1} = Q^T\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> unit-length directions at right angles to each other. For such a matrix, the transpose undoes it.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.2 (Gram–Schmidt).</span> Start from independent vectors \(a_1, \dots, a_k\). For \(j = 1, 2, \dots, k\):
+  $$ v_j = a_j - \sum_{i&lt;j}(q_i^Ta_j)\,q_i,\qquad q_j = \frac{v_j}{\|v_j\|}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> from each new vector, subtract its projections onto the directions already found. Then scale what is left to length 1.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (Gram–Schmidt works).</span> Each \(v_j\ne0\), the \(q_j\) are orthonormal, and for every \(j\),
+  $$ \operatorname{span}\{q_1, \dots, q_j\} = \operatorname{span}\{a_1, \dots, a_j\}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the process never gets stuck, the result is perpendicular, and at every stage it covers exactly the same space as the original vectors.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>From each new \(a_j\), subtract its projections onto the \(q\)'s <em>already found</em>.</li>
+  <li>Divide by the length before moving on. Check \(q_i^Tq_j = 0\) and \(\|q_j\| = 1\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="05-orthogonality-projections.html#P4-1">P4.1</a> Gram–Schmidt works
+    <ul><li>Induction; the subtraction is a projection.</li><li>\(v_j\ne0\) by independence.</li><li>Spans agree both ways.</li></ul></li>
+</ul>
+
+<h2 id="mistakes" data-toc="Common mistakes">Most common mistakes</h2>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Checking \(x\perp W\) against just one vector of \(W\). <span class="fix-l">Fix:</span> Check against every vector of a spanning set (Theorem 1.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Adding the projections onto each basis vector when the basis is not orthogonal. <span class="fix-l">Fix:</span> The sum formula needs an orthogonal basis. Otherwise solve the normal equations (or orthogonalize first, §4).</li>
+  <li><span class="wrong-l">Wrong:</span> Calling every matrix with \(P^2 = P\) an orthogonal projection. <span class="fix-l">Fix:</span> It must also be symmetric (E3.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Writing \((A^TA)^{-1} = A^{-1}(A^T)^{-1}\), which would make \(P = I\). <span class="fix-l">Fix:</span> A tall \(A\) has no inverse. That split only works for square invertible \(A\), when indeed \(W\) is everything and \(P = I\).</li>
+  <li><span class="wrong-l">Wrong:</span> Subtracting projections onto the original \(a_i\) instead of onto the new \(q_i\). <span class="fix-l">Fix:</span> The sum formula needs an orthogonal set. Always project onto the \(q\)'s already found.</li>
+</ul>
+
+<h2 id="lower" data-toc="Lower priority">Lower priority</h2>
+<p class="sec-src">Worth a read if time allows, but not needed for the tagged topics above.</p>
+<ul class="lower">
+  <li>Eigenvalues and trace of a projection: eigenvalues 1 and 0, \(\operatorname{tr}P = \operatorname{rank}P\) (<a href="05-orthogonality-projections.html#s3">§3</a>: Theorem 3.3, proof <a href="05-orthogonality-projections.html#P3-3">P3.3</a>).</li>
+  <li>The QR factorization and least squares by \(R\hat x = Q^Tb\) (<a href="05-orthogonality-projections.html#s4">§4</a>: Theorems 4.2–4.3, proof <a href="05-orthogonality-projections.html#P4-2">P4.2</a>).</li>
+</ul>
+
+<nav class="pager" id="pager" aria-label="Summaries"></nav>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 06 · Exam summary — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body class="summary-page" data-root="../" data-module="06" data-page="summary">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main class="summary">
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 06 · Exam summary</p>
+<h1>Least Squares: exam summary</h1>
+<p class="lead">Nearly all of this module is exam-relevant. Know the normal equations and the projection proofs, line fits and influence, hinge models, validation, ridge and multi-objective least squares.</p>
+
+<div class="callout note summary-key">
+  <p><strong>How to use this page.</strong> Revise the topics tagged <span class="tag-exam">Exam-relevant</span> first. Each box is copied from the module with its <strong>In plain words</strong> line. Say each proof aloud from its outline, then check it against the full guided proof it links to. Lower-priority topics come last.</p>
+  <p class="sum-back">Full module: <a href="06-least-squares.html">Module 06 · Least Squares</a>.</p>
+</div>
+
+<!-- ===== s1 -->
+<h2 id="s1" data-toc="1 · Setup & geometry">1 · Setup &amp; geometry <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="06-least-squares.html#s1">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition (least-squares problem).</span> Given \(A\in\mathbb R^{m\times n}\) and \(b\in\mathbb R^m\), a <em>least-squares solution</em> is any \(\hat x\in\mathbb R^n\) that minimizes
+  $$ f(x) = \|Ax - b\|^2 = \sum_{i=1}^m \big((Ax)_i - b_i\big)^2 . $$
+  The <em>residual</em> is \(r = b - A\hat x\). Its squared norm \(\|r\|^2\) is the sum of squared errors (SSE).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> We usually cannot make every equation hold, so we make the total squared miss as small as possible. The residual is the list of misses, one per equation.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1.</span> \(\min_x \|Ax-b\| = 0\) if and only if \(Ax = b\) has a solution. When it does, the least-squares solutions are exactly the ordinary solutions.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> If an exact solution exists, least squares finds it and the error is zero. Least squares only does something new when no exact solution exists.</p>
+</div>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="steps"><a href="06-least-squares.html#P1-1">P1.1</a> Distance zero ⇔ exact solution
+    <ul><li>Norms vanish only at the zero vector.</li><li>Minimum 0 ⇔ some \(Ax = b\) ⇔ \(b\in\mathcal C(A)\).</li></ul></li>
+</ul>
+
+<!-- ===== s2 -->
+<h2 id="s2" data-toc="2 · Normal equations & projections">2 · Normal equations &amp; projection matrices <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="06-least-squares.html#s2">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (normal equations).</span> \(\hat x\) minimizes \(\|Ax-b\|^2\) if and only if
+  $$ A^TA\,\hat x = A^Tb \qquad\Longleftrightarrow\qquad A^T(b - A\hat x) = 0 . $$
+  The normal equations always have at least one solution.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The best \(x\) is the one whose miss is perpendicular to every column of \(A\). Writing that down gives a square system that always has a solution.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (uniqueness).</span> \(A^TA\) is invertible \(\iff\) the columns of \(A\) are linearly independent (full column rank). In that case \(\hat x = (A^TA)^{-1}A^Tb\) is the unique minimizer.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> If no column of \(A\) is a combination of the others, there is exactly one best \(x\), and this formula gives it.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (projection).</span> \(\hat b = A\hat x\) is the unique closest point of \(\mathcal C(A)\) to \(b\), even when \(\hat x\) is not unique. With full column rank,
+  $$ P = A(A^TA)^{-1}A^T \quad\text{satisfies}\quad P^2 = P,\;\; P^T = P,\;\; \operatorname{range}(P) = \mathcal C(A),\;\; Pb = \hat b, $$
+  and \(I - P\) is the orthogonal projection onto \(\mathcal C(A)^\perp = \mathcal N(A^T)\), with \((I-P)b = r\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The closest point is always unique, even when several \(x\) produce it. The matrix \(P\) sends any \(b\) to that closest point. Applying it twice changes nothing, and \(I - P\) gives the leftover miss.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Form \(A^TA\) and \(A^Tb\). Check the columns of \(A\) are independent, then solve \(A^TA\hat x = A^Tb\).</li>
+  <li>Residual \(r = b - A\hat x\). Check \(A^Tr = 0\); the fitted vector is \(\hat b = A\hat x = Pb\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="06-least-squares.html#P2-1">P2.1</a> Normal equations by calculus
+    <ul><li>Expand \(f(x) = x^TA^TAx - 2b^TAx + b^Tb\).</li><li>Gradient \(2A^TAx - 2A^Tb = 0\).</li><li>\(f\) is convex (\(A^TA\succeq0\)), so every stationary point is a global minimizer.</li></ul></li>
+  <li data-src="drill"><a href="06-least-squares.html#P2-2">P2.2</a> Normal equations by orthogonality
+    <ul><li>\(A^T(b - A\hat x) = 0\iff r\perp\mathcal C(A)\).</li><li>Write \(b - Ax = r + A(\hat x - x)\), which are orthogonal pieces.</li><li>Pythagoras: \(\|b-Ax\|^2 = \|r\|^2 + \|A(\hat x-x)\|^2\ge\|r\|^2\).</li></ul></li>
+  <li data-src="drill"><a href="06-least-squares.html#P2-3">P2.3</a> \(A^TA\) invertible \(\iff\) independent columns
+    <ul><li>\(A^TAv = 0\Rightarrow v^TA^TAv = \|Av\|^2 = 0\Rightarrow Av = 0\).</li><li>So \(\mathcal N(A^TA) = \mathcal N(A)\).</li><li>A square matrix is invertible iff its null space is \(\{0\}\).</li></ul></li>
+  <li data-src="drill"><a href="06-least-squares.html#P2-4">P2.4</a> The projection \(\hat b\) is unique
+    <ul><li>Two solutions \(\hat x_1,\hat x_2\) both satisfy \(A^TA(\hat x_1-\hat x_2) = 0\).</li><li>By P2.3's argument, \(A(\hat x_1 - \hat x_2) = 0\), so \(A\hat x_1 = A\hat x_2\).</li><li>Closest point by Pythagoras; \(\hat x\) itself is unique iff the columns are independent.</li></ul></li>
+  <li data-src="drill"><a href="06-least-squares.html#P2-5">P2.5</a> \(P^2 = P = P^T\)
+    <ul><li>\(P^2 = A(A^TA)^{-1}A^TA(A^TA)^{-1}A^T = P\), since the middle cancels.</li><li>\(P^T = P\) because \((A^TA)^{-1}\) is symmetric.</li><li>\(Pb = A\hat x\); the range is \(\mathcal C(A)\) since \(PA = A\).</li></ul></li>
+  <li data-src="drill"><a href="06-least-squares.html#P2-6">P2.6</a> \(I - P\) projects onto \(\mathcal C(A)^\perp\)
+    <ul><li>\((I-P)^2 = I - 2P + P^2 = I - P\), and it is symmetric.</li><li>\(A^T(I-P) = 0\), so its range lies in \(\mathcal N(A^T) = \mathcal C(A)^\perp\); it fixes vectors there.</li><li>\(Pb\cdot(I-P)b = b^TP(I-P)b = 0\).</li></ul></li>
+</ul>
+
+<!-- ===== s3 -->
+<h2 id="s3" data-toc="3 · ★ Line fitting & influence">3 · Line fitting &amp; influence <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="06-least-squares.html#s3">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Setup.</span> \(A = \begin{bmatrix}1 &amp; t_1\\ \vdots &amp; \vdots\\ 1 &amp; t_n\end{bmatrix}\), \(c = (c_0, c_1)\). Write \(\bar t,\bar y\) for the means, \(S_{tt} = \sum (t_i-\bar t)^2\) and \(S_{ty} = \sum (t_i - \bar t)(y_i - \bar y)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A line fit has two columns: all ones (for the starting height) and the \(t\)-values (for the slope). A bar means an average. \(S_{tt}\) measures how spread out the \(t\)-values are.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (line fit).</span> The normal equations are
+  $$ \begin{bmatrix} n &amp; \sum t_i \\ \sum t_i &amp; \sum t_i^2\end{bmatrix}\begin{bmatrix}c_0\\c_1\end{bmatrix} = \begin{bmatrix}\sum y_i\\ \sum t_iy_i\end{bmatrix}. $$
+  If the \(t_i\) are not all equal, the unique solution is
+  $$ \hat c_1 = \frac{S_{ty}}{S_{tt}},\qquad \hat c_0 = \bar y - \hat c_1\bar t . $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> The best slope is how much \(t\) and \(y\) move together, divided by how much \(t\) moves on its own. The best line always passes through the point of averages.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (influence and leverage).</span> The slope is a fixed linear combination of the data:
+  $$ \hat c_1 = \sum_k \frac{t_k - \bar t}{S_{tt}}\,y_k ,\qquad\text{so}\qquad \frac{\partial \hat c_1}{\partial y_k} = \frac{t_k - \bar t}{S_{tt}} . $$
+  The <em>leverage</em> of point \(k\) is the diagonal entry \(h_k = P_{kk}\) of the projection matrix. For a line it equals
+  $$ h_k = \frac1n + \frac{(t_k - \bar t)^2}{S_{tt}} . $$
+  Leverages lie in \([0,1]\) and add up to \(\operatorname{trace}P = 2\), the number of parameters.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Each \(y\)-value pulls on the slope. The pull grows with how far its \(t\) sits from the average \(t\). Leverage measures that pull, and far-out points have the most.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Slope \(\hat c_1 = S_{ty}/S_{tt}\), intercept \(\hat c_0 = \bar y - \hat c_1\bar t\). Keep full precision.</li>
+  <li>Check against the <em>columns</em>: \(\sum r_i = 0\) and \(\sum t_ir_i = 0\).</li>
+  <li>Influence: the farther \(t_k\) is from \(\bar t\), the more \(y_k\) moves the slope.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="steps"><a href="06-least-squares.html#P3-1">P3.1</a> Residuals sum to zero; the line passes through the means
+    <ul><li>Ones column \(\perp r\): \(\sum r_i = 0\), so \(\bar y = c_0 + c_1\bar t\).</li><li>\(t\)-column minus \(\bar t\) times ones: \(\sum(t_i - \bar t)r_i = 0\).</li><li>Substitute \(r_i\): \(\hat c_1 = S_{ty}/S_{tt}\).</li></ul></li>
+  <li data-src="steps"><a href="06-least-squares.html#P3-2">P3.2</a> Slope as a weighted average of pairwise slopes
+    <ul><li>Pair sums: \(\sum_{i&lt;j}(t_j - t_i)(y_j - y_i) = nS_{ty}\); with \(y = t\), \(nS_{tt}\).</li><li>Divide: weights \((t_j - t_i)^2\).</li><li>Sensitivity \((t_k - \bar t)/S_{tt}\).</li></ul></li>
+</ul>
+
+<!-- ===== s4 -->
+<h2 id="s4" data-toc="4 · ★ Features & piecewise-linear fits">4 · Feature design &amp; piecewise-linear fits <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src">Log-linear fits (E4.4) are in the lower-priority list. <a href="06-least-squares.html#s4">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Basis-function model.</span> \(f(t) = \theta_1\varphi_1(t) + \dots + \theta_p\varphi_p(t)\). The design matrix has entries \(A_{ij} = \varphi_j(t_i)\), and fitting is ordinary least squares in \(\theta\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Any fixed functions of \(t\) can serve as columns. As long as the unknown coefficients only multiply those columns, it is still ordinary least squares.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Hinge (piecewise-linear) model.</span> With knots \(\kappa_1 &lt; \dots &lt; \kappa_K\):
+  $$ f(t) = \alpha + \beta t + \sum_{k=1}^K \gamma_k (t - \kappa_k)_+ ,\qquad A = \big[\,\mathbf 1,\; t,\; (t-\kappa_1)_+,\;\dots,\;(t-\kappa_K)_+\big]. $$
+  It has \(p = K + 2\) parameters. The slope is \(\beta\) before \(\kappa_1\) and increases by \(\gamma_k\) at each knot.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A hinge is zero until its knot and then grows like a straight line. Adding hinges lets a line bend at chosen points without breaking.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1.</span> For a fixed knot \(\kappa\), the continuous functions that are linear on \((-\infty,\kappa]\) and on \([\kappa,\infty)\) form a 3-dimensional space with basis \(\{1,\,t,\,(t-\kappa)_+\}\). The "two lines with a continuity constraint" description of the same space reads
+  $$ f(t) = \begin{cases}\alpha_1 + \beta_1 t, &amp; t\le\kappa\\ \alpha_2 + \beta_2 t, &amp; t\ge\kappa\end{cases},\qquad \alpha_1 + \beta_1\kappa = \alpha_2 + \beta_2\kappa , $$
+  and the two descriptions are linked by \(\alpha = \alpha_1\), \(\beta = \beta_1\), \(\gamma = \beta_2 - \beta_1\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A line with one bend at a known spot needs three numbers. Two separate lines that are forced to meet at the knot describe exactly the same shapes.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Columns \(\mathbf 1,\ t,\ (t - \kappa_1)_+, \dots\); fit by ordinary least squares. Each \(\gamma_k\) is the slope change at \(\kappa_k\).</li>
+  <li>Unknown knot: fit for each candidate \(\kappa\) and keep the smallest SSE. Choose the number of knots by validation (§5).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="06-least-squares.html#P4-1">P4.1</a> The hinge model is continuous with slopes \(\beta\), \(\beta+\gamma\)
+    <ul><li>Left of \(\kappa\): \((t-\kappa)_+ = 0\), so the line is \(\alpha + \beta t\).</li><li>Right of \(\kappa\): \(\alpha - \gamma\kappa + (\beta+\gamma)t\).</li><li>Both formulas give \(\alpha + \beta\kappa\) at \(\kappa\), so the pieces join; \(\gamma\) is the change in slope.</li></ul></li>
+  <li data-src="steps"><a href="06-least-squares.html#P4-2">P4.2</a> Hinge basis = continuous two-piece lines
+    <ul><li>Hinge functions are continuous with two pieces (P4.1).</li><li>Continuity at \(\kappa\): left line plus \((\beta_2 - \beta_1)(t - \kappa)_+\).</li><li>Independence: left of \(\kappa\) forces \(a = b = 0\), then \(c = 0\).</li></ul></li>
+</ul>
+
+<!-- ===== s5 -->
+<h2 id="s5" data-toc="5 · ★ Over/underfitting & validation">5 · Model selection: over/underfitting &amp; validation <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="06-least-squares.html#s5">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Polynomial model and Vandermonde matrix.</span> A degree-\(d\) polynomial \(p(t) = c_0 + c_1t + \dots + c_dt^d\) has \(d+1\) coefficients. Its design matrix is \(V = [t_i^{\,j}]_{i,\,j=0..d}\), the Vandermonde matrix.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A polynomial fit is least squares whose columns are \(1, t, t^2\), and so on. That matrix is called the Vandermonde matrix.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Training and validation error.</span> Split the data into a training set \(\mathcal T\) and a validation set \(\mathcal V\). Fit on \(\mathcal T\) only. Then
+  $$ \text{MSE}_{\text{train}} = \frac{1}{|\mathcal T|}\sum_{i\in\mathcal T}(y_i - \hat p(t_i))^2,\qquad \text{MSE}_{\text{val}} = \frac{1}{|\mathcal V|}\sum_{i\in\mathcal V}(y_i - \hat p(t_i))^2 . $$
+  <em>Underfitting</em>: both errors are high (the model is too simple). <em>Overfitting</em>: training error is low but validation error is high (the model is too flexible).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Fit on one part of the data and test on the rest. Too simple: both errors are high. Too flexible: great on the training part, poor on the held-out part.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 5.1 (interpolation).</span> If \(t_1,\dots,t_n\) are distinct, the \(n\times n\) Vandermonde matrix is invertible. Hence for any \(y\) there is a unique polynomial of degree \(\le n-1\) through all \(n\) points. For every \(d\ge n-1\) the least-squares training error is zero.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Through \(n\) points with different \(t\)-values there is exactly one polynomial of degree at most \(n - 1\). So a high enough degree always fits the training data perfectly.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 5.2 (nested models).</span> If \(\mathcal C(A_1)\subseteq\mathcal C(A_2)\), for example because \(A_2\) is \(A_1\) with extra columns, then \(\min\|A_2x - y\|\le\min\|A_1x - y\|\). Training error never increases with the degree.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Adding columns gives the fit more options, so the training error can only drop or stay the same. That is why training error alone cannot choose the model.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Split the data. Fit each candidate degree on the training set only.</li>
+  <li>Compute validation MSE for each, and pick the smallest. Never choose by training error.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="06-least-squares.html#P5-1">P5.1</a> Vandermonde invertible for distinct nodes
+    <ul><li>Suppose \(Vc = 0\).</li><li>Then the polynomial \(p\) with coefficients \(c\), of degree \(\le n-1\), has \(n\) distinct roots.</li><li>So \(p \equiv 0\) and \(c = 0\): the null space is trivial and \(V\) is invertible, which gives a unique interpolant.</li></ul></li>
+  <li data-src="steps"><a href="06-least-squares.html#P5-2">P5.2</a> Bigger models never train worse
+    <ul><li>Pad the smaller model's best \(\hat x_1\) with zeros.</li><li>It is a candidate for the larger model with the same error.</li></ul></li>
+</ul>
+
+<!-- ===== s6 -->
+<h2 id="s6" data-toc="6 · ★ Ridge regularization">6 · Ridge (Tikhonov) regularization <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="06-least-squares.html#s6">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Ridge problem.</span> For \(\lambda &gt; 0\):
+  $$ \min_x \; \|Ax - y\|^2 + \lambda\|x\|^2 . $$
+  At \(\lambda = 0\) this is ordinary least squares. In practice the intercept is usually <em>not</em> penalized and the features are scaled to comparable units first.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Ridge adds a charge for large coefficients. A bigger \(\lambda\) means a bigger charge, and \(\lambda = 0\) means no charge.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.1 (closed form).</span> For every \(\lambda&gt;0\) and every \(A\) (any shape, any rank), \(A^TA + \lambda I\) is symmetric positive definite, and the unique minimizer is
+  $$ \hat x(\lambda) = (A^TA + \lambda I)^{-1}A^Ty . $$
+  Equivalently, \(\hat x(\lambda)\) is the ordinary least-squares solution of the stacked system
+  $$ \begin{bmatrix} A\\ \sqrt{\lambda}\,I\end{bmatrix} x \approx \begin{bmatrix} y\\ 0\end{bmatrix}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> With any positive \(\lambda\), ridge has exactly one answer, whatever \(A\) looks like. The same answer comes from ordinary least squares on a taller, stacked system.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.2 (trade-off).</span> As \(\lambda\) increases, \(\|\hat x(\lambda)\|\) never increases and the training error \(\|A\hat x(\lambda) - y\|^2\) never decreases. As \(\lambda\to\infty\), \(\hat x(\lambda)\to 0\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Raising \(\lambda\) makes the coefficients smaller and the fit to the data a little worse. Pushed to the extreme, every coefficient shrinks to zero.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Solve \((A^TA + \lambda I)x = A^Ty\), or stack \(\sqrt\lambda I\) under \(A\) and zeros under \(y\).</li>
+  <li>Larger \(\lambda\): smaller \(\|x\|\), larger training error. Pick \(\lambda\) by validation.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="steps"><a href="06-least-squares.html#P6-1">P6.1</a> Ridge normal equations and the stacked form
+    <ul><li>Gradient \(2[(A^TA + \lambda I)x - A^Ty] = 0\).</li><li>Positive definite Hessian: unique minimizer.</li><li>Stacked residual norm equals the ridge objective.</li></ul></li>
+  <li data-src="drill"><a href="06-least-squares.html#P6-2">P6.2</a> \(A^TA + \lambda I\) is positive definite
+    <ul><li>\(v^T(A^TA+\lambda I)v = \|Av\|^2 + \lambda\|v\|^2\).</li><li>For \(v\ne0\) the second term is positive.</li><li>Positive definite \(\Rightarrow\) invertible, so ridge has a unique solution for every \(A\).</li></ul></li>
+  <li data-src="steps"><a href="06-least-squares.html#P6-3">P6.3</a> Larger \(\lambda\): smaller norm, larger error
+    <ul><li>Optimality of \(x_1\) at \(\lambda_1\) and \(x_2\) at \(\lambda_2\); add.</li><li>Fit terms cancel: \((\lambda_2 - \lambda_1)(\|x_2\|^2 - \|x_1\|^2)\le0\).</li><li>Compare with \(x = 0\): \(\|\hat x\|^2\le\|y\|^2/\lambda\).</li></ul></li>
+</ul>
+
+<!-- ===== s7 -->
+<h2 id="s7" data-toc="7 · ★ Multi-objective & weighted LS">7 · Multi-objective &amp; weighted least squares <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="06-least-squares.html#s7">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Multi-objective (regularized) least squares.</span> With \(J_1(x) = \|A_1x - b_1\|^2\), \(J_2(x) = \|A_2x - b_2\|^2\) and \(\lambda &gt; 0\):
+  $$ \min_x\; J_1(x) + \lambda J_2(x) . $$
+  <span class="ttl">Weighted least squares.</span> With weights \(w_i &gt; 0\) and \(W = \operatorname{diag}(w_i)\):
+  $$ \min_x \sum_i w_i\,(a_i^Tx - b_i)^2 = \|W^{1/2}(Ax - b)\|^2 . $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Two goals become one by adding them with a weight \(\lambda\). Weighted least squares does the same for single measurements: more trusted measurements get bigger weights.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 7.1 (stacking).</span> \(J_1 + \lambda J_2 = \|\hat Ax - \hat b\|^2\) with
+  $$ \hat A = \begin{bmatrix}A_1\\ \sqrt\lambda\,A_2\end{bmatrix},\qquad \hat b = \begin{bmatrix}b_1\\ \sqrt\lambda\,b_2\end{bmatrix}, $$
+  so the minimizers satisfy
+  $$ (A_1^TA_1 + \lambda A_2^TA_2)\,x = A_1^Tb_1 + \lambda A_2^Tb_2 . $$
+  The solution is unique if and only if \(\mathcal N(A_1)\cap\mathcal N(A_2) = \{0\}\). Weighted least squares has normal equations \(A^TWAx = A^TWb\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> A weighted sum of two goals is just one bigger least-squares problem, with the two systems stacked. Its answer is unique unless some nonzero \(x\) is invisible to both systems.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 7.2 (trade-off and limits).</span> As \(\lambda\) increases, \(J_1(\hat x(\lambda))\) never decreases and \(J_2(\hat x(\lambda))\) never increases. The points \((J_2, J_1)\) trace the <em>trade-off (Pareto) curve</em>.</p>
+  <p>If \(A_1\) and \(A_2\) both have independent columns, with individual minimizers \(x_1^\star\) and \(x_2^\star\), then
+  $$ \hat x(\lambda)\to x_1^\star\ \ (\lambda\to0^+),\qquad \hat x(\lambda)\to x_2^\star\ \ (\lambda\to\infty). $$
+  If an objective has many minimizers, the limit picks the one among them that is best for the <em>other</em> objective.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> Turning the dial \(\lambda\) up helps the second goal and hurts the first. At the two extremes, the answer becomes the best solution for one goal alone.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Stack \(A_1\) over \(\sqrt\lambda A_2\) and \(b_1\) over \(\sqrt\lambda b_2\). Solve ordinary least squares.</li>
+  <li>Weighted: \(w_i = 1/\sigma_i^2\), and scale row \(i\) of \(A\) and \(b\) by \(\sqrt{w_i}\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="06-least-squares.html#P7-1">P7.1</a> Multi-objective = one stacked least-squares problem
+    <ul><li>Stack \(A_1\) over \(\sqrt\lambda A_2\), and \(b_1\) over \(\sqrt\lambda b_2\).</li><li>The squared norm of a stack is the sum of the blocks' squared norms.</li><li>So \(\|\hat A x - \hat b\|^2 = J_1 + \lambda J_2\); the normal equations follow (P7.2).</li></ul></li>
+  <li data-src="steps"><a href="06-least-squares.html#P7-2">P7.2</a> Normal equations and uniqueness
+    <ul><li>Normal equations of the stacked system; multiply out the blocks.</li><li>Unique ⇔ \(\mathcal N(A_1)\cap\mathcal N(A_2) = \{0\}\).</li></ul></li>
+  <li data-src="steps"><a href="06-least-squares.html#P7-3">P7.3</a> Limits as \(\lambda\to0^+\) and \(\lambda\to\infty\)
+    <ul><li>Write \(\hat x(\lambda)\) with the inverse.</li><li>\(\lambda\to0^+\): the \(A_2\) terms vanish.</li><li>\(\lambda\to\infty\): divide by \(\lambda\) first; the \(A_1\) terms vanish.</li></ul></li>
+</ul>
+
+<h2 id="mistakes" data-toc="Common mistakes">Most common mistakes</h2>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "The least-squares \(\hat x\) satisfies \(A\hat x = b\)." <span class="fix-l">Fix:</span> It satisfies \(A\hat x = \hat b\), the projection of \(b\). Equality with \(b\) holds only when the system is consistent.</li>
+  <li><span class="wrong-l">Wrong:</span> Fitting separate lines on each side and calling the result "piecewise linear". <span class="fix-l">Fix:</span> Use hinge features (or impose \(\alpha_1+\beta_1\kappa = \alpha_2+\beta_2\kappa\)). Otherwise the fit can jump at the knot.</li>
+  <li><span class="wrong-l">Wrong:</span> Choosing the degree with the smallest training error. <span class="fix-l">Fix:</span> That always picks the biggest model. Use validation or cross-validation error.</li>
+  <li><span class="wrong-l">Wrong:</span> Stacking \(\lambda I\) instead of \(\sqrt\lambda\,I\). <span class="fix-l">Fix:</span> The extra block contributes its <em>square</em>: \(\|\sqrt\lambda x\|^2 = \lambda\|x\|^2\).</li>
+  <li><span class="wrong-l">Wrong:</span> Weighting by \(\sigma_i^2\) (variance) instead of \(1/\sigma_i^2\). <span class="fix-l">Fix:</span> Noisy data should count <em>less</em>, so use the inverse variance.</li>
+</ul>
+
+<h2 id="lower" data-toc="Lower priority">Lower priority</h2>
+<p class="sec-src">Worth a read if time allows, but not needed for the tagged topics above.</p>
+<ul class="lower">
+  <li>Log-linear fits of exponential growth (<a href="06-least-squares.html#s4">§4</a>: E4.4).</li>
+  <li>Conditioning, least squares by QR, and \(\operatorname{cond}(A^TA) = \operatorname{cond}(A)^2\) (<a href="06-least-squares.html#s8">§8</a>: Theorems 8.1–8.2, proofs <a href="06-least-squares.html#P8-1">P8.1</a>–<a href="06-least-squares.html#P8-2">P8.2</a>).</li>
+</ul>
+
+<nav class="pager" id="pager" aria-label="Summaries"></nav>
+</main>
+</div>
+</body>
+</html>

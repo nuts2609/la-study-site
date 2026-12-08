@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 07 · Exam summary — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body class="summary-page" data-root="../" data-module="07" data-page="summary">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main class="summary">
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 07 · Exam summary</p>
+<h1>Least-Squares Classification: exam summary</h1>
+<p class="lead">Exam-relevant: the regularized two-class classifier and the effect of \(\lambda\), one-vs-all, and the comparison with logistic regression and SVMs.</p>
+
+<div class="callout note summary-key">
+  <p><strong>How to use this page.</strong> Revise the topics tagged <span class="tag-exam">Exam-relevant</span> first. Each box is copied from the module with its <strong>In plain words</strong> line. Say each proof aloud from its outline, then check it against the full guided proof it links to. Lower-priority topics come last.</p>
+  <p class="sum-back">Full module: <a href="07-ls-classification.html">Module 07 · Least-Squares Classification</a>.</p>
+</div>
+
+<!-- ===== s1 -->
+<h2 id="s1" data-toc="1 · ★ Binary classification by LS">1 · Two classes: regularized least-squares classifiers <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="07-ls-classification.html#s1">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (linear classifier).</span> Each example \(x_i\) has a <em>label</em> \(y_i\in\{+1,-1\}\). A linear classifier has a <em>weight vector</em> \(w\in\mathbb R^d\) and a <em>bias</em> \(b\in\mathbb R\). Its score is
+  $$ f(x) = w^Tx + b, $$
+  and it predicts the class \(\operatorname{sign}f(x)\). The <em>decision boundary</em> is the set where \(f(x) = 0\): a line when \(d = 2\), a plane or hyperplane in higher dimensions. The vector \(w\) is perpendicular to the boundary.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> add up the readings with weights, add a constant, and look at the sign. The boundary is the dividing line where the score is exactly zero.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (regularized least-squares classifier).</span> For a setting \(\lambda\ge0\), choose \(w\) and \(b\) to minimize
+  $$ J(w, b) = \sum_{i=1}^n\big(w^Tx_i + b - y_i\big)^2 + \lambda\|w\|^2 = \|Xw + b\mathbf 1 - y\|^2 + \lambda\|w\|^2. $$
+  The bias \(b\) is <em>not</em> penalized. With \(\lambda = 0\) this is the plain least-squares classifier.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> make the score close to the label \(\pm1\) on every training example, but pay a price for large weights. The constant \(b\) is free.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (normal equations).</span> The minimizers of \(J\) are exactly the solutions of
+  $$ \begin{bmatrix}X^TX + \lambda I &amp; X^T\mathbf 1\\ \mathbf 1^TX &amp; n\end{bmatrix}\begin{bmatrix}w\\ b\end{bmatrix} = \begin{bmatrix}X^Ty\\ \mathbf 1^Ty\end{bmatrix}. $$
+  Written with \(A = [X\ \ \mathbf 1]\) and \(\theta = (w, b)\), this is \((A^TA + \lambda D)\theta = A^Ty\). Here \(D\) is the identity matrix with its last diagonal entry set to 0.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> it is the usual ridge system, except that the corner belonging to the bias gets no \(\lambda\). The bottom-right entry is just the number of examples.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.2 (the bias by centering).</span> The last equation gives \(b = \bar y - w^T\bar x\). Let \(\tilde X\) be \(X\) with \(\bar x^T\) subtracted from every row. Then
+  $$ (\tilde X^T\tilde X + \lambda I)\,w = \tilde X^Ty,\qquad \tilde X^Ty = \frac{2n_+n_-}{n}\,(\mu_+ - \mu_-), $$
+  where \(n_\pm\) are the class sizes and \(\mu_\pm\) the class means. For \(\lambda &gt; 0\) the matrix is positive definite, so the solution is unique.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the bias just makes the score average out right. Once you measure everything from the data's average point, only a small \(d\times d\) system is left. Its right side points from the "no" average to the "yes" average.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (what increasing \(\lambda\) does).</span> Let \(w(\lambda), b(\lambda)\) be the solution for \(\lambda &gt; 0\).</p>
+  <ol>
+    <li><strong>Smaller weights:</strong> \(\|w(\lambda)\|\) never increases as \(\lambda\) grows, and \(w(\lambda)\to0\).</li>
+    <li><strong>Flatter scores:</strong> \(f(x) = \bar y + w^T(x - \bar x)\to\bar y\) for every \(x\). With unequal classes (\(\bar y\ne0\)), a very large \(\lambda\) predicts the larger class everywhere.</li>
+    <li><strong>A turning boundary:</strong> \(\lambda\,w(\lambda)\to\tilde X^Ty\). So the boundary's normal direction turns toward \(\mu_+ - \mu_-\), the line joining the two class means.</li>
+    <li><strong>Equal classes:</strong> if \(n_+ = n_-\), the boundary always passes through \(\bar x\). For large \(\lambda\) the rule becomes "closer class mean wins".</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> more regularization makes the score gentler. The dividing line both turns and slides. In the end only the two class averages matter, and the bigger class wins whenever the classes are unequal.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Labels \(\pm1\). Solve the block normal equations (no \(\lambda\) in the bias corner), or centre: solve \((\tilde X^T\tilde X + \lambda I)w = \tilde X^Ty\), then \(b = \bar y - w^T\bar x\).</li>
+  <li>Predict with the sign of \(f(x)\). Choose \(\lambda\) by validation, not training error.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="07-ls-classification.html#P1-1">P1.1</a> Normal equations of the regularized classifier
+    <ul><li>\(\theta = (w, b)\), \(A = [X\ \ \mathbf 1]\), \(D\) skips the bias.</li><li>Gradient zero: \((A^TA + \lambda D)\theta = A^Ty\).</li><li>Blocks: \(X^TX + \lambda I\), \(X^T\mathbf 1\), \(n\).</li></ul></li>
+  <li data-src="drill"><a href="07-ls-classification.html#P1-2">P1.2</a> Eliminating the bias
+    <ul><li>Bias row: \(b = \bar y - w^T\bar x\).</li><li>Centered ridge system for \(w\).</li><li>\(\tilde X^Ty = \tfrac{2n_+n_-}{n}(\mu_+ - \mu_-)\); positive definite for \(\lambda &gt; 0\).</li></ul></li>
+  <li data-src="drill"><a href="07-ls-classification.html#P1-3">P1.3</a> What \(\lambda\) does
+    <ul><li>Eigenbasis: \(w = \sum c_i q_i/(s_i + \lambda)\).</li><li>\(\|w\|\) shrinks; \(\lambda w\to\tilde X^Ty\).</li><li>Scores \(\to\bar y\); equal classes: nearest mean.</li></ul></li>
+</ul>
+
+<!-- ===== s2 -->
+<h2 id="s2" data-toc="2 · ★ One-vs-all for many classes">2 · Many classes: one-vs-all least squares <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="07-ls-classification.html#s2">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (one-hot targets).</span> There are \(K\) classes. For class \(k\), the target vector \(y^{(k)}\in\mathbb R^n\) has entry \(y^{(k)}_i = 1\) if example \(i\) belongs to class \(k\), and 0 otherwise. The \(n\times K\) <em>target matrix</em> is \(Y = [y^{(1)}\ \cdots\ y^{(K)}]\). Each row of \(Y\) has a single 1.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> for each class, write a 1 next to its own examples and a 0 next to all others. "One-hot" means exactly one 1 per row.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.2 (one-vs-all least-squares classifier).</span> For each class \(k\), fit a score \(f_k(x) = w_k^Tx + b_k\) by solving
+  $$ \min_{w_k,\,b_k}\ \|Xw_k + b_k\mathbf 1 - y^{(k)}\|^2\qquad(\text{optionally}\ +\lambda\|w_k\|^2). $$
+  To classify a new \(x\), use the <em>argmax rule</em>: predict the class \(k\) with the largest \(f_k(x)\). A <em>tie</em> happens when two or more classes share the largest score.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> train one yes/no scorer per class. Then let the most confident scorer win.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (one matrix, many right-hand sides).</span> Let \(A = [X\ \ \mathbf 1]\) and \(\Theta = [\theta_1\ \cdots\ \theta_K]\) with \(\theta_k = (w_k, b_k)\). The \(K\) problems separate, and together their normal equations are
+  $$ A^TA\,\Theta = A^TY. $$
+  So one factorization of \(A^TA\) (or one QR of \(A\)) serves all \(K\) classes.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> every judge uses the same data matrix. Only the targets differ, so you set up the system once and solve it for several right-hand sides.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (scores add up to one).</span> With an unpenalized bias in every \(f_k\),
+  $$ f_1(x) + f_2(x) + \dots + f_K(x) = 1\qquad\text{for every } x. $$
+  This also holds with the penalty \(\lambda\|w_k\|^2\), as long as the biases are free.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the scores always share out exactly 1 between the classes. If one goes up, others must go down. But a share can be negative or above 1, so the scores are not probabilities.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.4 (decision regions).</span> The region where class \(k\) wins,
+  $$ R_k = \{x : f_k(x)\ge f_j(x)\ \text{for all } j\}, $$
+  is the intersection of \(K - 1\) half-planes (half-spaces), so it is convex. Two regions meet along pieces of the lines \(f_j = f_k\). Ties happen only on these boundaries. Where all \(K\) scores are equal, each equals \(1/K\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> each class owns one convex patch, with straight edges. You only get a tie exactly on an edge. When every class ties, they share the 1 equally.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.3 (masking).</span> A class is <em>masked</em> if its score is never the strict maximum, or wins only on a region that misses most of its own examples.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a flat surface cannot form a hill in the middle. So a class squeezed between two others can lose everywhere, even on its own items.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>One-hot targets \(Y\). Solve \(A^TA\,\Theta = A^TY\) with one factorization.</li>
+  <li>Predict the argmax of the \(f_k(x)\); state a tie rule; check each class wins near its own examples (masking).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="07-ls-classification.html#P2-1">P2.1</a> One-vs-all separates
+    <ul><li>Total error is a sum over classes.</li><li>Each term has its own unknowns.</li><li>\(A^TA\,\Theta = A^TY\).</li></ul></li>
+  <li data-src="drill"><a href="07-ls-classification.html#P2-2">P2.2</a> Scores add to one; \(\pm1\) targets
+    <ul><li>Linear in the target.</li><li>Targets sum to \(\mathbf 1\), fitted by bias 1.</li><li>\(\pm1\): score \(2f - 1\), same argmax.</li></ul></li>
+  <li data-src="drill"><a href="07-ls-classification.html#P2-4">P2.4</a> Convex regions and ties
+    <ul><li>"Beats \(j\)" is a half-plane.</li><li>Intersection of half-planes is convex.</li><li>All tie: each \(1/K\).</li></ul></li>
+</ul>
+
+<!-- ===== s3 -->
+<h2 id="s3" data-toc="3 · ★ LS vs logistic vs SVM">3 · Least squares compared with logistic regression and SVMs <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="07-ls-classification.html#s3">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (margin of a point).</span> For a labeled example \((x_i, y_i)\) with \(y_i = \pm1\) and score \(f\), the <em>margin</em> is \(z_i = y_if(x_i)\). If \(z_i &gt; 0\), the point is on the correct side. A large \(z_i\) means "correct and confident".</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the margin is the score, with its sign flipped for "no" examples. Positive means right; bigger means more sure.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.2 (loss functions of the margin).</span></p>
+  <ul>
+    <li><strong>0–1 loss:</strong> 1 if \(z\le0\), else 0. This counts mistakes.</li>
+    <li><strong>Squared loss:</strong> \((1 - z)^2\).</li>
+    <li><strong>Logistic loss:</strong> \(\ln(1 + e^{-z})\).</li>
+    <li><strong>Hinge loss:</strong> \(\max(0,\ 1 - z)\).</li>
+  </ul>
+  <p>Each method chooses \(w, b\) to minimize the total loss \(\sum_i\ell(z_i)\), usually plus \(\lambda\|w\|^2\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a loss function says how much a training point "costs" at each margin. Counting mistakes directly is hard to optimize, so methods use smooth or simpler stand-ins.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.3 (logistic regression).</span> Model the chance that \(x\) belongs to class \(+1\) as \(\sigma(f(x))\), where \(\sigma(t) = 1/(1 + e^{-t})\) is the <em>logistic (sigmoid) function</em>. Fitting by maximum likelihood, meaning "make the observed labels as probable as possible", is the same as minimizing the total logistic loss.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the score is squashed into a number between 0 and 1 and read as a probability. The weights are chosen so that the training labels look as likely as possible.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.4 (support vector machine).</span> For data that a line can separate, the <em>hard-margin SVM</em> solves
+  $$ \min_{w,\,b}\ \|w\|^2\quad\text{subject to}\quad y_i(w^Tx_i + b)\ge1\ \text{ for all } i. $$
+  Points with \(y_if(x_i) = 1\) are the <em>support vectors</em>. The <em>soft-margin SVM</em> instead minimizes \(\sum_i\max(0, 1 - z_i) + \lambda\|w\|^2\), which also works when no line separates the classes.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> an SVM puts the widest possible empty strip between the classes. Only the points touching the edge of the strip decide where it goes.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (least squares is a margin loss).</span> For labels \(y = \pm1\), \((f - y)^2 = (1 - yf)^2\). So the least-squares classifier of §1 minimizes the total squared loss of the margins.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> fitting scores to \(\pm1\) by least squares is the same as asking every margin to be exactly 1. Too small is punished, and so is too big.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (how the losses treat confident correct points).</span> For margins \(z &gt; 1\):</p>
+  <ul>
+    <li>the squared loss <em>increases</em>, with slope \(2(z - 1) &gt; 0\);</li>
+    <li>the logistic loss decreases, with slope \(-1/(1 + e^z)\), which tends to 0;</li>
+    <li>the hinge loss is exactly 0, with slope 0.</li>
+  </ul>
+  <p>So a far-away, correctly classified point pulls on the least-squares boundary. It pulls almost nothing on logistic regression, and nothing on the SVM.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> least squares punishes being "too right". Points that are easy can still drag its boundary around, and that can cause new mistakes.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Compare through the margin \(z = yf(x)\). Least squares: one linear system, but confident correct points (\(z &gt; 1\)) still pull on it. Logistic: gives probabilities. SVM: only the support vectors matter.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="07-ls-classification.html#P3-1">P3.1</a> LS is a margin loss
+    <ul><li>\((f - y)^2 = (1 - yf)^2\).</li><li>Slope \(2(z - 1) &gt; 0\) past \(z = 1\).</li><li>Logistic slope fades; hinge flat.</li></ul></li>
+</ul>
+
+<h2 id="mistakes" data-toc="Common mistakes">Most common mistakes</h2>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Putting \(\lambda\) in every diagonal entry, including the bias corner. <span class="fix-l">Fix:</span> The bias corner holds \(n\) with no \(\lambda\). Otherwise the result depends on the units (E1.3).</li>
+  <li><span class="wrong-l">Wrong:</span> Reading the scores as probabilities. <span class="fix-l">Fix:</span> They add up to 1 but can be negative or above 1 (E2.1). Use logistic models if you need probabilities (§3).</li>
+  <li><span class="wrong-l">Wrong:</span> "Least squares and logistic regression give the same boundary." <span class="fix-l">Fix:</span> They use different losses. They can agree on easy data and differ sharply with far points (E3.2).</li>
+</ul>
+
+<h2 id="lower" data-toc="Lower priority">Lower priority</h2>
+<p class="sec-src">Worth a read if time allows, but not needed for the tagged topics above.</p>
+<ul class="lower">
+  <li>Scores at the centre, \(f_k(\bar x) = n_k/n\) (<a href="07-ls-classification.html#s2">§2</a>: Theorem 2.3, <a href="07-ls-classification.html#P2-3">P2.3</a>).</li>
+  <li>Shifting the data (<a href="07-ls-classification.html#s1">§1</a>: Theorem 1.4, <a href="07-ls-classification.html#P1-4">P1.4</a>).</li>
+  <li>Same decisions with \(\pm1\) targets (<a href="07-ls-classification.html#s2">§2</a>: Theorem 2.5, <a href="07-ls-classification.html#P2-2">P2.2</a>).</li>
+  <li>Separable data and the SVM strip (<a href="07-ls-classification.html#s3">§3</a>: Theorems 3.3–3.4, <a href="07-ls-classification.html#P3-2">P3.2</a>–<a href="07-ls-classification.html#P3-3">P3.3</a>).</li>
+</ul>
+
+<nav class="pager" id="pager" aria-label="Summaries"></nav>
+</main>
+</div>
+</body>
+</html>

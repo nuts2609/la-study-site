@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 03 · Exam summary — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body class="summary-page" data-root="../" data-module="03" data-page="summary">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main class="summary">
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 03 · Exam summary</p>
+<h1>Basis &amp; Dimension: exam summary</h1>
+<p class="lead">Almost all of this module is exam-relevant. Four proofs carry it: the key lemma, the counting theorems, Grassmann and the direct-sum test.</p>
+
+<div class="callout note summary-key">
+  <p><strong>How to use this page.</strong> Revise the topics tagged <span class="tag-exam">Exam-relevant</span> first. Each box is copied from the module with its <strong>In plain words</strong> line. Say each proof aloud from its outline, then check it against the full guided proof it links to. Lower-priority topics come last.</p>
+  <p class="sum-back">Full module: <a href="03-basis-dimension.html">Module 03 · Basis &amp; Dimension</a>.</p>
+</div>
+
+<!-- ===== s1 -->
+<h2 id="s1" data-toc="1 · Span &amp; independence">1 · Span and linear independence <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="03-basis-dimension.html#s1">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (linear combination, span).</span> A <em>linear combination</em> of \(v_1, \dots, v_k\in V\) is a vector \(c_1v_1 + \dots + c_kv_k\) with numbers \(c_i\). The <em>span</em> \(\operatorname{span}\{v_1, \dots, v_k\}\) is the set of all such combinations. The list <em>spans</em> \(V\) when its span is all of \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the span is everything you can build from the list by scaling and adding.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (independent, dependent).</span> The list \(v_1, \dots, v_k\) is <em>linearly independent</em> if \(c_1v_1 + \dots + c_kv_k = 0\) forces \(c_1 = \dots = c_k = 0\). Otherwise it is <em>linearly dependent</em>, and a combination with some \(c_i\ne0\) that gives 0 is called a <em>dependence relation</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> independent means the only way to build zero is the boring way, with every coefficient zero.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.3 (the matrix test).</span> Put \(v_1, \dots, v_k\in\mathbb R^n\) as the columns of a matrix \(A\).</p>
+  <ol>
+    <li>The list is independent ⟺ \(\mathcal N(A) = \{0\}\) ⟺ every column of the echelon form has a pivot.</li>
+    <li>A vector \(b\) lies in the span ⟺ the system \(Ax = b\) has a solution. The solution \(x\) holds the coefficients.</li>
+    <li>Each nonzero null vector \(x\) of \(A\) is a dependence relation: \(x_1v_1 + \dots + x_kv_k = 0\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> both questions turn into row reduction. A column without a pivot means a redundant vector. A system with a solution means "reachable".</p>
+</div>
+
+<!-- ===== s2 -->
+<h2 id="s2" data-toc="2 · Basis &amp; counting theorems">2 · Basis, dimension and the counting theorems <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="03-basis-dimension.html#s2">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (basis).</span> A <em>basis</em> of \(V\) is a list of vectors in \(V\) that is linearly independent and spans \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a basis reaches every vector in \(V\), and nothing in it is redundant.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (key lemma).</span> If \(w_1, \dots, w_m\) span \(V\), then every linearly independent list in \(V\) has at most \(m\) vectors.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> you can never have more independent vectors than it takes to span.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.4 (the counting theorems).</span> Let \(\dim V = n\).</p>
+  <ol>
+    <li>Any list of more than \(n\) vectors in \(V\) is linearly dependent.</li>
+    <li>No list of fewer than \(n\) vectors spans \(V\).</li>
+    <li>A list of exactly \(n\) vectors is a basis as soon as it is independent, and also as soon as it spans.</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> too many vectors means some repetition. Too few means something is out of reach. With exactly \(n\) vectors, you only have to check one of the two basis conditions.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.5 (extend and trim).</span> In a finite-dimensional \(V\), every independent list can be extended to a basis, and every spanning list can be trimmed to a basis.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> if you have too little, keep adding vectors from outside the span. If you have too much, keep removing redundant ones.</p>
+</div>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="03-basis-dimension.html#P2-1">P2.1</a> Key lemma
+    <ul><li>Recipes in an \(m\times k\) matrix.</li><li>\(k &gt; m\): nonzero null vector.</li><li>Regroup: dependence relation, contradiction.</li></ul></li>
+  <li data-src="drill"><a href="03-basis-dimension.html#P2-2">P2.2</a> Same size of bases; too many, too few
+    <ul><li>Two bases: each at most the other.</li><li>More than \(n\): a basis spans with \(n\).</li><li>Fewer than \(n\): the basis would be too long.</li></ul></li>
+  <li data-src="drill"><a href="03-basis-dimension.html#P2-3">P2.3</a> \(n\) vectors: one check is enough
+    <ul><li>Independent but not spanning: add one, \(n + 1\) independent.</li><li>Spanning but dependent: remove one, \(n - 1\) spanning.</li></ul></li>
+</ul>
+
+<!-- ===== s3 -->
+<h2 id="s3" data-toc="3 · Finding a basis">3 · Finding a basis and the dimension <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="03-basis-dimension.html#s3">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (basis of a column space).</span> Row reduce \(A\) to echelon form. The columns of the <em>original</em> \(A\) in the pivot positions form a basis of \(\mathcal C(A)\). So \(\dim\mathcal C(A)\) is the number of pivots, called the <em>rank</em>.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to trim a list to a basis, row reduce and keep the original vectors that sit above a pivot.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (basis of a null space).</span> Solve \(Ax = 0\) by row reduction. For each free variable, set it to 1 and the other free variables to 0. The resulting <em>special solutions</em> form a basis of \(\mathcal N(A)\). So \(\dim\mathcal N(A) = n - \operatorname{rank}A\) for \(A\) with \(n\) columns.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a subspace given by equations has one basis vector for each free choice you can make.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (coordinates).</span> Let \(b_1, \dots, b_n\) be a basis of \(V\). Every \(v\in V\) is \(c_1b_1 + \dots + c_nb_n\) for exactly one list \((c_1, \dots, c_n)\), its <em>coordinates</em>. Taking coordinates is linear, and a list in \(V\) is independent (or spanning) exactly when its coordinate vectors are, in \(\mathbb R^n\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> once you pick a basis, every vector becomes a column of numbers. Questions about polynomials or matrices then become questions about ordinary vectors.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Basis of a span.</strong> Put the vectors in a matrix as columns and row reduce. Keep the <em>original</em> vectors above the pivots (Theorem 3.1).</li>
+  <li><strong>Basis of a subspace given by conditions.</strong> Write the conditions as linear equations. For polynomials or matrices, use coordinates first (Theorem 3.3). Then take the special solutions (Theorem 3.2).</li>
+  <li><strong>Dimension</strong> = unknowns − pivots. Answer with actual vectors, not with the conditions.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="03-basis-dimension.html#P3-1">P3.1</a> Pivot columns
+    <ul><li>Row operations keep relations among columns.</li><li>Read relations in reduced form.</li><li>Carry back to \(A\).</li></ul></li>
+  <li data-src="drill"><a href="03-basis-dimension.html#P3-2">P3.2</a> Special solutions
+    <ul><li>Weight by free values: spanning.</li><li>Own free slot: independent.</li></ul></li>
+</ul>
+
+<!-- ===== s4 -->
+<h2 id="s4" data-toc="4 · Sums, intersections, unions">4 · Sums, intersections and unions <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="03-basis-dimension.html#s4">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.1 (sum and intersection).</span> For subspaces \(U, W\) of \(V\):
+  $$ U + W = \{u + w : u\in U,\ w\in W\},\qquad U\cap W = \{v : v\in U \text{ and } v\in W\}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the sum collects every "one from each" total. The intersection collects what the two share.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (sum and intersection are subspaces).</span> \(U\cap W\) and \(U + W\) are subspaces of \(V\). \(U + W\) is the smallest subspace containing both \(U\) and \(W\). If \(U = \operatorname{span}S\) and \(W = \operatorname{span}T\), then \(U + W = \operatorname{span}(S\cup T)\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> combining subspaces by "sharing" or by "adding" gives a subspace again. A spanning list of the sum is the two spanning lists put together.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.2 (the union).</span> \(U\cup W\) is a subspace exactly when \(U\subseteq W\) or \(W\subseteq U\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> two subspaces glued together only form a subspace when one already contains the other.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>\(U + W\).</strong> Put both spanning lists together as columns and trim with pivot columns (Theorem 4.1 and Theorem 3.1).</li>
+  <li><strong>\(U\cap W\), both given by spanning lists.</strong> A vector is in both when \(\sum a_iu_i = \sum b_jw_j\). Find the null space of \([u_1 \cdots u_k\ \ {-w_1} \cdots {-w_m}]\). Each null vector gives a shared vector \(\sum a_iu_i\).</li>
+  <li><strong>\(U\cap W\), one given by equations.</strong> Write a general vector of the span with unknown coefficients, substitute it into the equations, and solve.</li>
+  <li>Check the four dimensions with the Grassmann formula (§5).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="03-basis-dimension.html#P4-1">P4.1</a> Sum and intersection are subspaces
+    <ul><li>Shared stays shared.</li><li>Regroup \(U\)-parts and \(W\)-parts.</li><li>Smallest subspace holding both.</li></ul></li>
+  <li data-src="drill"><a href="03-basis-dimension.html#P4-2">P4.2</a> The union
+    <ul><li>\(u\) only in \(U\), \(w\) only in \(W\).</li><li>\(u + w\) in either forces a contradiction.</li></ul></li>
+</ul>
+
+<!-- ===== s5 -->
+<h2 id="s5" data-toc="5 · Grassmann formula">5 · The dimension formula for sums (Grassmann) <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="03-basis-dimension.html#s5">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 5.1 (Grassmann formula).</span> For finite-dimensional subspaces \(U, W\) of \(V\):
+  $$ \dim(U + W) = \dim U + \dim W - \dim(U\cap W). $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the sum's dimension is the two dimensions added, minus the shared part that was counted twice.</p>
+</div>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="03-basis-dimension.html#P5-1">P5.1</a> Grassmann
+    <ul><li>Basis of the overlap; extend into \(U\) and \(W\).</li><li>Combined list spans.</li><li>Independence via a shared vector.</li><li>Count.</li></ul></li>
+</ul>
+
+<!-- ===== s6 -->
+<h2 id="s6" data-toc="6 · Direct sums">6 · Direct sums <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="03-basis-dimension.html#s6">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 6.1 (direct sum).</span> \(V\) is the <em>direct sum</em> of subspaces \(U\) and \(W\), written \(V = U\oplus W\), if every \(v\in V\) can be written as \(v = u + w\) with \(u\in U\), \(w\in W\), in exactly one way.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> every vector splits into a \(U\)-piece and a \(W\)-piece, and there is only one way to do it.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.1 (the direct-sum test).</span> \(V = U\oplus W\) if and only if \(V = U + W\) and \(U\cap W = \{0\}\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to check a direct sum, check two things. Together the subspaces reach everything, and they share only the zero vector.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 6.2 (finite-dimensional versions).</span> If \(\dim V = n\), these are equivalent:</p>
+  <ol>
+    <li>\(V = U\oplus W\);</li>
+    <li>\(U\cap W = \{0\}\) and \(\dim U + \dim W = n\);</li>
+    <li>a basis of \(U\) followed by a basis of \(W\) is a basis of \(V\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> in finite dimensions you can swap "they reach everything" for a dimension count. Or you can glue the two bases together and check that you get a basis.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Is \(V = U\oplus W\)?</strong> Check both conditions of Theorem 6.1, or glue the two bases and test for a basis of \(V\) (Theorem 6.2). A non-example needs one failure: a nonzero shared vector, or a vector the sum cannot reach.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="03-basis-dimension.html#P6-1">P6.1</a> Direct-sum test
+    <ul><li>⇒: \(z = z + 0 = 0 + z\).</li><li>⇐: \(u - u' = w' - w\) is shared, so zero.</li></ul></li>
+  <li data-src="drill"><a href="03-basis-dimension.html#P6-2">P6.2</a> Finite-dimensional versions
+    <ul><li>(1) ⇒ (2) by Grassmann.</li><li>(2) ⇒ (3): \(n\) spanning vectors.</li><li>(3) ⇒ (1): span plus zero overlap.</li></ul></li>
+</ul>
+
+<h2 id="mistakes" data-toc="Common mistakes">Most common mistakes</h2>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> In the proof, taking a basis of \(U\) and a basis of \(W\) separately and joining them. <span class="fix-l">Fix:</span> The joined list may repeat the overlap and be dependent. Start from a basis of \(U\cap W\).</li>
+  <li><span class="wrong-l">Wrong:</span> Checking only \(U\cap W = \{0\}\). <span class="fix-l">Fix:</span> Two lines in \(\mathbb R^3\) share only 0 but don't fill \(\mathbb R^3\). Also check \(U + W = V\), or the dimension count.</li>
+  <li><span class="wrong-l">Wrong:</span> Taking the intersection of the spanning lists as a basis of \(U\cap W\). <span class="fix-l">Fix:</span> Shared vectors are usually combinations, not listed vectors. Solve for them (E4.3: \(w_1 = u_1 + u_2\)).</li>
+  <li><span class="wrong-l">Wrong:</span> Using the pivot columns of the echelon form as a basis of \(\mathcal C(A)\). <span class="fix-l">Fix:</span> Use the original columns in those positions (Theorem 3.1).</li>
+</ul>
+
+<h2 id="lower" data-toc="Lower priority">Lower priority</h2>
+<p class="sec-src">Worth a read if time allows, but not needed for the tagged topics above.</p>
+<ul class="lower">
+  <li>The span is the smallest subspace holding the list, and the dependence lemma (<a href="03-basis-dimension.html#s1">§1</a>: Theorems 1.1–1.2, proofs <a href="03-basis-dimension.html#P1-1">P1.1</a>–<a href="03-basis-dimension.html#P1-2">P1.2</a>). Both are used inside the proofs above.</li>
+  <li>Forced overlap: \(\dim(U\cap W)\ge\dim U + \dim W - n\) (<a href="03-basis-dimension.html#s5">§5</a>: Corollary 5.2, proof <a href="03-basis-dimension.html#P5-2">P5.2</a>).</li>
+</ul>
+
+<nav class="pager" id="pager" aria-label="Summaries"></nav>
+</main>
+</div>
+</body>
+</html>

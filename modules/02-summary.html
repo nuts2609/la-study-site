@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 02 · Exam summary — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body class="summary-page" data-root="../" data-module="02" data-page="summary">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main class="summary">
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 02 · Exam summary</p>
+<h1>Vector Spaces &amp; Subspaces: exam summary</h1>
+<p class="lead">Two skills carry this module. First, prove that a set is a subspace with the subspace test. Second, disprove it with one concrete counterexample. Both work the same way in \(\mathbb R^n\), in polynomial spaces, in matrix spaces and in function spaces.</p>
+
+<div class="callout note summary-key">
+  <p><strong>How to use this page.</strong> Revise the topics tagged <span class="tag-exam">Exam-relevant</span> first. Each box is copied from the module with its <strong>In plain words</strong> line. Say each proof aloud from its outline, then check it against the full guided proof it links to. Lower-priority topics come last.</p>
+  <p class="sum-back">Full module: <a href="02-vector-spaces.html">Module 02 · Vector Spaces &amp; Subspaces</a>.</p>
+</div>
+
+<!-- ===== s1 -->
+<h2 id="s1" data-toc="1 · Vector spaces">1 · Vector spaces and the axioms <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src">Needed so you know what adding and scaling mean in spaces of polynomials, matrices and functions. <a href="02-vector-spaces.html#s1">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (vector space).</span> A <em>vector space</em> is a set \(V\) with an addition \(u + v\) and a scalar multiplication \(cv\) (for real \(c\)), both giving results in \(V\), such that for all \(u, v, w\in V\) and all scalars \(c, d\):</p>
+  <ol>
+    <li>\(u + v = v + u\) and \((u + v) + w = u + (v + w)\);</li>
+    <li>there is a <em>zero vector</em> \(0\in V\) with \(v + 0 = v\) for every \(v\);</li>
+    <li>every \(v\) has a <em>negative</em> \(-v\in V\) with \(v + (-v) = 0\);</li>
+    <li>\(c(u + v) = cu + cv\) and \((c + d)v = cv + dv\);</li>
+    <li>\(c(dv) = (cd)v\) and \(1v = v\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> you can add and scale without leaving the set, and the usual algebra rules hold. There is a "nothing" vector, and every vector can be undone.</p>
+</div>
+
+<!-- ===== s2 -->
+<h2 id="s2" data-toc="2 · The subspace test">2 · Subspaces and the subspace test <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="02-vector-spaces.html#s2">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (subspace).</span> A <em>subspace</em> of a vector space \(V\) is a subset \(W\subseteq V\) that is itself a vector space, using the same addition and scalar multiplication as \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a subspace is a part of \(V\) that works as a vector space on its own, with the same operations.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (the subspace test).</span> A subset \(W\subseteq V\) is a subspace exactly when:</p>
+  <ol>
+    <li>\(0\in W\);</li>
+    <li>\(u, w\in W\Rightarrow u + w\in W\) (closed under addition);</li>
+    <li>\(w\in W\) and \(c\) a scalar \(\Rightarrow cw\in W\) (closed under scaling).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> three checks are enough. Zero is in the set, and adding or scaling never takes you out of it.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.2 (one-line version).</span> \(W\) is a subspace exactly when \(W\) is nonempty and \(u + cw\in W\) for all \(u, w\in W\) and every scalar \(c\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> you can check adding and scaling in one go, as long as the set has at least one vector.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.3 (zero sets of linear maps).</span> A map \(T : V\to X\) between vector spaces is <em>linear</em> if \(T(u + cw) = T(u) + cT(w)\). For a linear \(T\), the set \(\{v\in V : T(v) = 0\}\) is a subspace of \(V\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> any set described by "a linear expression equals zero" is a subspace. That covers homogeneous equations, conditions like \(p(3) = 0\), and matrix conditions like \(Ax_0 = 0\).</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Proving "subspace".</strong> If the set is "a linear expression equals 0", name the linear map \(T\) and quote Theorem 2.3. You are done.</li>
+  <li>Otherwise check \(0\in W\) first. Then take <em>general</em> members \(u, w\in W\) and a general scalar \(c\), and show \(u + cw\in W\) (Theorem 2.2).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="02-vector-spaces.html#P2-1">P2.1</a> Subspace test
+    <ul><li>Rules inherited.</li><li>Closure; zero; \(-w = (-1)w\).</li></ul></li>
+  <li data-src="drill"><a href="02-vector-spaces.html#P2-2">P2.2</a> One-line test
+    <ul><li>\(c = -1\), \(u = w\): zero.</li><li>\(c = 1\): sums. \(u = 0\): multiples.</li></ul></li>
+  <li data-src="drill"><a href="02-vector-spaces.html#P2-3">P2.3</a> Zero sets of linear maps
+    <ul><li>\(T(0) = 0\).</li><li>\(T(u + cw) = 0\).</li></ul></li>
+</ul>
+
+<!-- ===== s3 -->
+<h2 id="s3" data-toc="3 · How sets fail">3 · How a set fails to be a subspace <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="02-vector-spaces.html#s3">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (quick failure tests).</span> If \(W\) is a subspace of \(V\), then:</p>
+  <ol>
+    <li>\(0\in W\);</li>
+    <li>\(w\in W\Rightarrow -w\in W\);</li>
+    <li>if \(w\in W\) and \(u\notin W\), then \(u + w\notin W\).</li>
+  </ol>
+  <p>So a set that misses 0, or contains some \(w\) but not \(-w\), is not a subspace.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a subspace always holds the origin and is symmetric through it. Adding one of its vectors to an outsider never brings the outsider in.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.2 (shifted sets).</span> Let \(T\) be linear. The set \(\{v : T(v) = b\}\) is a subspace exactly when \(b = 0\). In particular, the solutions of \(Ax = b\) form a subspace exactly when \(b = 0\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> "a linear expression equals a nonzero number" always describes a shifted copy of a subspace, never a subspace itself.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (subspaces of the plane).</span> The only subspaces of \(\mathbb R^2\) are \(\{0\}\), the lines through the origin, and \(\mathbb R^2\) itself.</p>
+  <p class="plain"><span class="lbl">In plain words:</span> in the plane, any other shape (a curve, a region, two lines, a shifted line) fails the test.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Disproving "subspace".</strong> Test 0 first. "A linear expression equals a nonzero number" fails right here (Theorem 3.2).</li>
+  <li>If 0 is in the set, try scaling by \(c = -1\) or \(c = \tfrac12\) (one-sided or bounded sets). Or add two members from different pieces (glued sets).</li>
+  <li>Write the counterexample in full. Name the vectors and the scalar, show they are members, and show the result breaks the defining condition.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="02-vector-spaces.html#P3-1">P3.1</a> Quick failure tests
+    <ul><li>\(-w = (-1)w\).</li><li>\(u = (u + w) - w\) would be inside.</li></ul></li>
+  <li data-src="drill"><a href="02-vector-spaces.html#P3-2">P3.2</a> Shifted sets
+    <ul><li>\(b = 0\): zero set.</li><li>Subspace ⇒ \(T(0) = b\), but \(T(0) = 0\).</li></ul></li>
+  <li data-src="drill"><a href="02-vector-spaces.html#P3-3">P3.3</a> Subspaces of the plane
+    <ul><li>Dimension 0, 1 or 2.</li><li>Origin, line through 0, whole plane.</li></ul></li>
+</ul>
+
+<h2 id="mistakes" data-toc="Common mistakes">Most common mistakes</h2>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> Checking closure with two specific vectors and concluding "subspace". <span class="fix-l">Fix:</span> Closure must be shown for <em>all</em> members and scalars. Use general \(u, w, c\), or Theorem 2.3.</li>
+  <li><span class="wrong-l">Wrong:</span> "It contains 0, so it is a subspace." <span class="fix-l">Fix:</span> Containing 0 is necessary, not sufficient. Glued, one-sided and bounded sets all contain 0.</li>
+  <li><span class="wrong-l">Wrong:</span> Giving a "counterexample" whose vectors are not in the set. <span class="fix-l">Fix:</span> Check that your starting vectors are members. Only then show that the result is not.</li>
+  <li><span class="wrong-l">Wrong:</span> Saying "not closed" without a specific example. <span class="fix-l">Fix:</span> Name the vectors (and scalar), and show the result breaks the defining condition.</li>
+  <li><span class="wrong-l">Wrong:</span> Testing scaling only with positive numbers. <span class="fix-l">Fix:</span> Scalars include negatives and fractions. Many failures appear only at \(c = -1\) or \(c = \tfrac12\) (§3).</li>
+</ul>
+
+<h2 id="lower" data-toc="Lower priority">Lower priority</h2>
+<p class="sec-src">Worth a read if time allows, but not needed for the tagged topics above.</p>
+<ul class="lower">
+  <li>Uniqueness of the zero vector and of negatives, and the facts \(0v = 0\), \((-1)v = -v\) and "\(cv = 0\Rightarrow c = 0\) or \(v = 0\)" (<a href="02-vector-spaces.html#s1">§1</a>: Theorems 1.1–1.2, proofs <a href="02-vector-spaces.html#P1-1">P1.1</a>–<a href="02-vector-spaces.html#P1-3">P1.3</a>).</li>
+  <li>Checking every axiom for an unusual addition, where the zero vector is not the origin (<a href="02-vector-spaces.html#s1">§1</a>: E1.1–E1.3).</li>
+</ul>
+
+<nav class="pager" id="pager" aria-label="Summaries"></nav>
+</main>
+</div>
+</body>
+</html>

@@ -1,6 +1,7 @@
 /* Shared navigation: header, in-page section TOC, prev/next pager.
    Single source of truth for the module list. Works from file:// (no fetch).
-   Pages set <body data-root="../" data-module="06"> (index uses data-root="./"). */
+   Pages set <body data-root="../" data-module="06"> (index uses data-root="./").
+   Exam-summary pages (modules/NN-summary.html) also set data-page="summary". */
 (function () {
   "use strict";
 
@@ -29,6 +30,7 @@
     var body = document.body;
     var root = body.getAttribute("data-root") || "./";
     var cur = body.getAttribute("data-module");
+    var isSummary = body.getAttribute("data-page") === "summary";
     var idx = -1;
     for (var i = 0; i < MODULES.length; i++) if (MODULES[i].n === cur) idx = i;
 
@@ -38,8 +40,9 @@
     inner.appendChild(el("a", { class: "brand", href: root + "index.html" }, "Linear Algebra Study"));
     if (idx >= 0) {
       // "Module NN · title"; the title part is hidden on narrow screens (style.css)
-      var crumb = el("span", { class: "crumb", title: "Module " + MODULES[idx].n + " · " + MODULES[idx].title }, "Module " + MODULES[idx].n);
-      crumb.appendChild(el("span", { class: "crumb-title" }, " · " + MODULES[idx].title));
+      var label = isSummary ? "Exam summary" : MODULES[idx].title;
+      var crumb = el("span", { class: "crumb", title: "Module " + MODULES[idx].n + " · " + label }, "Module " + MODULES[idx].n);
+      crumb.appendChild(el("span", { class: "crumb-title" }, " · " + label));
       inner.appendChild(crumb);
     }
     inner.appendChild(el("span", { class: "spacer" }));
@@ -86,12 +89,13 @@
       }
     }
 
-    // ---- prev / next
+    // ---- prev / next (summary pages step through the summaries)
     var pager = document.getElementById("pager");
     if (pager && idx >= 0) {
       function side(j, label) {
         if (j < 0 || j >= MODULES.length) return el("span");
         var m = MODULES[j];
+        if (isSummary) return el("a", { href: root + "modules/" + m.n + "-summary.html" }, label + " Module " + m.n + " summary");
         var text = label + " Module " + m.n + ": " + m.title;
         if (m.ready) return el("a", { href: root + "modules/" + m.slug + ".html" }, text);
         return el("span", { class: "dis" }, text + " (coming soon)");
@@ -122,13 +126,19 @@
     var list = document.getElementById("module-list");
     if (list) {
       MODULES.forEach(function (m) {
-        var card = el(m.ready ? "a" : "div", m.ready ? { class: "card", href: "modules/" + m.slug + ".html" } : { class: "card soon" });
-        card.appendChild(el("div", { class: "num" }, "Module " + m.n));
-        card.appendChild(el("div", { class: "ttl" }, m.title));
-        card.appendChild(el("p", { class: "desc" }, m.desc));
+        // The card holds two links (module, exam summary), so it is a div, not one big link.
+        var card = el("div", { class: "card" + (m.ready ? "" : " soon") });
+        var main = el(m.ready ? "a" : "div", m.ready ? { class: "card-main", href: "modules/" + m.slug + ".html" } : { class: "card-main" });
+        main.appendChild(el("div", { class: "num" }, "Module " + m.n));
+        main.appendChild(el("div", { class: "ttl" }, m.title));
+        main.appendChild(el("p", { class: "desc" }, m.desc));
+        card.appendChild(main);
         var p = m.ready ? progress(m.n) : null;
         var status = !m.ready ? { text: "Coming soon", cls: "" } : p || { text: "Not started", cls: "" };
-        card.appendChild(el("div", { class: "status" + status.cls }, status.text));
+        var foot = el("div", { class: "card-foot" });
+        foot.appendChild(el("div", { class: "status" + status.cls }, status.text));
+        if (m.ready) foot.appendChild(el("a", { class: "card-sum", href: "modules/" + m.n + "-summary.html" }, "Exam summary →"));
+        card.appendChild(foot);
         list.appendChild(card);
       });
     }

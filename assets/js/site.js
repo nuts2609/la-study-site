@@ -1,5 +1,6 @@
-/* Site-wide behaviour: saved progress (localStorage helper), KaTeX rendering, and the
-   scroll aids (reading-progress bar on module pages, back-to-top button).
+/* Site-wide behaviour: saved progress (localStorage helper), KaTeX rendering, the
+   scroll aids (reading-progress bar on module pages, back-to-top button), and fitting
+   wide formulas into the print columns of the exam-summary pages.
    Loaded after nav.js / quiz.js / proof.js so math renders inside the DOM they build.
    All scripts are deferred, so window.LAStore below exists before any DOMContentLoaded
    handler runs, even though this file is loaded last. */
@@ -95,6 +96,29 @@
     window.addEventListener("load", request);   // page height changes once KaTeX/fonts settle
     update();
   }
+
+  /* ---- exam-summary pages print in two narrow columns: shrink any display formula
+     that is wider than its column so it never spills into the next one. ---- */
+  function fitDisplays() {
+    document.querySelectorAll(".summary-page .katex-display").forEach(function (d) {
+      var k = d.querySelector(".katex");
+      if (!k) return;
+      k.style.zoom = "";
+      var avail = d.clientWidth, need = k.scrollWidth;
+      if (avail > 0 && need > avail + 1) k.style.zoom = String(Math.max(0.6, (avail - 2) / need));
+    });
+  }
+  function unfitDisplays() {
+    document.querySelectorAll(".summary-page .katex-display .katex").forEach(function (k) { k.style.zoom = ""; });
+  }
+  // measure once the print layout applies (the print media query flips after "beforeprint")
+  if (window.matchMedia) {
+    var printMQ = window.matchMedia("print");
+    var onPrint = function (e) { if (e.matches) fitDisplays(); else unfitDisplays(); };
+    if (printMQ.addEventListener) printMQ.addEventListener("change", onPrint);
+    else if (printMQ.addListener) printMQ.addListener(onPrint);
+  }
+  window.addEventListener("afterprint", unfitDisplays);
 
   document.addEventListener("DOMContentLoaded", renderMath);
   document.addEventListener("DOMContentLoaded", scrollAids);

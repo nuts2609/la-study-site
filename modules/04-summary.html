@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module 04 · Exam summary — Linear Algebra Study</title>
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="../assets/js/nav.js"></script>
+<script defer src="../assets/js/site.js"></script>
+</head>
+<body class="summary-page" data-root="../" data-module="04" data-page="summary">
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main class="summary">
+<noscript><p class="callout warn">JavaScript is off: math shows as raw LaTeX. <a href="../index.html">Back to all modules</a>.</p></noscript>
+
+<p class="module-kicker">Module 04 · Exam summary</p>
+<h1>Linear Maps &amp; Determinants: exam summary</h1>
+<p class="lead">Three skills carry this module: kernel and range through a matrix, determinants as an invertibility test, and recurrences for tridiagonal families.</p>
+
+<div class="callout note summary-key">
+  <p><strong>How to use this page.</strong> Revise the topics tagged <span class="tag-exam">Exam-relevant</span> first. Each box is copied from the module with its <strong>In plain words</strong> line. Say each proof aloud from its outline, then check it against the full guided proof it links to. Lower-priority topics come last.</p>
+  <p class="sum-back">Full module: <a href="04-linear-maps-determinants.html">Module 04 · Linear Maps &amp; Determinants</a>.</p>
+</div>
+
+<!-- ===== s1 -->
+<h2 id="s1" data-toc="1 · Linear maps & matrices">1 · Linear maps and their matrices <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="04-linear-maps-determinants.html#s1">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.1 (linear map).</span> Let \(V\) and \(W\) be vector spaces. A map \(T : V\to W\) is <em>linear</em> if, for all \(u, v\in V\) and every scalar \(c\),
+  $$ T(u + v) = T(u) + T(v),\qquad T(cu) = c\,T(u). $$
+  Both rules together are the same as the one-line test \(T(au + bv) = a\,T(u) + b\,T(v)\) for all \(u, v\) and scalars \(a, b\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a linear map respects adding and scaling. You can add or scale before applying it, or after, and you get the same answer.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 1.1 (basic facts).</span> Let \(T : V\to W\) be linear.</p>
+  <ol>
+    <li>\(T(0) = 0\).</li>
+    <li>If \(v_1,\dots,v_n\) is a basis of \(V\), then \(T(c_1v_1 + \dots + c_nv_n) = c_1T(v_1) + \dots + c_nT(v_n)\). So \(T\) is fixed by the \(n\) values \(T(v_j)\). Conversely, any choice of values \(w_1,\dots,w_n\in W\) gives exactly one linear map with \(T(v_j) = w_j\).</li>
+    <li>Sums, scalar multiples and compositions of linear maps are linear.</li>
+    <li>These building blocks are linear: \(p\mapsto p'\) and \(p\mapsto p''\); multiplying by a fixed function, \(p\mapsto q\,p\); evaluating at a fixed point, \(p\mapsto p(a)\); integrating, \(p\mapsto\int_a^bp\); and \(x\mapsto Ax\) for a fixed matrix \(A\).</li>
+  </ol>
+  <p class="plain"><span class="lbl">In plain words:</span> a linear map always sends zero to zero. To know a linear map, you only need to know what it does to a basis. Anything built by adding, scaling and chaining linear pieces is linear too.</p>
+</div>
+<div class="callout def">
+  <p><span class="ttl">Definition 1.2 (matrix of a linear map).</span> Let \(\mathcal B = (v_1,\dots,v_n)\) be a basis of \(V\) and \(\mathcal C\) a basis of \(W\) with \(m\) vectors. Write \([w]_{\mathcal C}\) for the coordinates of \(w\) in \(\mathcal C\). The <em>matrix of \(T\)</em> is the \(m\times n\) matrix \(M\) whose \(j\)-th column is \([T(v_j)]_{\mathcal C}\).</p>
+  <p><span class="ttl">Theorem 1.2.</span> For every \(v\in V\): \([T(v)]_{\mathcal C} = M\,[v]_{\mathcal B}\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> column \(j\) records where the \(j\)-th basis vector goes, written as coordinates. After that, applying \(T\) is the same as multiplying the coordinates by \(M\).</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Linear or not?</strong> Quick reject first: if \(T(0)\ne0\), it is not linear. Otherwise check \(T(au + bv) = a\,T(u) + b\,T(v)\) for <em>general</em> \(u, v, a, b\). To disprove, give one concrete failing case.</li>
+  <li><strong>Matrix of \(T\).</strong> The images of the input basis vectors, in output coordinates, go in as <em>columns</em>. Keep one coefficient order.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P1-1">P1.1</a> A linear map sends 0 to 0
+    <ul><li>\(0 = 0\cdot v\).</li><li>\(T(0\cdot v) = 0\cdot T(v) = 0\).</li><li>So \(T(0)\ne0\) rules out linearity.</li></ul></li>
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P1-2">P1.2</a> Differential operators with polynomial coefficients are linear
+    <ul><li>Derivatives respect sums and multiples.</li><li>So does multiplying by a fixed polynomial.</li><li>Degree count: \(k + (d - k) = d\).</li></ul></li>
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P1-3">P1.3</a> Coordinates of \(T(v)\) = matrix × coordinates of \(v\)
+    <ul><li>Expand \(v\) in the basis.</li><li>Linearity: same combination of the \(T(v_j)\).</li><li>A combination of columns is a matrix–vector product.</li></ul></li>
+</ul>
+
+<!-- ===== s2 -->
+<h2 id="s2" data-toc="2 · Kernel, range, rank–nullity">2 · Kernel, range and the rank–nullity theorem <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="04-linear-maps-determinants.html#s2">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 2.1 (kernel and range).</span> For a linear map \(T : V\to W\),
+  $$ \ker T = \{v\in V : T(v) = 0\},\qquad \operatorname{range}T = \{T(v) : v\in V\}. $$
+  The <em>nullity</em> of \(T\) is \(\dim\ker T\). The <em>rank</em> of \(T\) is \(\dim\operatorname{range}T\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the kernel is every input the map crushes to zero. The range is every output the map can actually produce.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.1 (both are subspaces).</span> \(\ker T\) is a subspace of \(V\), and \(\operatorname{range}T\) is a subspace of \(W\). If \(v_1,\dots,v_n\) span \(V\), then \(T(v_1),\dots,T(v_n)\) span \(\operatorname{range}T\).</p>
+  <p><span class="ttl">Theorem 2.2 (one-to-one test).</span> \(T\) is one-to-one (different inputs give different outputs) if and only if \(\ker T = \{0\}\).</p>
+  <p><span class="ttl">Theorem 2.3 (rank–nullity).</span> If \(V\) is finite-dimensional, then
+  $$ \dim V = \dim\ker T + \dim\operatorname{range}T. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the kernel and the range are both "flat" sets through zero. The images of a basis are enough to describe the range. A map loses information exactly when it crushes some nonzero input. And input dimensions are never created or lost: each one is either crushed or kept.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 2.4 (computing with the matrix).</span> Let \(M\) be the matrix of \(T\) in bases \(\mathcal B\) and \(\mathcal C\). Then \(v\in\ker T\) exactly when \([v]_{\mathcal B}\in\mathcal N(M)\). Also \(\operatorname{rank}T = \operatorname{rank}M\). If columns \(j_1,\dots,j_r\) are the pivot columns of \(M\), then \(T(v_{j_1}),\dots,T(v_{j_r})\) is a basis of \(\operatorname{range}T\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> to find a kernel, solve \(Mc = 0\) and turn each solution back into a polynomial (or matrix). To find a range, keep the images of the basis vectors that sit in pivot columns.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Kernel:</strong> build the matrix \(M\) of \(T\) and find \(\mathcal N(M)\). Turn each special solution back into an object of \(V\) (a polynomial, a matrix).</li>
+  <li><strong>Range:</strong> note the pivot <em>positions</em>. The images \(T(v_j)\) of those input basis vectors form a basis of the range (Theorem 2.4).</li>
+  <li><strong>Check</strong> with rank–nullity: \(\dim V\) = nullity + rank, using the <em>input</em> space.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P2-1">P2.1</a> The kernel is a subspace
+    <ul><li>\(T(0) = 0\).</li><li>Sums and multiples of crushed vectors are crushed.</li></ul></li>
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P2-3">P2.3</a> Rank–nullity
+    <ul><li>Kernel basis, extended to a basis of \(V\).</li><li>Images of the extra vectors span the range and are independent.</li><li>Count them.</li></ul></li>
+</ul>
+
+<!-- ===== s3 -->
+<h2 id="s3" data-toc="3 · Determinants">3 · Determinants and invertibility <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="04-linear-maps-determinants.html#s3">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 3.1 (determinant by cofactor expansion).</span> For a \(1\times1\) matrix, \(\det[a] = a\). For an \(n\times n\) matrix \(A\), let \(A_{ij}\) be the <em>minor</em>: the matrix left after deleting row \(i\) and column \(j\). The <em>cofactor</em> is \(C_{ij} = (-1)^{i+j}\det A_{ij}\). Then
+  $$ \det A = a_{11}C_{11} + a_{12}C_{12} + \dots + a_{1n}C_{1n}. $$
+  For \(2\times2\) this gives \(\det\begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix} = ad - bc\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> a big determinant is built from smaller ones. Walk along one row. Multiply each entry by the determinant of what is left when you cross out its row and column. The signs follow a checkerboard: \(+, -, +, \dots\)</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.1 (expand anywhere).</span> Expanding along <em>any</em> row or <em>any</em> column, with the checkerboard signs \((-1)^{i+j}\), gives the same number.</p>
+  <p><span class="ttl">Theorem 3.2 (rules).</span></p>
+  <ul>
+    <li>Swapping two rows changes the sign of the determinant.</li>
+    <li>Multiplying one row by \(c\) multiplies the determinant by \(c\). So \(\det(cA) = c^n\det A\) for an \(n\times n\) matrix.</li>
+    <li>Adding a multiple of one row to another row does not change the determinant.</li>
+    <li>For a triangular matrix, the determinant is the product of the diagonal entries.</li>
+    <li>\(\det(AB) = \det A\,\det B\) and \(\det A^T = \det A\). If \(A\) is invertible, \(\det(A^{-1}) = 1/\det A\).</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> pick the row or column with the most zeros, since zeros kill terms. Row operations change the determinant in simple, predictable ways. That makes elimination the fast way to compute big determinants.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 3.3 (invertibility test).</span> For a square matrix \(A\), these say the same thing:</p>
+  <ul>
+    <li>\(\det A\ne0\);</li>
+    <li>\(A\) is invertible;</li>
+    <li>\(Ax = 0\) only for \(x = 0\);</li>
+    <li>the columns of \(A\) are independent.</li>
+  </ul>
+  <p class="plain"><span class="lbl">In plain words:</span> a nonzero determinant means nothing gets squashed, so the map can be undone. A zero determinant means some nonzero input is sent to 0.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li><strong>Large determinant:</strong> eliminate to triangular form. Multiply the diagonal entries, and flip the sign once per row swap.</li>
+  <li><strong>Invertible?</strong> Check \(\det A\ne0\) (Theorem 3.3). With a parameter, solve \(\det A = 0\) for the bad values.</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P3-2">P3.2</a> Invertible ⇔ \(\det A\ne0\)
+    <ul><li>Eliminate with swaps and row additions: \(\det U = \pm\det A\).</li><li>\(\det U\) = product of pivots.</li><li>Invertible ⇔ every pivot nonzero.</li></ul></li>
+</ul>
+
+<!-- ===== s4 -->
+<h2 id="s4" data-toc="4 · Banded matrices & recurrences">4 · Determinants of banded matrices: recurrences <span class="tag-exam">Exam-relevant</span></h2>
+<p class="sec-src"><a href="04-linear-maps-determinants.html#s4">Full section →</a></p>
+<h3>Definitions &amp; theorems</h3>
+<div class="callout def">
+  <p><span class="ttl">Definition 4.1 (tridiagonal matrix and its leading determinants).</span> A tridiagonal matrix of size \(n\) has diagonal entries \(a_1,\dots,a_n\), entries \(b_1,\dots,b_{n-1}\) just above the diagonal, entries \(c_1,\dots,c_{n-1}\) just below it, and zeros everywhere else:
+  $$ T_n = \begin{bmatrix}a_1&amp;b_1&amp;&amp;&amp;\\c_1&amp;a_2&amp;b_2&amp;&amp;\\&amp;\ddots&amp;\ddots&amp;\ddots&amp;\\&amp;&amp;c_{n-2}&amp;a_{n-1}&amp;b_{n-1}\\&amp;&amp;&amp;c_{n-1}&amp;a_n\end{bmatrix}. $$
+  Write \(D_k\) for the determinant of the top-left \(k\times k\) corner, and set \(D_0 = 1\).</p>
+  <p class="plain"><span class="lbl">In plain words:</span> only three diagonals are filled in. \(D_k\) is the determinant of the matrix you get by keeping the first \(k\) rows and columns.</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.1 (three-term recurrence).</span> \(D_1 = a_1\), and for \(n\ge2\)
+  $$ D_n = a_n\,D_{n-1} - b_{n-1}c_{n-1}\,D_{n-2}. $$</p>
+  <p class="plain"><span class="lbl">In plain words:</span> the next determinant is "newest diagonal entry times the last determinant", minus "the two newest off-diagonal entries multiplied together, times the determinant before that".</p>
+</div>
+<div class="callout thm">
+  <p><span class="ttl">Theorem 4.2 (solving a constant-coefficient recurrence).</span> Suppose \(D_n = \alpha D_{n-1} - \beta D_{n-2}\) for all \(n\ge2\). If the <em>characteristic equation</em> \(r^2 - \alpha r + \beta = 0\) has two different roots \(r_1\ne r_2\), then
+  $$ D_n = A\,r_1^{\,n} + B\,r_2^{\,n} $$
+  for numbers \(A, B\) fixed by the two starting values \(D_0\) and \(D_1\). (When the two roots are equal, \(r_1 = r_2 = r\), the form becomes \((A + Bn)\,r^n\).)</p>
+  <p class="plain"><span class="lbl">In plain words:</span> guess that \(D_n = r^n\). The guess works exactly when \(r\) solves the quadratic. Then mix the two solutions so that the first two terms come out right.</p>
+</div>
+<h3>Key formulas &amp; recipes</h3>
+<ol class="recipe">
+  <li>Start with \(D_0 = 1\) and \(D_1 = a_1\). Then \(D_n = a_nD_{n-1} - b_{n-1}c_{n-1}D_{n-2}\). Check the sign with \(D_2 = a_1a_2 - b_1c_1\).</li>
+  <li><strong>Constant diagonals:</strong> solve \(r^2 - \alpha r + \beta = 0\). Write \(D_n = Ar_1^{\,n} + Br_2^{\,n}\), or \((A + Bn)r^n\) for a double root. Fit \(A, B\) from \(D_0\) and \(D_1\). Size \(n\) is invertible exactly when \(D_n\ne0\).</li>
+</ol>
+<h3>Proofs to reproduce</h3>
+<ul class="outlines">
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P4-1">P4.1</a> The tridiagonal recurrence
+    <ul><li>Last row: two nonzero entries.</li><li>One minor is \(T_{n-1}\); the other expands to \(b_{n-1}D_{n-2}\).</li><li>Sign \((-1)^{2n-1} = -1\).</li></ul></li>
+  <li data-src="drill"><a href="04-linear-maps-determinants.html#P4-3">P4.3</a> Solving a constant-coefficient recurrence
+    <ul><li>\(r^n\) works ⇔ \(r\) is a root.</li><li>Mixtures of solutions are solutions.</li><li>Fit \(D_0, D_1\) (nonzero \(2\times2\) determinant); induction does the rest.</li></ul></li>
+</ul>
+
+<h2 id="mistakes" data-toc="Common mistakes">Most common mistakes</h2>
+<ul class="mistakes">
+  <li><span class="wrong-l">Wrong:</span> "\(T(0) = 0\), so \(T\) is linear." <span class="fix-l">Fix:</span> Passing the zero test is necessary, not enough. \(p\mapsto p(0)\,p\) passes it and still fails (E1.1).</li>
+  <li><span class="wrong-l">Wrong:</span> Taking a basis of the range from the columns of the <em>reduced</em> matrix. <span class="fix-l">Fix:</span> Row operations change the column space. Use the pivot <em>positions</em>, then take the images \(T(v_j)\) from the original columns.</li>
+  <li><span class="wrong-l">Wrong:</span> Writing \(+\,bc\,D_{n-2}\). <span class="fix-l">Fix:</span> The checkerboard sign makes it \(-\,bc\,D_{n-2}\). Check with the \(2\times2\) case: \(D_2 = a_1a_2 - b_1c_1\).</li>
+  <li><span class="wrong-l">Wrong:</span> Starting with \(D_0 = 0\). <span class="fix-l">Fix:</span> \(D_0 = 1\) (the "empty" determinant). That is what makes \(D_2 = a_2D_1 - b_1c_1D_0\) come out right.</li>
+</ul>
+
+<h2 id="lower" data-toc="Lower priority">Lower priority</h2>
+<p class="sec-src">Worth a read if time allows, but not needed for the tagged topics above.</p>
+<ul class="lower">
+  <li>\(T\) is one-to-one exactly when \(\ker T = \{0\}\) (<a href="04-linear-maps-determinants.html#s2">§2</a>: Theorem 2.2, proof <a href="04-linear-maps-determinants.html#P2-2">P2.2</a>).</li>
+  <li>Strict diagonal dominance implies invertibility (<a href="04-linear-maps-determinants.html#s4">§4</a>: Theorem 4.3, proof <a href="04-linear-maps-determinants.html#P4-2">P4.2</a>).</li>
+</ul>
+
+<nav class="pager" id="pager" aria-label="Summaries"></nav>
+</main>
+</div>
+</body>
+</html>
