@@ -754,7 +754,7 @@ details.verbal > summary { color: var(--c-proofs); }
 .home-hero .module-kicker { color: rgba(255, 255, 255, 0.85); margin: 0; }
 .home-hero h1 { color: #fff; font-size: 3rem; margin: 0.3rem 0 0.7rem; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.15); }
 .home-hero .lead { color: rgba(255, 255, 255, 0.94); font-size: 1.18rem; }
-.home-hero .art { width: 100%; max-width: 26rem; justify-self: end; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.2)); }
+.home-hero .art { width: 100%; height: auto; max-width: 26rem; justify-self: end; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.2)); }
 .home-cta { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem; align-items: center; margin-top: 1.4rem; }
 .home-cta .btn-hero {
   display: inline-flex; align-items: center; gap: 0.5rem;

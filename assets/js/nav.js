@@ -33,7 +33,7 @@
   };
 
   // Logo: two vectors and their sum on a rounded tile
-  var LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="la-logo-g" x1="0" y1="0" x2="1" y2="1">' +
+  var LOGO = '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><defs><linearGradient id="la-logo-g" x1="0" y1="0" x2="1" y2="1">' +
     '<stop offset="0" stop-color="#4152d9"/><stop offset="1" stop-color="#9a45c9"/></linearGradient></defs>' +
     '<rect width="32" height="32" rx="9" fill="url(#la-logo-g)"/>' +
     '<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
